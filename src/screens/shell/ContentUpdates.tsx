@@ -49,14 +49,16 @@ function errorText(e: unknown): string {
     : "Something went wrong. Try again.";
 }
 
-function List({ title, items }: { title: string; items: string[] }) {
+function List({ title, items, mono = false }: { title: string; items: string[]; mono?: boolean }) {
   if (items.length === 0) return null;
   return (
     <>
       <h4>{title}</h4>
       <ul>
         {items.map((i) => (
-          <li key={i}>{i}</li>
+          <li key={i} className={mono ? "mono break" : undefined}>
+            {i}
+          </li>
         ))}
       </ul>
     </>
@@ -83,6 +85,21 @@ function DiffSummary({ diff }: { diff: UpdateDiff }) {
         </p>
       )}
       <List title="New features this version uses" items={diff.features_added} />
+      <List title="Trainer keys added" items={diff.trainer_keys_added} mono />
+      {diff.trainer_keys_added.length > 0 && (
+        <p>
+          After you update, whoever holds an added key can read the encrypted parts of the work you
+          send, including earlier answers sent again with it. Ask your trainer if you don&apos;t
+          expect this.
+        </p>
+      )}
+      <List title="Trainer keys removed" items={diff.trainer_keys_removed} mono />
+      {diff.trainer_keys_removed.length > 0 && (
+        <p className="muted">
+          Whoever holds a removed key can&apos;t read the encrypted parts of work you send after
+          updating. They can still read what you already sent.
+        </p>
+      )}
     </div>
   );
 }

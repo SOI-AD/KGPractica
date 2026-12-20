@@ -374,7 +374,7 @@ Document package and native-extension limitations. A later native execution mode
   - Each file is checked against the SHA-256 and package version pinned in `runtimes.lock.json`. A mismatch stops the build until someone reviews the change and re-pins with `npm run runtimes -- --update`.
 - **Workers** (`src/runtime/{python,sql}/worker.ts`):
   - Each runtime has its own module worker, started from a `blob:` URL that imports the real script (`src/runtime/runtimes.ts`). A blob worker inherits the window's Content-Security-Policy, so it can fetch only same-origin files and load only same-origin scripts. Pyodide's few `eval` paths (C-extension loading, `emscripten_run_script`) are therefore blocked.
-  - Once the engine has loaded, `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `importScripts`, `indexedDB` and `caches` are replaced with stubs that throw.
+  - Once the engine has loaded, `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `importScripts`, `indexedDB`, `caches`, `Worker`, `SharedWorker` and `BroadcastChannel` are replaced with stubs that throw, on the worker's scope and its prototypes. This is defense in depth: the inherited Content-Security-Policy is what keeps programs off the network.
   - Python also loses the modules `js`, `pyodide_js`, `pyodide.http` and `micropip`, and `loadPackage` is disabled: courses use the standard library only.
   - Workers have no IPC.
 - **Supervisor** (`src/runtime/client.ts`):

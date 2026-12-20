@@ -1,6 +1,6 @@
 # Publishing course updates
 
-Learners choose when to update a course: in KGPractica, **Settings → Course content → Check for updates**. The app downloads the new version, validates it, and shows the learner what changes before anything is installed. Their progress, answers and submissions are never changed by an update, and they can go back to the version they had.
+Learners choose when to update a course: in KGPractica, **Settings → Course content → Check for updates**. The app downloads the new version, validates it, and shows the learner what changes before anything is installed, including any trainer keys added to or removed from `trainer_recipients`. Their progress, answers and submissions are never changed by an update, and they can go back to the version they had.
 
 ## Release with tags
 
