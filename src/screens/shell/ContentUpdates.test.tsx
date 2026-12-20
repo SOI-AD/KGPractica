@@ -28,6 +28,8 @@ const EMPTY: UpdateDiff = {
   activities_retired: [],
   activities_changed: [],
   features_added: [],
+  trainer_keys_added: [],
+  trainer_keys_removed: [],
 };
 
 function check(over: Partial<UpdateCheck> = {}): UpdateCheck {
@@ -100,6 +102,28 @@ describe("ContentUpdates", () => {
     await userEvent.click(screen.getByRole("button", { name: "Update to 1.1.0" }));
     expect(await screen.findByText(/You now have\s+version 1.1.0/)).toBeTruthy();
     expect(s.apply).toHaveBeenCalledWith("py");
+  });
+
+  it("shows who gains and loses access to encrypted work before updating", async () => {
+    const s = services({
+      prepare: vi.fn(() =>
+        Promise.resolve({
+          status: "ready" as const,
+          from: V1,
+          to: V2,
+          diff: { ...EMPTY, trainer_keys_added: ["age1new"], trainer_keys_removed: ["age1old"] },
+        }),
+      ),
+    });
+    const { container } = show(s);
+    await userEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Review v1.1.0" }));
+    expect(await screen.findByText("age1new")).toBeTruthy();
+    expect(screen.getByText(/whoever holds an added key can read/)).toBeTruthy();
+    expect(screen.getByText("age1old")).toBeTruthy();
+    expect(screen.queryByText(/No lessons or activities change/)).toBeNull();
+    expect(s.apply).not.toHaveBeenCalled();
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it("cancelling discards the download", async () => {

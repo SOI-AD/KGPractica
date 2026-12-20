@@ -31,7 +31,7 @@ jobs:
     name: Tag matches the app version
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Compare versions
         shell: bash
         run: |
@@ -71,7 +71,7 @@ jobs:
       KGPRACTICA_RUNTIME_PACK_PUBLIC_KEY: ${{ vars.KGPRACTICA_RUNTIME_PACK_PUBLIC_KEY }}
       KGPRACTICA_RUNTIME_PACK_INDEX_URL: https://github.com/${{ github.repository }}/releases/download/runtime-packs/runtime-packs.json
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
@@ -81,12 +81,14 @@ jobs:
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
             webkit2gtk-driver xvfb
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
+        with:
+          toolchain: stable
 
       - run: npm ci
 
@@ -94,7 +96,7 @@ jobs:
       - run: npm test
       - run: cargo test --workspace
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -114,7 +116,7 @@ jobs:
       # The smoke test runs in its own job, without the release environment's secrets.
       - name: Keep the binary for the smoke test
         if: matrix.smoke
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: binary-${{ runner.os }}
           path: target/release/kgpractica${{ runner.os == 'Windows' && '.exe' || '' }}

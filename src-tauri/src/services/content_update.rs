@@ -160,6 +160,10 @@ pub struct UpdateDiff {
     pub activities_retired: Vec<ActivityChange>,
     pub activities_changed: Vec<ActivityChange>,
     pub features_added: Vec<String>,
+    /// Public keys that can read the encrypted parts of later submissions (`trainer_recipients`),
+    /// so the learner sees who gains or loses access before updating.
+    pub trainer_keys_added: Vec<String>,
+    pub trainer_keys_removed: Vec<String>,
 }
 
 impl UpdateDiff {
@@ -247,6 +251,13 @@ pub fn diff(old: &CourseModel, new: &CourseModel) -> UpdateDiff {
         .filter(|f| !old_features.contains(f))
         .cloned()
         .collect();
+    let only_in = |a: &CourseModel, b: &CourseModel| -> Vec<String> {
+        let b: BTreeSet<&String> = b.manifest.trainer_recipients.iter().collect();
+        let a: BTreeSet<&String> = a.manifest.trainer_recipients.iter().collect();
+        a.difference(&b).map(|k| (*k).clone()).collect()
+    };
+    d.trainer_keys_added = only_in(new, old);
+    d.trainer_keys_removed = only_in(old, new);
     d
 }
 
@@ -487,4 +498,28 @@ pub fn rollback(env: &UpdateEnv<'_>, content_id: &str) -> AppResult<InstalledCou
         ),
     );
     Ok(course)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diff_lists_trainer_keys_added_and_removed() {
+        let model = |keys: &[&str]| {
+            let root =
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../test-fixtures/courses/valid-full");
+            let mut m = load_course(&root, &app_version())
+                .model
+                .expect("fixture is valid");
+            m.manifest.trainer_recipients = keys.iter().map(|k| (*k).to_owned()).collect();
+            m
+        };
+        let d = diff(&model(&["age1a", "age1b"]), &model(&["age1c", "age1b"]));
+        assert_eq!(d.trainer_keys_added, ["age1c"]);
+        assert_eq!(d.trainer_keys_removed, ["age1a"]);
+        assert!(!d.is_empty());
+        // The same keys in another order change nothing.
+        assert!(diff(&model(&["age1a", "age1b"]), &model(&["age1b", "age1a"])).is_empty());
+    }
 }

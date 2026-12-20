@@ -8,4 +8,9 @@ export type UpdateDiff = { modules_added: Array<string>, modules_removed: Array<
 /**
  * Removed or replaced by a new version: attempts and XP are kept as "from an earlier version".
  */
-activities_retired: Array<ActivityChange>, activities_changed: Array<ActivityChange>, features_added: Array<string>, };
+activities_retired: Array<ActivityChange>, activities_changed: Array<ActivityChange>, features_added: Array<string>, 
+/**
+ * Public keys that can read the encrypted parts of later submissions (`trainer_recipients`),
+ * so the learner sees who gains or loses access before updating.
+ */
+trainer_keys_added: Array<string>, trainer_keys_removed: Array<string>, };

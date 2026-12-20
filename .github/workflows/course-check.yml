@@ -31,12 +31,12 @@ jobs:
       APP_REPO: ${{ inputs.app-repo }}
       APP_REF: ${{ inputs.app-ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: course
           fetch-depth: 0 # every tag, to find a higher-numbered one
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ${{ inputs.app-repo }}
           ref: ${{ inputs.app-ref }}
@@ -73,14 +73,16 @@ jobs:
           sha=$(git ls-remote "https://github.com/$APP_REPO" "$ref" | head -n 1 | cut -f 1)
           { echo "kind=$kind"; echo "ref=$ref"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: cache
         with:
           path: ~/.cargo/bin/kgpractica-validate
           key: kgpractica-validate-${{ steps.validator.outputs.sha }}
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-09
         if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          toolchain: stable
 
       - name: Install the validator
         if: steps.cache.outputs.cache-hit != 'true'

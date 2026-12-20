@@ -148,7 +148,11 @@ export function PreviewStep({
               <li>Your work is sent there after each passed level and finished checkpoint.</li>
               <li>Anyone can see the course and your progress summary.</li>
               <li>
-                Your details and answers are public too, unless your trainer turns on encryption.
+                Your name and answers are public too, unless your trainer turns on encryption.
+              </li>
+              <li>
+                Your register number is always public: it is part of your copy&apos;s name, even
+                with encryption.
               </li>
             </ul>
           </div>
