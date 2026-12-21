@@ -82,7 +82,6 @@ describe("before downloading", () => {
   it("never shows a failed check as verified", async () => {
     mockCommands({
       check_course_source: () => {
-         
         throw { code: "internal", message: "x" };
       },
     });

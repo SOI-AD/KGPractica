@@ -620,7 +620,6 @@ it("asks for one sign-in, with organization access, when the GitHub sign-in ende
     github_status: SIGNED_IN,
     check_git: () => READY,
     sync_teaching: () => {
-       
       throw { code: "not_connected", message: "Your GitHub sign-in is no longer valid." };
     },
     github_sign_in_start: (args) => {
