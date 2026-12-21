@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KGPractica course blueprint v1",
+  "description": "The approved outline of a course (ADR-0042). Private: it is never published.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "course", "skills", "modules", "placement", "syllabus", "assumptions"],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "line": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "task": {
+      "enum": [
+        "code-editor",
+        "debugging",
+        "project-step",
+        "sql-query",
+        "regex",
+        "tdd",
+        "practical-task",
+        "predict-output",
+        "fill-blanks",
+        "ordering",
+        "matching",
+        "multiple-choice",
+        "multi-select",
+        "short-answer"
+      ]
+    }
+  },
+  "properties": {
+    "format": { "const": "kgpractica-blueprint-v1" },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "description",
+        "subject",
+        "language",
+        "audience",
+        "outcome",
+        "style",
+        "runtimes",
+        "packages"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/line" },
+        "description": { "$ref": "#/$defs/line" },
+        "subject": { "$ref": "#/$defs/line" },
+        "language": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+        "audience": { "$ref": "#/$defs/line" },
+        "outcome": { "$ref": "#/$defs/line" },
+        "style": { "enum": ["project", "topics"] },
+        "runtimes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["python", "sql", "c"] }
+        },
+        "packages": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/line" } }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "language", "entry", "steps"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/line" },
+        "summary": { "$ref": "#/$defs/line" },
+        "language": { "enum": ["python", "c"] },
+        "entry": { "$ref": "#/$defs/line" },
+        "web_app": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step", "module", "title", "result"],
+            "properties": {
+              "step": { "type": "integer", "minimum": 1, "maximum": 50 },
+              "module": { "$ref": "#/$defs/id" },
+              "title": { "$ref": "#/$defs/line" },
+              "result": {
+                "$ref": "#/$defs/line",
+                "description": "What the student sees when it works."
+              }
+            }
+          }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "order",
+          "minutes",
+          "difficulty",
+          "prerequisites",
+          "skills",
+          "objectives",
+          "situation",
+          "sections",
+          "levels",
+          "lab",
+          "checkpoint"
+        ],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "$ref": "#/$defs/line" },
+          "order": { "type": "integer", "minimum": 1 },
+          "minutes": { "type": "integer", "minimum": 10, "maximum": 600 },
+          "difficulty": { "enum": ["beginner", "intermediate", "advanced"] },
+          "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "skills": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": { "$ref": "#/$defs/id" }
+          },
+          "objectives": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "$ref": "#/$defs/line" }
+          },
+          "situation": { "$ref": "#/$defs/line" },
+          "sections": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 15,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "idea", "visual", "student_does"],
+              "properties": {
+                "title": { "$ref": "#/$defs/line" },
+                "idea": { "$ref": "#/$defs/line" },
+                "visual": {
+                  "enum": [
+                    "scene",
+                    "python-trace",
+                    "sql-steps",
+                    "dsa",
+                    "walkthrough",
+                    "lab",
+                    "explore",
+                    "compare",
+                    "sort",
+                    "points",
+                    "regex",
+                    "check",
+                    "mermaid",
+                    "code"
+                  ]
+                },
+                "student_does": { "$ref": "#/$defs/line" }
+              }
+            }
+          },
+          "levels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["activity", "type", "skill", "rating", "idea"],
+              "properties": {
+                "activity": { "$ref": "#/$defs/id" },
+                "type": { "$ref": "#/$defs/task" },
+                "skill": { "$ref": "#/$defs/id" },
+                "rating": { "type": "integer", "minimum": 400, "maximum": 2400 },
+                "idea": { "$ref": "#/$defs/line" }
+              }
+            }
+          },
+          "lab": {
+            "$ref": "#/$defs/id",
+            "description": "The level that is the module's longer practical task."
+          },
+          "checkpoint": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["activity", "type", "skill", "idea"],
+              "properties": {
+                "activity": { "$ref": "#/$defs/id" },
+                "type": { "$ref": "#/$defs/task" },
+                "skill": { "$ref": "#/$defs/id" },
+                "idea": { "$ref": "#/$defs/line" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "placement": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["module", "activity"],
+        "properties": { "module": { "$ref": "#/$defs/id" }, "activity": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "syllabus": {
+      "description": "Every topic the teacher asked for, and where it is taught.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic"],
+        "properties": {
+          "topic": { "$ref": "#/$defs/line" },
+          "module": { "$ref": "#/$defs/id" },
+          "left_out_because": { "$ref": "#/$defs/line" }
+        },
+        "oneOf": [{ "required": ["module"] }, { "required": ["left_out_because"] }]
+      }
+    },
+    "assumptions": { "type": "array", "maxItems": 40, "items": { "$ref": "#/$defs/line" } }
+  }
+}

@@ -82,6 +82,7 @@ App releases are built by `.github/workflows/release.yml` from a `v*` tag. Key s
 | `schemas/` | Canonical JSON Schemas for course content (bundled into the app) |
 | `test-fixtures/courses/` | Sample courses used by tests |
 | `docs/adr/` | Architecture decision records |
+| `skills/create-kgpractica-course/` | The course template an AI writes a course from (ADR-0042) |
 | `docs/course-authoring/` | Material for course authors (CI template) |
 
 ## Adding a native command

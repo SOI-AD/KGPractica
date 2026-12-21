@@ -25,14 +25,14 @@ pub const HANDS_ON: &[&str] = &[
     "regex",
     "tdd",
 ];
-const LEVELS: std::ops::RangeInclusive<usize> = 8..=12;
-const QUESTIONS: std::ops::RangeInclusive<usize> = 6..=10;
+pub const LEVELS: std::ops::RangeInclusive<usize> = 8..=12;
+pub const QUESTIONS: std::ops::RangeInclusive<usize> = 6..=10;
 const SKILLS: std::ops::RangeInclusive<usize> = 6..=12;
 const MIN_HANDS_ON_QUESTIONS: usize = 2;
 const MIN_VISUALS: usize = 3;
 const MIN_HINTS: usize = 2;
-const LONG_SECTION: usize = 150;
-const TOO_LONG_SECTION: usize = 250;
+pub const LONG_SECTION: usize = 150;
+pub const TOO_LONG_SECTION: usize = 250;
 /// Names listed in one finding; the rest are counted.
 const NAMED: usize = 6;
 

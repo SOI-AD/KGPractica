@@ -58,6 +58,8 @@
         "required": ["activity"],
         "properties": {
           "activity": { "$ref": "common.schema.json#/$defs/id" },
+          "primary_skill": { "$ref": "common.schema.json#/$defs/id" },
+          "practice_rating": { "type": "integer", "minimum": 400, "maximum": 2400 },
           "learn": {
             "description": "A short Markdown file, relative to the module folder, shown before the task.",
             "$ref": "common.schema.json#/$defs/relativePath"

@@ -47,6 +47,7 @@ not edited in substance; a later ADR supersedes them.
 | [0039](0039-lesson-sections-and-reading-marks.md) | Lessons one section at a time, and Mark as complete | Accepted |
 | [0040](0040-try-it-panels.md) | "Try it" panels | Accepted |
 | [0041](0041-course-quality-check.md) | The course quality check | Accepted |
+| [0042](0042-course-template-for-ai.md) | The course template is instructions, not a sample | Accepted |
 
 ## Open questions
 
