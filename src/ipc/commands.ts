@@ -1,6 +1,9 @@
 // Typed wrappers for every Tauri command. UI code calls these, never `invoke` directly.
 // The list must match REGISTERED_COMMANDS in src-tauri/src/commands/mod.rs (checked by a test).
 
+import type { ApprovalState } from "./bindings/ApprovalState";
+import type { SubmitPlan } from "./bindings/SubmitPlan";
+import type { Submitted } from "./bindings/Submitted";
 import type { DraftCheck } from "./bindings/DraftCheck";
 import type { DraftPreview } from "./bindings/DraftPreview";
 import type { DraftSummary } from "./bindings/DraftSummary";
@@ -166,6 +169,9 @@ export const COMMAND_NAMES = [
   "show_draft_folder",
   "check_draft",
   "preview_draft",
+  "plan_submission",
+  "submit_draft",
+  "draft_approval",
 ] as const;
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -751,4 +757,19 @@ export function checkDraft(id: string) {
 /** Opens the course as a student sees it, in a second window with its own temporary data. */
 export function previewDraft(id: string) {
   return call<DraftPreview>("preview_draft", { id });
+}
+
+/** What Submit would do with a course (ADR-0044). Changes nothing. */
+export function planSubmission(id: string) {
+  return call<SubmitPlan>("plan_submission", { id });
+}
+
+/** Publishes the course's files in SOI-AD and asks an owner to approve them. */
+export function submitDraft(id: string) {
+  return call<Submitted>("submit_draft", { id });
+}
+
+/** Where the last approval request stands; `null` when the course was never sent. */
+export function draftApproval(id: string) {
+  return call<ApprovalState | null>("draft_approval", { id });
 }

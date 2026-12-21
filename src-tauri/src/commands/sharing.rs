@@ -161,13 +161,18 @@ fn content_path(p: &str) -> bool {
 // ---------------------------------------------------------------------------------------------
 // GitHub REST
 
-struct Rest<'a> {
-    http: &'a dyn GitHubHttp,
-    token: &'a str,
+pub(super) struct Rest<'a> {
+    pub(super) http: &'a dyn GitHubHttp,
+    pub(super) token: &'a str,
 }
 
 impl Rest<'_> {
-    fn call(&self, method: Method, path: &str, body: Option<Value>) -> AppResult<(u16, Value)> {
+    pub(super) fn call(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> AppResult<(u16, Value)> {
         let url = if path.starts_with("https://") {
             path.to_owned()
         } else {
@@ -179,7 +184,7 @@ impl Rest<'_> {
         Ok((r.status, r.body))
     }
 
-    fn get(&self, path: &str) -> AppResult<Option<Value>> {
+    pub(super) fn get(&self, path: &str) -> AppResult<Option<Value>> {
         match self.call(Method::Get, path, None)? {
             (200, body) => Ok(Some(body)),
             (404, _) => Ok(None),
@@ -188,7 +193,7 @@ impl Rest<'_> {
     }
 
     /// A text file at a commit, with its blob SHA; `None` when it does not exist.
-    fn file(&self, repo: &str, path: &str, commit: &str) -> AppResult<Option<String>> {
+    pub(super) fn file(&self, repo: &str, path: &str, commit: &str) -> AppResult<Option<String>> {
         let Some(body) = self.get(&format!("/repos/{repo}/contents/{path}?ref={commit}"))? else {
             return Ok(None);
         };
@@ -206,7 +211,7 @@ impl Rest<'_> {
         String::from_utf8(bytes).map(Some).map_err(|_| network())
     }
 
-    fn head(&self, repo: &str, branch: &str) -> AppResult<String> {
+    pub(super) fn head(&self, repo: &str, branch: &str) -> AppResult<String> {
         let body = self
             .get(&format!("/repos/{repo}/git/ref/heads/{branch}"))?
             .ok_or_else(network)?;
@@ -214,7 +219,7 @@ impl Rest<'_> {
     }
 
     /// One commit with the given files on top of `parent`, then moves `branch` to it.
-    fn commit(
+    pub(super) fn commit(
         &self,
         repo: &str,
         branch: &str,
@@ -615,7 +620,7 @@ fn load(rest: &Rest<'_>, repository: &str) -> AppResult<CourseState> {
     })
 }
 
-fn recipients_of(manifest: &Value) -> Vec<String> {
+pub(super) fn recipients_of(manifest: &Value) -> Vec<String> {
     manifest["trainer_recipients"]
         .as_array()
         .into_iter()
@@ -639,7 +644,7 @@ fn blocked(c: &CourseState) -> Option<String> {
 }
 
 /// The organization key, if the SOI-AD analytics configuration is published.
-fn org_recipient(rest: &Rest<'_>) -> Option<String> {
+pub(super) fn org_recipient(rest: &Rest<'_>) -> Option<String> {
     let body = rest.get(ORG_CONFIG).ok()??;
     let bytes = STANDARD
         .decode(body["content"].as_str()?.replace('\n', ""))
@@ -1056,7 +1061,8 @@ pub fn unshare_with(
 // ---------------------------------------------------------------------------------------------
 // Commands
 
-fn run<T: Send + 'static>(
+/// Runs `f` off the main thread with the signed-in teacher, checked against GitHub.
+pub(super) fn run<T: Send + 'static>(
     state: &State<'_, AppState>,
     f: impl FnOnce(&dyn GitHubHttp, &str, &github::Account, Option<String>) -> AppResult<T>
     + Send

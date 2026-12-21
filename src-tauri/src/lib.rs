@@ -156,6 +156,9 @@ pub fn run() {
             commands::authoring::show_draft_folder,
             commands::authoring::check_draft,
             commands::authoring::preview_draft,
+            commands::course_submit::plan_submission,
+            commands::course_submit::submit_draft,
+            commands::course_submit::draft_approval,
         ])
         .build(context)
         .expect("error while running KGPractica")

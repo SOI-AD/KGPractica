@@ -49,6 +49,7 @@ not edited in substance; a later ADR supersedes them.
 | [0041](0041-course-quality-check.md) | The course quality check | Accepted |
 | [0042](0042-course-template-for-ai.md) | The course template is instructions, not a sample | Accepted |
 | [0043](0043-create-a-course-in-teach.md) | Creating a course in Teach: save as, check, preview | Accepted |
+| [0044](0044-submitting-a-course.md) | Submitting a course for approval | Accepted |
 
 ## Open questions
 

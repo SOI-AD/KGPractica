@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plan-submission"
+description = "Enables the plan_submission command without any pre-configured scope."
+commands.allow = ["plan_submission"]
+
+[[permission]]
+identifier = "deny-plan-submission"
+description = "Denies the plan_submission command without any pre-configured scope."
+commands.deny = ["plan_submission"]

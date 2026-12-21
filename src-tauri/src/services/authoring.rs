@@ -54,6 +54,17 @@ pub struct DraftSummary {
     pub modules_written: u32,
     /// From the outline; `None` before there is one.
     pub modules_planned: Option<u32>,
+    /// The last version sent for approval (ADR-0044).
+    pub sent: Option<DraftSent>,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct DraftSent {
+    pub repository: String,
+    pub version: String,
+    /// The approval request in the catalogue.
+    pub request: u32,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -62,6 +73,13 @@ pub struct DraftCheck {
     pub diagnostics: ContentDiagnostics,
     /// `None` when the course has errors: it has to open before it can be judged.
     pub quality: Option<QualityReport>,
+}
+
+impl DraftCheck {
+    /// Nothing is left that must be fixed.
+    pub fn passes(&self) -> bool {
+        !self.diagnostics.has_errors() && self.quality.as_ref().is_some_and(|q| q.must_fix() == 0)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -259,6 +277,11 @@ pub fn summary(draft: &CourseDraft) -> DraftSummary {
             .as_ref()
             .and_then(|b| b["modules"].as_array())
             .and_then(|m| u32::try_from(m.len()).ok()),
+        sent: draft.submission.as_ref().map(|s| DraftSent {
+            repository: s.repository.clone(),
+            version: s.version.clone(),
+            request: s.request,
+        }),
     }
 }
 
@@ -274,9 +297,14 @@ fn require_folder(draft: &CourseDraft) -> AppResult<PathBuf> {
     }
 }
 
+/// The folder that holds what students get.
+pub fn root(draft: &CourseDraft) -> AppResult<PathBuf> {
+    Ok(content_root(&require_folder(draft)?))
+}
+
 /// "Check my course": the validation every student's app does, then the quality check.
 pub fn check(draft: &CourseDraft) -> AppResult<DraftCheck> {
-    let root = content_root(&require_folder(draft)?);
+    let root = root(draft)?;
     let outcome = load_course(&root, &app_version());
     Ok(DraftCheck {
         quality: outcome.model.as_ref().map(quality::check),
@@ -292,7 +320,7 @@ pub enum Prepared {
 /// Copies the course into a new folder under `previews`, with a database of its own. The
 /// preview window uses only that folder, so real progress cannot change.
 pub fn prepare_preview(paths: &AppPaths, draft: &CourseDraft) -> AppResult<Prepared> {
-    let root = content_root(&require_folder(draft)?);
+    let root = root(draft)?;
     let outcome = load_course(&root, &app_version());
     let Some(model) = outcome.model else {
         return Ok(Prepared::Invalid(outcome.diagnostics));
@@ -336,19 +364,44 @@ pub fn is_preview(store: &Store) -> AppResult<bool> {
     Ok(store.setting(PREVIEW)?.as_deref() == Some("1"))
 }
 
-/// Copies a validated course: plain files and folders only, without `.git`.
-fn copy_course(from: &Path, to: &Path) -> std::io::Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        if kind.is_dir() {
-            if entry.file_name() != ".git" {
-                copy_course(&entry.path(), &to.join(entry.file_name()))?;
+/// Every file that belongs to the course, as paths inside `root`. Hidden files, links and what
+/// KGPractica manages itself are left out, and so are the teacher's private notes when the course
+/// sits next to them.
+pub fn course_files(root: &Path) -> std::io::Result<Vec<PathBuf>> {
+    fn walk(dir: &Path, rel: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let text = name.to_string_lossy();
+            let top = rel.as_os_str().is_empty();
+            if text.starts_with('.')
+                || (top && ["authoring", "submissions", "trainers.json"].contains(&&*text))
+                || ["Thumbs.db", "desktop.ini"].contains(&&*text)
+            {
+                continue;
             }
-        } else if kind.is_file() {
-            fs::copy(entry.path(), to.join(entry.file_name()))?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                walk(&entry.path(), &rel.join(&name), out)?;
+            } else if kind.is_file() {
+                out.push(rel.join(&name));
+            }
         }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    walk(root, Path::new(""), &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
+fn copy_course(from: &Path, to: &Path) -> std::io::Result<()> {
+    for rel in course_files(from)? {
+        let dest = to.join(&rel);
+        if let Some(dir) = dest.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::copy(from.join(&rel), dest)?;
     }
     Ok(())
 }
@@ -426,6 +479,32 @@ mod tests {
             assert_eq!(folder_name(title), folder);
         }
         assert!(folder_name(&"a b".repeat(100)).len() <= 56);
+    }
+
+    #[test]
+    fn private_and_hidden_files_are_not_part_of_the_course() {
+        let dir = tempfile::tempdir().unwrap();
+        for file in [
+            "manifest.json",
+            "modules/m1/authoring/notes.md",
+            "authoring/solutions/m1.md",
+            ".env",
+            ".git/config",
+            ".github/workflows/x.yml",
+            "submissions/snapshot.json",
+            "trainers.json",
+            "assets/Thumbs.db",
+        ] {
+            let path = dir.path().join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "x").unwrap();
+        }
+        let files: Vec<String> = course_files(dir.path())
+            .unwrap()
+            .iter()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .collect();
+        assert_eq!(files, ["manifest.json", "modules/m1/authoring/notes.md"]);
     }
 
     #[test]

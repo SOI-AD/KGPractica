@@ -12,7 +12,18 @@ pub struct CourseDraft {
     pub folder: String,
     pub title: String,
     pub created_at: String,
+    /// The last version sent for approval (ADR-0044).
+    pub submission: Option<CourseSubmission>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CourseSubmission {
+    pub repository: String,
+    pub version: String,
+    pub request: u32,
+}
+
+const COLUMNS: &str = "id, folder, title, created_at, sent_repository, sent_version, sent_request";
 
 fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CourseDraft> {
     Ok(CourseDraft {
@@ -20,6 +31,14 @@ fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CourseDraft> {
         folder: r.get(1)?,
         title: r.get(2)?,
         created_at: r.get(3)?,
+        submission: match (r.get(4)?, r.get(5)?, r.get(6)?) {
+            (Some(repository), Some(version), Some(request)) => Some(CourseSubmission {
+                repository,
+                version,
+                request,
+            }),
+            _ => None,
+        },
     })
 }
 
@@ -37,7 +56,7 @@ impl Store {
             params![uuid::Uuid::new_v4().to_string(), folder, title, now],
         )?;
         Ok(self.conn.query_row(
-            "SELECT id, folder, title, created_at FROM authored_courses WHERE folder = ?1",
+            &format!("SELECT {COLUMNS} FROM authored_courses WHERE folder = ?1"),
             [folder],
             row,
         )?)
@@ -45,10 +64,10 @@ impl Store {
 
     /// Newest first.
     pub fn authored_courses(&self) -> StoreResult<Vec<CourseDraft>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, folder, title, created_at FROM authored_courses
-             WHERE hidden_at IS NULL ORDER BY created_at DESC, id",
-        )?;
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {COLUMNS} FROM authored_courses
+             WHERE hidden_at IS NULL ORDER BY created_at DESC, id"
+        ))?;
         Ok(stmt.query_map([], row)?.collect::<Result<_, _>>()?)
     }
 
@@ -56,8 +75,9 @@ impl Store {
         Ok(self
             .conn
             .query_row(
-                "SELECT id, folder, title, created_at FROM authored_courses
-                 WHERE id = ?1 AND hidden_at IS NULL",
+                &format!(
+                    "SELECT {COLUMNS} FROM authored_courses WHERE id = ?1 AND hidden_at IS NULL"
+                ),
                 [id],
                 row,
             )
@@ -68,6 +88,21 @@ impl Store {
         self.conn.execute(
             "UPDATE authored_courses SET hidden_at = ?2 WHERE id = ?1 AND hidden_at IS NULL",
             params![id, now],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_course_submission(
+        &self,
+        id: &str,
+        repository: &str,
+        version: &str,
+        request: u32,
+    ) -> StoreResult<()> {
+        self.conn.execute(
+            "UPDATE authored_courses
+             SET sent_repository = ?2, sent_version = ?3, sent_request = ?4 WHERE id = ?1",
+            params![id, repository, version, request],
         )?;
         Ok(())
     }
@@ -96,5 +131,11 @@ mod tests {
 
         assert_eq!(store.add_authored_course("C:/a", "New", "t4").unwrap(), a);
         assert_eq!(store.authored_courses().unwrap().len(), 2);
+
+        store
+            .set_course_submission(&a.id, "SOI-AD/a-course", "1.0.0", 7)
+            .unwrap();
+        let sent = store.authored_course(&a.id).unwrap().unwrap().submission;
+        assert_eq!(sent.unwrap().request, 7);
     }
 }

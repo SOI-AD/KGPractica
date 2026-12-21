@@ -18,6 +18,7 @@ const draft = (over: Partial<DraftSummary> = {}): DraftSummary => ({
   stage: "brief",
   modules_written: 0,
   modules_planned: null,
+  sent: null,
   ...over,
 });
 
@@ -154,6 +155,89 @@ describe("Create a course", () => {
     expect(screen.queryByRole("button", { name: "Open folder" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Remove from list" }));
     expect(await screen.findByText("No courses in progress")).toBeVisible();
+  });
+});
+
+describe("Submit", () => {
+  const ready = {
+    status: "ready",
+    repository: "SOI-AD/python-for-banks-course",
+    updates: null,
+    published_by: null,
+    files: 40,
+  };
+
+  it("sends only after the teacher confirms, and then shows the approval", async () => {
+    const user = userEvent.setup();
+    let list = [draft({ stage: "course" })];
+    const submit = vi.fn(() => {
+      const sent = { repository: ready.repository, version: "1.0.0", request: 7 };
+      list = [draft({ stage: "course", sent })];
+      return sent;
+    });
+    open({
+      list_drafts: () => list,
+      plan_submission: () => ready,
+      submit_draft: submit,
+      draft_approval: () => "waiting",
+    });
+    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("https://github.com/SOI-AD/python-for-banks-course"),
+    ).toBeVisible();
+    const send = within(dialog).getByRole("button", { name: "Submit for approval" });
+    expect(send).toBeDisabled();
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(send);
+    expect(await screen.findByText(/waiting for an SOI-AD owner/)).toBeVisible();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("lists what must be fixed instead of sending", async () => {
+    const user = userEvent.setup();
+    open({
+      list_drafts: () => [draft({ stage: "course" })],
+      plan_submission: () => ({ status: "blocked", check: problems }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    expect(await screen.findByText("Fix these before you submit")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("warns about another teacher's course, and can continue after a problem", async () => {
+    const user = userEvent.setup();
+    let tries = 0;
+    open({
+      list_drafts: () => [draft({ stage: "course" })],
+      plan_submission: () => ({ ...ready, updates: "1.2.0", published_by: "ada" }),
+      submit_draft: () => {
+        tries += 1;
+
+        throw { code: "network", message: "GitHub could not be reached" };
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("ada first published");
+    expect(within(dialog).getByText(/new version after 1.2.0/)).toBeVisible();
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(within(dialog).getByRole("button", { name: "Submit for approval" }));
+    await user.click(await within(dialog).findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(tries).toBe(2));
+  });
+
+  it("keeps the sent version visible when its approval cannot be read", async () => {
+    const sent = { repository: ready.repository, version: "1.0.0", request: 7 };
+    open({
+      list_drafts: () => [draft({ stage: "course", sent })],
+      draft_approval: () => {
+        throw { code: "network", message: "offline" };
+      },
+    });
+    expect(await screen.findByText(/could not be read now/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open the request" })).toBeEnabled();
   });
 });
 

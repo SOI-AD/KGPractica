@@ -19,6 +19,7 @@ import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon } from "../../ui/icons";
+import { SentStatus, SubmitDialog } from "./SubmitCourse";
 import { draftReport, nextStep, stageLabel, type DraftProblem } from "./drafts";
 
 const DRAFTS_KEY = ["drafts"] as const;
@@ -137,9 +138,15 @@ export function DraftsPage() {
 
 function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  /** From Submit, which runs the same check. */
+  const [blocked, setBlocked] = useState<DraftCheck | null>(null);
   const shared = {
     networkMode: "always" as const,
-    onMutate: () => setProblem(null),
+    onMutate: () => {
+      setProblem(null);
+      setBlocked(null);
+    },
     onError: (e: AppError) => setProblem(e.message),
   };
   const check = useMutation<DraftCheck, AppError>({
@@ -163,6 +170,7 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
     mutationFn: () => hideDraft(draft.id),
     onSuccess: onChanged,
   });
+  const result = blocked ?? check.data;
   const ready = draft.stage === "course";
   const missing = draft.stage === "missing";
   const step = nextStep(draft);
@@ -193,6 +201,7 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
             <Button disabled={check.isPending} onClick={() => check.mutate()}>
               {check.isPending ? "Checking…" : "Check my course"}
             </Button>
+            <Button onClick={() => setSubmitting(true)}>Submit…</Button>
           </>
         )}
         {!missing && <Button onClick={() => folder.mutate()}>Open folder</Button>}
@@ -209,8 +218,26 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
           "The preview opened in its own window. Nothing you do there is saved or sent. After a change, choose Preview again."}
       </p>
       {problem && <p role="alert">{problem}</p>}
-      {check.data && (
-        <CheckResult check={check.data} blocked={preview.data?.status === "invalid"} />
+      {draft.sent && <SentStatus id={draft.id} sent={draft.sent} />}
+      {result && (
+        <CheckResult
+          check={result}
+          blocked={blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null}
+        />
+      )}
+      {submitting && (
+        <SubmitDialog
+          draft={draft}
+          onClose={() => setSubmitting(false)}
+          onSent={() => {
+            setSubmitting(false);
+            onChanged();
+          }}
+          onBlocked={(found) => {
+            setSubmitting(false);
+            setBlocked(found);
+          }}
+        />
       )}
     </article>
   );
@@ -239,16 +266,25 @@ function CopyLine({ text, label }: { text: string; label?: string }) {
   );
 }
 
-function CheckResult({ check, blocked }: { check: DraftCheck; blocked: boolean }) {
+function CheckResult({
+  check,
+  blocked,
+}: {
+  check: DraftCheck;
+  /** What could not go on because of these problems. */
+  blocked: "preview" | "submit" | null;
+}) {
   const { fix, advice, text } = draftReport(check);
   return (
     <section className="draft-check" aria-label="Check result">
       <h3>
         {!fix.length
           ? "Nothing has to be fixed"
-          : blocked
-            ? "The preview needs these fixed first"
-            : "The check found problems"}
+          : blocked === "submit"
+            ? "Fix these before you submit"
+            : blocked
+              ? "The preview needs these fixed first"
+              : "The check found problems"}
       </h3>
       <p className="muted">
         This finds broken files and thin lessons. It cannot tell whether a fact or an answer is

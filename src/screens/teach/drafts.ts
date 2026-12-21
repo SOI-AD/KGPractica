@@ -45,7 +45,7 @@ export function nextStep(draft: DraftSummary): { text: string; say?: string } {
             say: "Read AGENTS.md and do steps 2A, 2B and 2C for the next module.",
           };
     case "course":
-      return { text: "Check the course, then go through it as a student." };
+      return { text: "Check the course, go through it as a student, then submit it for approval." };
   }
 }
 

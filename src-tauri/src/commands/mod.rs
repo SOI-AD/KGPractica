@@ -8,6 +8,7 @@ pub mod activities;
 pub mod app;
 pub mod app_update;
 pub mod authoring;
+pub mod course_submit;
 pub mod discovery;
 pub mod github;
 pub mod gradebook;
@@ -129,6 +130,9 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "show_draft_folder",
     "check_draft",
     "preview_draft",
+    "plan_submission",
+    "submit_draft",
+    "draft_approval",
 ];
 
 #[cfg(test)]

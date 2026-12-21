@@ -94,6 +94,9 @@ const APP_COMMANDS: &[&str] = &[
     "show_draft_folder",
     "check_draft",
     "preview_draft",
+    "plan_submission",
+    "submit_draft",
+    "draft_approval",
 ];
 
 /// Embeds the bundled Pyodide's version and package list (ADR-0023): packages Pyodide builds

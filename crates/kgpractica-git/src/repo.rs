@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use crate::RefName;
-use crate::runner::{Git, GitError, NETWORK_TIMEOUT, QUICK_TIMEOUT, Subcommand};
+use crate::runner::{CLONE_TIMEOUT, Git, GitError, NETWORK_TIMEOUT, QUICK_TIMEOUT, Subcommand};
 
 /// Local test remotes are allowed only in test builds (a release build refuses the feature).
 const fn allow_local() -> bool {
@@ -211,6 +211,14 @@ impl Git {
         self.run(Subcommand::Add, cmd, QUICK_TIMEOUT).map(|_| ())
     }
 
+    /// Stages every file of a course being published (ADR-0044), whatever an ignore file says, so
+    /// the published course is the one that was checked.
+    pub fn add_all(&self, repo: &Path) -> Result<(), GitError> {
+        let mut cmd = self.command(Subcommand::Add, Some(repo), false);
+        cmd.args(["--all", "--force", "--", "."]);
+        self.run(Subcommand::Add, cmd, QUICK_TIMEOUT).map(|_| ())
+    }
+
     /// Commits what is staged, with the learner's noreply identity; returns the new commit id.
     pub fn commit(
         &self,
@@ -243,6 +251,23 @@ impl Git {
         cmd.args(["--quiet", "--no-verify", "origin"])
             .arg(format!("HEAD:refs/heads/{}", branch.as_str()));
         self.run(Subcommand::Push, cmd, NETWORK_TIMEOUT).map(|_| ())
+    }
+
+    /// Pushes `HEAD` as `branch` and as the new tag `tag`, both or neither (ADR-0044). Never
+    /// forced: an existing tag or a moved branch is `Rejected`.
+    pub fn push_release(
+        &self,
+        repo: &Path,
+        branch: &RefName,
+        tag: &RefName,
+        auth: Option<&PushAuth>,
+    ) -> Result<(), GitError> {
+        let extra = auth.map(|a| vec![a.config()]).unwrap_or_default();
+        let mut cmd = self.command_with(Subcommand::Push, Some(repo), allow_local(), extra);
+        cmd.args(["--quiet", "--no-verify", "--atomic", "origin"])
+            .arg(format!("HEAD:refs/heads/{}", branch.as_str()))
+            .arg(format!("HEAD:refs/tags/{}", tag.as_str()));
+        self.run(Subcommand::Push, cmd, CLONE_TIMEOUT).map(|_| ())
     }
 }
 
