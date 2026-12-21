@@ -1,0 +1,33 @@
+{
+  "description": "Put each value into its type.",
+  "groups": [
+    {
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "id": "number",
+      "label": "Number"
+    }
+  ],
+  "items": [
+    {
+      "id": "a",
+      "text": "\"42\"",
+      "group": "text",
+      "why": "The quotes make it text."
+    },
+    {
+      "id": "b",
+      "text": "42",
+      "group": "number",
+      "why": "There are no quotes, so it is a number."
+    },
+    {
+      "id": "c",
+      "text": "3.5",
+      "group": "number",
+      "why": "A number can have a decimal part."
+    }
+  ]
+}

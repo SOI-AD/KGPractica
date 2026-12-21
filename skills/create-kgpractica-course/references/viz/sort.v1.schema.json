@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/sort.v1.schema.json",
+  "title": "Visualization data: sort v1",
+  "description": "Put items into groups (ADR-0040).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "groups", "items"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to try, in one or two sentences. Shown above the panel."
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "group", "why"],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "group": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Why the item belongs to its group."
+          }
+        }
+      }
+    }
+  }
+}

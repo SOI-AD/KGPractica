@@ -37,3 +37,32 @@ for n in [1, 2, 3]:
 ```c
 int main(void) { return 0; }
 ```
+
+## Try it
+
+:::interactive{type="explore" id="try-explore"}
+:::
+
+:::interactive{type="explore" id="try-map"}
+:::
+
+:::interactive{type="lab" id="try-lab"}
+:::
+
+:::interactive{type="compare" id="try-compare"}
+:::
+
+:::interactive{type="sort" id="try-sort"}
+:::
+
+:::interactive{type="points" id="try-points"}
+:::
+
+:::interactive{type="points" id="try-nearest"}
+:::
+
+:::interactive{type="walkthrough" id="try-walk"}
+:::
+
+:::interactive{type="check" id="try-check"}
+:::

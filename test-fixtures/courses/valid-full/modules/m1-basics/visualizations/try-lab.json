@@ -1,0 +1,64 @@
+{
+  "description": "Change the price and the discount. What happens to the total?",
+  "inputs": [
+    {
+      "id": "price",
+      "label": "Price",
+      "min": 0,
+      "max": 200,
+      "step": 10,
+      "value": 100,
+      "unit": "Rs"
+    },
+    {
+      "id": "discount",
+      "label": "Discount",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "value": 10,
+      "unit": "%"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "saved",
+      "label": "You save",
+      "formula": "price * discount / 100",
+      "unit": "Rs",
+      "decimals": 0
+    },
+    {
+      "id": "total",
+      "label": "You pay",
+      "formula": "price - saved",
+      "unit": "Rs",
+      "decimals": 0
+    }
+  ],
+  "messages": [
+    {
+      "when": "discount >= 50",
+      "text": "Half the price or more is gone.",
+      "tone": "warning"
+    },
+    {
+      "when": "1",
+      "text": "A small discount changes the total a little."
+    }
+  ],
+  "chart": {
+    "over": "discount",
+    "y_label": "You pay",
+    "lines": [
+      {
+        "label": "With discount",
+        "formula": "total"
+      },
+      {
+        "label": "Full price",
+        "formula": "price"
+      }
+    ]
+  }
+}

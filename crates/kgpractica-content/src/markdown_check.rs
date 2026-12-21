@@ -17,6 +17,7 @@ use serde_json::Value;
 use super::diagnostics::{ContentDiagnostics, codes};
 use super::features::{FeatureId, FeatureUsage};
 use super::limits;
+use super::panels;
 use super::path_safe;
 use super::schema::{schemas, truncate};
 use super::tree::ContentTree;
@@ -705,6 +706,12 @@ fn check_interactive(
         }
         "dsa" => check_dsa_data(&value, &rel, diags),
         "scene" => check_scene_data(&value, &rel, diags),
+        _ if panels::check(viz, &value, &rel, diags) => {
+            let in_file = LessonContext { file: &rel, ..*ctx };
+            for (at, src) in panels::images(&value) {
+                check_image(&src, &at, &in_file, diags);
+            }
+        }
         _ => {}
     }
 }

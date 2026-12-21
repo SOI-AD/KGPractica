@@ -1,0 +1,29 @@
+{
+  "description": "Compare the two loops.",
+  "versions": [
+    {
+      "id": "wrong",
+      "label": "Off by one",
+      "tone": "danger",
+      "language": "python",
+      "code": "for i in range(3):\n    print(i)",
+      "highlight": [
+        1
+      ],
+      "output": "0\n1\n2",
+      "note": "range(3) stops before 3."
+    },
+    {
+      "id": "right",
+      "label": "Fixed",
+      "tone": "success",
+      "language": "python",
+      "code": "for i in range(1, 4):\n    print(i)",
+      "highlight": [
+        1
+      ],
+      "output": "1\n2\n3",
+      "note": "range(1, 4) counts 1, 2, 3."
+    }
+  ]
+}

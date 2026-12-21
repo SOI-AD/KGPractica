@@ -1,0 +1,22 @@
+{
+  "description": "Press Play, or choose a part, to follow a request.",
+  "layout": "flow",
+  "parts": [
+    {
+      "id": "browser",
+      "label": "Browser",
+      "detail": "You type an address and press Enter."
+    },
+    {
+      "id": "server",
+      "label": "Server",
+      "detail": "The server finds the function for that address.",
+      "code": "@app.route('/')"
+    },
+    {
+      "id": "page",
+      "label": "Page",
+      "detail": "The browser draws the HTML it gets back."
+    }
+  ]
+}

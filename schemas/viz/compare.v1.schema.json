@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/compare.v1.schema.json",
+  "title": "Visualization data: compare v1",
+  "description": "Switch between versions of the same thing (ADR-0040).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "versions"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to try, in one or two sentences. Shown above the panel."
+    },
+    "versions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "note"],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "What to notice in this version."
+          },
+          "tone": {
+            "enum": ["neutral", "success", "warning", "danger"]
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z0-9+#-]{1,20}$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "highlight": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 400
+            },
+            "uniqueItems": true,
+            "description": "Line numbers of the code to point out."
+          },
+          "output": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "alt"],
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Path of a picture in the course."
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

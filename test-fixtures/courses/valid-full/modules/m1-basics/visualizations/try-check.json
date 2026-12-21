@@ -1,0 +1,16 @@
+{
+  "question": "What does 2 + 3 * 2 give?",
+  "options": [
+    {
+      "id": "ten",
+      "text": "10",
+      "why": "Multiplication comes first."
+    },
+    {
+      "id": "eight",
+      "text": "8",
+      "why": "3 * 2 is 6, then 2 is added.",
+      "correct": true
+    }
+  ]
+}

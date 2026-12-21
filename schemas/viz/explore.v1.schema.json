@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/explore.v1.schema.json",
+  "title": "Visualization data: explore v1",
+  "description": "Choose a part to read about it (ADR-0040): cards, a flow, or places on a picture.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "parts"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to try, in one or two sentences. Shown above the panel."
+    },
+    "layout": {
+      "enum": ["cards", "flow"],
+      "default": "cards"
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Path of a picture in the course."
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "description": "With a picture, every part needs x and y."
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "detail"],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Position on the picture, 0 (left) to 100 (right)."
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Position on the picture, 0 (top) to 100 (bottom)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "description": "Move the new fruit. Which group is it closest to?",
+  "model": "nearest",
+  "neighbours": 3,
+  "x": {
+    "label": "Weight",
+    "min": 0,
+    "max": 10
+  },
+  "y": {
+    "label": "Sweetness",
+    "min": 0,
+    "max": 10
+  },
+  "groups": [
+    {
+      "id": "lemon",
+      "label": "Lemon"
+    },
+    {
+      "id": "mango",
+      "label": "Mango"
+    }
+  ],
+  "probe": {
+    "label": "New fruit",
+    "x": 3,
+    "y": 3
+  },
+  "points": [
+    {
+      "id": "l1",
+      "x": 2,
+      "y": 2,
+      "group": "lemon"
+    },
+    {
+      "id": "l2",
+      "x": 3,
+      "y": 1,
+      "group": "lemon"
+    },
+    {
+      "id": "m1",
+      "x": 8,
+      "y": 8,
+      "group": "mango"
+    },
+    {
+      "id": "m2",
+      "x": 7,
+      "y": 9,
+      "group": "mango"
+    }
+  ]
+}

@@ -348,7 +348,12 @@ Do not trust a renderer's claimed score. Recompute objective scoring in the appl
     - Labelled messages travel along curved connections with `requestAnimationFrame` and a glowing trail, only when the learner steps forward by one and motion is not reduced; a timer delivers them if frames are paused. At rest, messages are tags mid-connection. Changed cards pulse once, arrivals ripple, errors shake once, new items pop in, uninvolved parts dim, and figures count to their new value with a change badge.
     - Cards with a `detail` are buttons (Enter or Space) that show it below the drawing. "Read this step as text" lists messages, component states and figures.
     - Rust checks the schema plus unique IDs and every reference to a component or connection.
-  - **Registry.** `interactive` blocks resolve through `VIZ_REGISTRY` (python-trace, sql-steps, dsa, regex, scene); `viz:mermaid@1` is rendered by the Markdown pipeline. A test requires the frontend's features to equal Rust's accepted `viz:` features exactly.
+  - **"Try it" panels** (`src/viz/panels/`, ADR-0040): `explore`, `lab`, `compare`, `sort`, `points`, `walkthrough`, `check`.
+    - `Panel` is the shared frame with Reset. Nothing is saved or sent. Charts are React SVG (`ChartFrame`).
+    - `lab` formulas are parsed by `formula.ts` in the app and `formula.rs` in the content checker; both follow `test-fixtures/formula-vectors.json`, and neither uses `eval`.
+    - Dragging uses pointer events (the desktop shell takes native drag and drop); every drag also works with buttons or arrow keys.
+    - Rust (`panels.rs`) checks references, ranges, line numbers, formulas and pictures.
+  - **Registry.** `interactive` blocks resolve through `VIZ_REGISTRY` (python-trace, sql-steps, dsa, regex, scene, and the panels below); `viz:mermaid@1` is rendered by the Markdown pipeline. A test requires the frontend's features to equal Rust's accepted `viz:` features exactly.
 
 ## 8. Code execution
 

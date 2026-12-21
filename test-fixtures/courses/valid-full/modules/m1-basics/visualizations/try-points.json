@@ -1,0 +1,31 @@
+{
+  "description": "Move a point and watch the line follow.",
+  "model": "line",
+  "x": {
+    "label": "Hours",
+    "min": 0,
+    "max": 10
+  },
+  "y": {
+    "label": "Marks",
+    "min": 0,
+    "max": 100
+  },
+  "points": [
+    {
+      "id": "p1",
+      "x": 1,
+      "y": 20
+    },
+    {
+      "id": "p2",
+      "x": 5,
+      "y": 60
+    },
+    {
+      "id": "p3",
+      "x": 9,
+      "y": 100
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "description": "Run the loop one line at a time.",
+  "language": "javascript",
+  "code": "let total = 0;\nfor (const n of [1, 2]) {\n  total += n;\n}\nconsole.log(total);",
+  "steps": [
+    {
+      "lines": [
+        1
+      ],
+      "caption": "total starts at 0.",
+      "values": {
+        "total": "0"
+      }
+    },
+    {
+      "lines": [
+        2,
+        3
+      ],
+      "caption": "1 is added.",
+      "values": {
+        "n": "1",
+        "total": "1"
+      }
+    },
+    {
+      "lines": [
+        2,
+        3
+      ],
+      "caption": "2 is added.",
+      "values": {
+        "n": "2",
+        "total": "3"
+      }
+    },
+    {
+      "lines": [
+        5
+      ],
+      "caption": "The total is printed.",
+      "values": {
+        "n": ""
+      },
+      "output": "3"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "description": "Choose a place on the picture.",
+  "image": {
+    "src": "assets/images/diagram.png",
+    "alt": "A start box joined to a finish box."
+  },
+  "parts": [
+    {
+      "id": "start",
+      "label": "Start",
+      "detail": "Everything begins here.",
+      "x": 20,
+      "y": 50
+    },
+    {
+      "id": "finish",
+      "label": "Finish",
+      "detail": "The work ends here.",
+      "x": 80,
+      "y": 50
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/lab.v1.schema.json",
+  "title": "Visualization data: lab v1",
+  "description": "Sliders with live results (ADR-0040).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "inputs", "outputs"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to try, in one or two sentences. Shown above the panel."
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "min", "max", "step", "value"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "min": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "max": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000,
+            "description": "Where the slider starts."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "formula"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A formula (ADR-0040): numbers, names, + - * / % ^, comparisons, and the listed functions."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 2
+          }
+        }
+      },
+      "description": "Results, worked out in order. A formula may use the inputs and earlier results."
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "text"],
+        "properties": {
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A formula (ADR-0040): numbers, names, + - * / % ^, comparisons, and the listed functions."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "tone": {
+            "enum": ["neutral", "success", "warning", "danger"]
+          }
+        }
+      },
+      "description": "The first message whose `when` is true (not 0) is shown."
+    },
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["over", "y_label", "lines"],
+      "properties": {
+        "over": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "description": "The input along the bottom of the chart; the other inputs keep their current values."
+        },
+        "y_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "formula"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "formula": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "A formula (ADR-0040): numbers, names, + - * / % ^, comparisons, and the listed functions."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

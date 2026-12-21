@@ -8,6 +8,13 @@ import { useLessonContext } from "../markdown/context";
 import { TraceLauncher } from "./python/TraceLauncher";
 import { SqlTraceBlock } from "./sql/SqlTraceBlock";
 import { DsaInteractive } from "./dsa/DsaInteractive";
+import { Compare } from "./panels/Compare";
+import { Explore } from "./panels/Explore";
+import { Lab } from "./panels/Lab";
+import { Points } from "./panels/Points";
+import { QuickCheck } from "./panels/QuickCheck";
+import { Sort } from "./panels/Sort";
+import { Walkthrough } from "./panels/Walkthrough";
 import { RegexViz } from "./regex/RegexViz";
 import { SceneInteractive } from "./scene/SceneInteractive";
 import type { RegexFlag, RegexFlavor } from "../runtime/regex/cases";
@@ -104,6 +111,14 @@ export const VIZ_REGISTRY: Readonly<Record<string, ComponentType<InteractiveProp
   dsa: DsaInteractive,
   regex: RegexInteractive,
   scene: SceneInteractive,
+  // "Try it" panels (ADR-0040)
+  explore: Explore,
+  lab: Lab,
+  compare: Compare,
+  sort: Sort,
+  points: Points,
+  walkthrough: Walkthrough,
+  check: QuickCheck,
 };
 
 /** Features this frontend can render, for the parity test with Rust's supported list. */

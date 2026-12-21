@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/check.v1.schema.json",
+  "title": "Visualization data: check v1",
+  "description": "One quick question with feedback, not graded (ADR-0040).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question", "options"],
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z0-9+#-]{1,20}$"
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "why"],
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/id"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Shown when the learner chooses this answer."
+          },
+          "correct": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "description": "Exactly one option is correct."
+    }
+  }
+}

@@ -1067,6 +1067,71 @@ fn scene_references_are_checked() {
 }
 
 #[test]
+fn try_it_panels_are_checked() {
+    let reject = |file: &str, code: &str, edit: &dyn Fn(&mut Value)| {
+        let c = Course::new();
+        c.edit_json(&format!("{M1}/visualizations/{file}.json"), |v| edit(v));
+        assert_rejected(&c, code);
+    };
+    let wrong = "inconsistent_activity";
+    let unknown = "unknown_reference";
+    reject("try-explore", unknown, &|v| {
+        v["parts"][1]["id"] = json!("browser");
+    });
+    reject("try-map", wrong, &|v| {
+        v["parts"][0].as_object_mut().unwrap().remove("x");
+    });
+    reject("try-map", "file_missing", &|v| {
+        v["image"]["src"] = json!("assets/images/none.png");
+    });
+    reject("try-map", "invalid_path", &|v| {
+        v["image"]["src"] = json!("../secret.png");
+    });
+    reject("try-lab", wrong, &|v| {
+        v["outputs"][0]["formula"] = json!("fetch(1)");
+    });
+    reject("try-lab", wrong, &|v| {
+        v["outputs"][0]["formula"] = json!("total + 1");
+    });
+    reject("try-lab", wrong, &|v| {
+        v["outputs"][0]["formula"] = json!("1 / (price - 100)");
+    });
+    reject("try-lab", wrong, &|v| {
+        v["inputs"][0]["value"] = json!(500);
+    });
+    reject("try-lab", unknown, &|v| {
+        v["chart"]["over"] = json!("total");
+    });
+    reject("try-lab", unknown, &|v| {
+        v["outputs"][1]["id"] = json!("price");
+    });
+    reject("try-compare", wrong, &|v| {
+        v["versions"][0]["highlight"] = json!([3]);
+    });
+    reject("try-sort", unknown, &|v| {
+        v["items"][0]["group"] = json!("ghost");
+    });
+    reject("try-points", wrong, &|v| {
+        v["points"][0]["x"] = json!(11);
+    });
+    reject("try-nearest", wrong, &|v| {
+        v.as_object_mut().unwrap().remove("probe");
+    });
+    reject("try-nearest", unknown, &|v| {
+        v["points"][0].as_object_mut().unwrap().remove("group");
+    });
+    reject("try-walk", wrong, &|v| {
+        v["steps"][0]["lines"] = json!([9]);
+    });
+    reject("try-check", wrong, &|v| {
+        v["options"][0]["correct"] = json!(true);
+    });
+    reject("try-check", "schema_violation", &|v| {
+        v["script"] = json!("alert(1)");
+    });
+}
+
+#[test]
 fn mermaid_is_not_an_interactive_type() {
     let c = Course::new();
     append_lesson(&c, ":::interactive{type=\"mermaid\" id=\"x\"}\n:::");

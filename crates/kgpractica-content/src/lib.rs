@@ -7,10 +7,12 @@
 
 pub mod diagnostics;
 pub mod features;
+pub mod formula;
 pub mod limits;
 pub mod loader;
 pub mod markdown_check;
 pub mod model;
+pub mod panels;
 pub mod path_safe;
 pub mod requirements;
 pub mod schema;

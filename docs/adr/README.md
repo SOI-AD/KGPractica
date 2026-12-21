@@ -45,6 +45,7 @@ not edited in substance; a later ADR supersedes them.
 | [0037](0037-ai-course-creation.md) | Creating courses with AI in Teach | Accepted |
 | [0038](0038-verified-course-catalogue.md) | The verified course catalogue | Accepted |
 | [0039](0039-lesson-sections-and-reading-marks.md) | Lessons one section at a time, and Mark as complete | Accepted |
+| [0040](0040-try-it-panels.md) | "Try it" panels | Accepted |
 
 ## Open questions
 

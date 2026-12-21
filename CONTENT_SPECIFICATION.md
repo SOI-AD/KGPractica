@@ -282,6 +282,50 @@ lesson and put the data in `visualizations/push-flow.json`:
 - Validation rejects unknown icons, duplicate IDs, and references to undeclared components or
   connections. Limits: 16 components, 32 connections, 4 scenarios, 60 steps each.
 
+### "Try it" panels (ADR-0040)
+
+Small hands-on demos inside a lesson. They are not graded. Each one is
+`:::interactive{type="<type>" id="<id>"}` with data in `visualizations/<id>.json`, and its feature
+`viz:<type>@1` must be declared. Set `minimum_app_version` to at least `0.6.0`.
+
+| Type | Use it when the learner should | Main data |
+|---|---|---|
+| `explore` | look at the parts of something, or follow a flow | `parts` with `label` and `detail`; `layout: "flow"`, or an `image` with `x`/`y` for each part |
+| `lab` | change a value and see what it affects | `inputs` (sliders), `outputs` with a `formula`, optional `messages` and `chart` |
+| `compare` | see the difference between versions | 2–4 `versions` with `code`, `output` or `image`, `highlight` lines and a `note` |
+| `sort` | decide what kind each thing is | `groups`, and `items` with their `group` and `why` |
+| `points` | see how data changes a result | `model` (`line`, `nearest`, `mean`), `x`, `y`, `points`; `nearest` also needs `groups` and a `probe` |
+| `walkthrough` | follow code in any language | `code`, and `steps` with `lines`, `caption`, `values`, `output` |
+| `check` | answer one quick question | `question`, and 2–5 `options`, each with a `why`; exactly one is `correct` |
+
+```json
+{
+  "description": "Change the price and the discount. What happens to the total?",
+  "inputs": [
+    { "id": "price", "label": "Price", "min": 0, "max": 200, "step": 10, "value": 100, "unit": "Rs" },
+    { "id": "discount", "label": "Discount", "min": 0, "max": 100, "step": 5, "value": 10, "unit": "%" }
+  ],
+  "outputs": [
+    { "id": "total", "label": "You pay", "formula": "price * (1 - discount / 100)", "unit": "Rs" }
+  ],
+  "messages": [
+    { "when": "discount >= 50", "text": "Half the price or more is gone.", "tone": "warning" }
+  ],
+  "chart": {
+    "over": "discount",
+    "y_label": "You pay",
+    "lines": [{ "label": "With discount", "formula": "total" }]
+  }
+}
+```
+
+- **Formulas** use numbers, input names, results listed earlier, `+ - * / % ^`, comparisons, and
+  `abs min max round floor ceil sqrt exp ln log10 sin cos tan if and or not`. A comparison gives 1
+  or 0; `if(test, yes, no)` chooses. Each formula must give a number at the starting values.
+- `walkthrough` output is what the author wrote; nothing is run. For Python and SQL prefer a
+  `trace` block, which shows what the code really does.
+- One idea per panel. Say in `description` what to try, not only what the panel is.
+
 ## 7. Activity document
 
 `activities.json` is an array of versioned activity objects. Every activity has `id`, `type`, and `version`; `type` and `version` map to the feature `activity:<type>@<version>`, which must be declared in the manifest. The supported v1 activity types are:
