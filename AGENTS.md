@@ -7,7 +7,7 @@ These instructions apply to the entire `kgpractica-app` repository unless a more
 1. KGPractica is an offline-first desktop application for Windows and Linux (ADR-0028; macOS is not supported) for trainer-led, self-paced learning and assessment.
 2. The application must not require a hosted KGPractica backend, hosted database, or always-running local HTTP server.
 3. Course content is data. Do not hardcode Python-course lessons, module names, examples, or assessment questions in application UI code.
-4. The app must remain useful offline after course content has been downloaded. Network access is limited to explicitly user-authorized GitHub operations, software updates, course Python packages the learner downloads during setup or on request (ADR-0023), and optional external resources.
+4. The app must remain useful offline after course content has been downloaded. Network access is limited to explicitly user-authorized GitHub operations, software updates, course Python packages the learner downloads during setup or on request (ADR-0023), the verified course catalogue (ADR-0038), requests a teacher sends to their chosen AI provider while creating a course (ADR-0037), and optional external resources.
 5. SQLite is the local source of truth for active progress. Git repositories contain portable content and student-export snapshots; Git is not the transactional database.
 6. Student progression is independent. Do not introduce trainer remote-control or centralized cohort-management assumptions without a separately approved product decision. Trainers and organization owners may see each student of their own courses read-only (ADR-0033), and share that view with co-trainers by GitHub username (ADR-0034).
 7. Never claim that offline assessments or Git commits are tamper-proof. Students control their machines and local data.
@@ -24,6 +24,7 @@ These instructions apply to the entire `kgpractica-app` repository unless a more
 - Visualizations: live Python and SQL tracing, authored data-structure steps, regex diagrams (ADR-0016), animated concept scenes (ADR-0029). Media: local video, click-to-load online video in a separate window, Lottie animations (ADR-0017).
 - Git operations: the learner's installed Git CLI, required at setup, spawned without a shell with a fixed subcommand allowlist and hooks/prompts disabled (ADR-0006).
 - GitHub: student-authorized OAuth flow; never embed a developer token or client secret in the distributed app.
+- AI course creation: teachers only, with their own provider key or the provider's own signed-in program (ADR-0037).
 - Updates: signed platform artifacts and signed updater metadata.
 
 Technology choices may be changed only through a documented architecture decision record (ADR) in `docs/adr/`.
@@ -39,6 +40,9 @@ Technology choices may be changed only through a documented architecture decisio
 - Store credentials only through the platform secure credential store where feasible. Minimize token scopes and provide disconnect/revoke behavior.
 - Keep updater private signing keys outside source control and build runners accessible to untrusted pull requests.
 - Run code execution in a constrained worker/runtime. Do not provide unrestricted filesystem, process, network, or native access to student code.
+- Treat AI answers and teachers' source documents as untrusted. The AI returns files as schema-checked data and gets no file, command, web or GitHub access; KGPractica validates and writes them (ADR-0037).
+- Never read, store or forward an AI provider's sign-in. AI keys live only in the OS credential store.
+- Show a course as verified only when the catalogue lists its exact installed commit (ADR-0038).
 - Never deserialize untrusted data into unsafe native object formats.
 - Do not include answer keys in public course content when assessment integrity matters. Explain that locally delivered content cannot be kept secret from a determined learner.
 

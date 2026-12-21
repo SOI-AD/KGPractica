@@ -40,6 +40,10 @@ not edited in substance; a later ADR supersedes them.
 | [0032](0032-organization-analytics.md) | Organization analytics in GitHub Actions | Pilot |
 | [0033](0033-per-student-gradebook.md) | Per-student gradebook in Teach | Accepted |
 | [0034](0034-sharing-with-co-trainers.md) | Sharing a course with co-trainers by GitHub username | Accepted |
+| [0035](0035-personalized-practice-and-coaching.md) | Personalized practice and trainer coaching | Pilot |
+| [0036](0036-concept-evidence-and-adaptation.md) | Concept evidence and adaptation | Pilot |
+| [0037](0037-ai-course-creation.md) | Creating courses with AI in Teach | Accepted |
+| [0038](0038-verified-course-catalogue.md) | The verified course catalogue | Accepted |
 
 ## Open questions
 
