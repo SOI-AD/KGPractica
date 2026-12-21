@@ -14,6 +14,7 @@ pub mod markdown_check;
 pub mod model;
 pub mod panels;
 pub mod path_safe;
+pub mod quality;
 pub mod requirements;
 pub mod schema;
 mod semantic;

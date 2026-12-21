@@ -1204,3 +1204,40 @@ fn optional_practice_tags_are_checked() {
     });
     assert_rejected(&c, "unknown_reference");
 }
+
+#[test]
+fn quality_reports_what_validation_allows() {
+    use kgpractica_content::quality::{QualityLevel, check};
+    let codes = |c: &Course, level: QualityLevel| -> Vec<(Option<String>, String)> {
+        check(&c.load().model.expect("still valid"))
+            .findings
+            .into_iter()
+            .filter(|f| f.level == level)
+            .map(|f| (f.module_id, f.code))
+            .collect()
+    };
+    let has = |list: &[(Option<String>, String)], code: &str| list.iter().any(|(_, c)| c == code);
+
+    let c = Course::new();
+    let before = codes(&c, QualityLevel::MustFix);
+    assert!(!has(&before, "secret") && !has(&before, "template_text"));
+    let advice = codes(&c, QualityLevel::Advice);
+    assert!(advice.contains(&(Some("m1-basics".into()), "no_explanation".into())));
+    assert!(advice.contains(&(None, "submissions_not_encrypted".into())));
+
+    // A secret is reported by place, never repeated.
+    let secret = format!("ghp_{}", "a1B2c3D4e5".repeat(4));
+    c.write(
+        "README.md",
+        format!("# Course\n\ntoken {secret}\n\nREPLACE_ME"),
+    );
+    append_lesson(&c, &format!("## Long\n\n{}", "lorem ".repeat(260)));
+    let report = check(&c.load().model.expect("still valid"));
+    let must = codes(&c, QualityLevel::MustFix);
+    for code in ["secret", "template_text", "section_too_long"] {
+        assert!(has(&must, code), "{code}: {must:?}");
+    }
+    assert!(report.findings.iter().all(|f| !f.message.contains(&secret)));
+    assert!(report.must_fix() >= 3);
+    assert_eq!(report.modules[0].levels, 13);
+}
