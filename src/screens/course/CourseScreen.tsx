@@ -32,7 +32,7 @@ import { ContentUpdates, type UpdateServices } from "../shell/ContentUpdates";
 import { CONTENT_UPDATE_SERVICES } from "../shell/contentUpdateServices";
 import { LevelTrack, useCoursePath } from "../level/LevelScreen";
 import { CourseMap } from "./CourseMap";
-import { VerificationBadge, WithdrawnNotice } from "./Verification";
+import { VerificationBadge, VerificationNotice } from "./Verification";
 
 /** A module's state in words, never colour alone (DESIGN §2). */
 function ModuleState({ p }: { p: ModuleProgress }) {
@@ -387,7 +387,7 @@ export function CourseScreen({
               <PlacementOffer count={path.data.placement.question_count} />
             )}
 
-            <WithdrawnNotice course={course} />
+            <VerificationNotice course={course} />
             <section className="card course-release">
               <div className="course-version">
                 <span className="course-version-label">

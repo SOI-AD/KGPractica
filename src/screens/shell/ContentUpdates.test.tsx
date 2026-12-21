@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import type { UpdateCheck } from "../../ipc/bindings/UpdateCheck";
 import type { UpdateDiff } from "../../ipc/bindings/UpdateDiff";
+import { mockCommands } from "../../test/ipc";
 import { ContentUpdates, type UpdateServices } from "./ContentUpdates";
 
 const COURSE: InstalledCourse = {
@@ -83,7 +84,34 @@ function show(s: UpdateServices) {
   );
 }
 
+beforeEach(() => {
+  mockCommands({ check_course_source: () => ({ status: "verified", checked_at: null }) });
+});
+
 describe("ContentUpdates", () => {
+  it.each([
+    ["not_verified", /SOI-AD has not reviewed this version/],
+    ["withdrawn", /then withdrew it/],
+    ["unknown", /could not check whether SOI-AD reviewed/],
+  ])("warns before an update that is %s, but allows it", async (status, warning) => {
+    const refs: unknown[] = [];
+    mockCommands({
+      check_course_source: ({ refName }) => {
+        refs.push(refName);
+        return { status, checked_at: null };
+      },
+    });
+    const s = services();
+    show(s);
+    await userEvent.click(screen.getByRole("button", { name: "Check for updates" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Review v1.1.0" }));
+    expect(await screen.findByText(warning)).toBeTruthy();
+    // The new version is checked, not the installed one.
+    expect(refs).toEqual(["v1.1.0"]);
+    await userEvent.click(screen.getByRole("button", { name: "Update to 1.1.0 anyway" }));
+    expect(s.apply).toHaveBeenCalledWith("py");
+  });
+
   it("checks, reviews the changes and updates only when asked", async () => {
     const s = services();
     const { container } = show(s);
@@ -99,7 +127,7 @@ describe("ContentUpdates", () => {
     ).toBeTruthy();
     expect(s.apply).not.toHaveBeenCalled();
     expect((await axe(container)).violations).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: "Update to 1.1.0" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Update to 1.1.0" }));
     expect(await screen.findByText(/You now have\s+version 1.1.0/)).toBeTruthy();
     expect(s.apply).toHaveBeenCalledWith("py");
   });

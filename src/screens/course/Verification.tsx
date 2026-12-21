@@ -31,16 +31,23 @@ export function VerificationBadge({ course }: { course: InstalledCourse }) {
   return <StatusBadge tone={tone}>{text}</StatusBadge>;
 }
 
-/** Shown only when an owner withdrew this version. Learning is never blocked. */
-export function WithdrawnNotice({ course }: { course: InstalledCourse }) {
+/** A warning when an owner withdrew this version or nobody reviewed it. Never blocks learning. */
+export function VerificationNotice({ course }: { course: InstalledCourse }) {
   const { data } = useVerification(course);
-  if (data?.status !== "withdrawn") return null;
+  if (data?.status !== "withdrawn" && data?.status !== "not_verified") return null;
   return (
     <div className="notice notice-warning" role="note">
-      <p>
-        <strong>SOI-AD withdrew this version of the course.</strong> Your progress is safe and you
-        can keep learning. Check for updates below, or ask your trainer what to do.
-      </p>
+      {data.status === "withdrawn" ? (
+        <p>
+          <strong>SOI-AD withdrew this version of the course.</strong> Your progress is safe and you
+          can keep learning. Check for updates below, or ask your trainer what to do.
+        </p>
+      ) : (
+        <p>
+          <strong>SOI-AD has not reviewed this version of the course.</strong> It may contain
+          mistakes. You can keep learning if you trust the person who shared it.
+        </p>
+      )}
     </div>
   );
 }
@@ -60,12 +67,12 @@ const BEFORE_DOWNLOAD: Record<VerificationStatus, string> = {
   withdrawn:
     "SOI-AD approved this version earlier and then withdrew it. Ask your trainer before you use it.",
   not_verified:
-    "SOI-AD has not reviewed this version. Download it only if you trust the person who shared it.",
+    "SOI-AD has not reviewed this version. Use it only if you trust the person who shared it.",
   unknown:
-    "KGPractica could not check whether SOI-AD reviewed this version. You can still download it if you trust the person who shared it.",
+    "KGPractica could not check whether SOI-AD reviewed this version. You can still use it if you trust the person who shared it.",
 };
 
-/** The result of the check before anything is downloaded. */
+/** The result of the check before a course is downloaded or updated. */
 export function SourceVerification({ check }: { check: UseQueryResult<CourseVerification> }) {
   if (check.isPending)
     return (

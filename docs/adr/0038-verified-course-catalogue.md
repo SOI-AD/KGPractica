@@ -12,7 +12,7 @@ Accepted. A course is **Verified** only when the public repository `SOI-AD/cours
 ## In the app
 
 - **Verified:** the installed commit is listed. A moved tag or later edit is a different commit, so it is not verified.
-- **Not verified:** not listed. The course still opens after a clear warning.
+- **Not verified:** not listed. The course still opens after a clear warning, shown before a first download, before an update, and on the course page.
 - **Withdrawn:** an owner withdrew it. Existing work and progress are kept; new installs are warned.
 - Before a download, the commit the chosen release points to is checked. After it, the installed commit is.
 - The app reads one small public file per course, at most once an hour. Offline, the last saved answer is used; without one the label says the course was not checked. A missing or damaged catalogue never blocks learning and never shows a course as verified.

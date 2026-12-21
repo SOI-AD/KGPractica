@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { VerificationStatus } from "../../ipc/bindings/VerificationStatus";
 import { mockCommands } from "../../test/ipc";
 import { PreviewStep } from "../welcome/PreviewStep";
-import { VerificationBadge, WithdrawnNotice } from "./Verification";
+import { VerificationBadge, VerificationNotice } from "./Verification";
 
 const COURSE = {
   content_id: "oop-python",
@@ -48,8 +48,14 @@ describe("an installed course", () => {
 
   it("explains a withdrawal without blocking learning", async () => {
     mockCommands({ get_course_verification: answer("withdrawn") });
-    show(<WithdrawnNotice course={COURSE} />);
+    show(<VerificationNotice course={COURSE} />);
     expect(await screen.findByRole("note")).toHaveTextContent("Your progress is safe");
+  });
+
+  it("warns that nobody reviewed the course, without blocking learning", async () => {
+    mockCommands({ get_course_verification: answer("not_verified") });
+    show(<VerificationNotice course={COURSE} />);
+    expect(await screen.findByRole("note")).toHaveTextContent("has not reviewed this version");
   });
 });
 

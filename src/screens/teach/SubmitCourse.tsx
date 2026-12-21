@@ -103,7 +103,7 @@ export function SubmitDialog({
             {ready.updates && (
               <li>
                 Students of this course can update to it at once and keep their work. Until it is
-                approved, they see it as Not verified.
+                approved, they are warned that it is not verified.
               </li>
             )}
             <li>An SOI-AD owner other than you approves it. Then it shows as Verified.</li>

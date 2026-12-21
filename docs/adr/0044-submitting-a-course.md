@@ -18,6 +18,6 @@ Accepted. Implements the publishing part of ADR-0038 for courses made in Teach (
 ## Limits
 
 - Course files are public from the moment they are sent, before approval. They open as "Not verified" until then.
-- Students of an existing course are offered an update as soon as it is sent, because updates follow version tags. It shows as "Not verified" until approval. Offering only approved updates is an open decision: it would also delay sharing changes (ADR-0034), which publish a version.
+- Students of an existing course are offered an update as soon as it is sent, because updates follow version tags. This is a product decision (2026-12-21): unverified versions are not held back. The student is warned before the update and on the course page.
 - GitHub can hold back the automatic check of a person's first request until an owner allows it to run.
 - The catalogue check uses the newest published KGPractica. A course that needs a newer one fails until that version is published.

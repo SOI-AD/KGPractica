@@ -9,6 +9,7 @@ import type { UpdateDiff } from "../../ipc/bindings/UpdateDiff";
 import type { UpdateStage } from "../../ipc/bindings/UpdateStage";
 import { Button } from "../../ui/components/Button";
 import { StatusBadge } from "../../ui/components/StatusBadge";
+import { SourceVerification, useSourceVerification } from "../course/Verification";
 
 /** What the card needs from the app; tests substitute fakes. */
 export interface UpdateServices {
@@ -101,6 +102,35 @@ function DiffSummary({ diff }: { diff: UpdateDiff }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Warns before switching to a version SOI-AD has not approved (ADR-0038). Never blocks it. */
+function ConfirmUpdate({
+  url,
+  to,
+  onUpdate,
+  onCancel,
+}: {
+  url: string;
+  to: Ready["to"];
+  onUpdate: () => void;
+  onCancel: () => void;
+}) {
+  const verification = useSourceVerification(url, to.ref_name);
+  const verified = verification.data?.status === "verified";
+  return (
+    <>
+      <SourceVerification check={verification} />
+      <div className="btn-row">
+        <Button variant="primary" disabled={verification.isPending} onClick={onUpdate}>
+          {verified || verification.isPending
+            ? `Update to ${to.content_version}`
+            : `Update to ${to.content_version} anyway`}
+        </Button>
+        <Button onClick={onCancel}>Not now</Button>
+      </div>
+    </>
   );
 }
 
@@ -259,12 +289,12 @@ export function ContentUpdates({
             Version {state.ready.from.content_version} → {state.ready.to.content_version}
           </h3>
           <DiffSummary diff={state.ready.diff} />
-          <div className="btn-row">
-            <Button variant="primary" onClick={() => void finish(() => services.apply(id), false)}>
-              Update to {state.ready.to.content_version}
-            </Button>
-            <Button onClick={() => void cancel()}>Not now</Button>
-          </div>
+          <ConfirmUpdate
+            url={course.source_url}
+            to={state.ready.to}
+            onUpdate={() => void finish(() => services.apply(id), false)}
+            onCancel={() => void cancel()}
+          />
         </>
       )}
 
