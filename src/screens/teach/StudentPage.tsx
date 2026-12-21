@@ -11,6 +11,7 @@ import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { Tabs } from "../../ui/components/Tabs";
 import { useTeachOrg } from "./useTeachOrg";
+import { TeachError } from "./TeachError";
 import { practicePatterns, submittedConcepts } from "./learningSupport";
 import {
   ACTION_TEXT,
@@ -51,17 +52,11 @@ export function StudentPage({ repository, fork }: { repository: string; fork: st
       {detail.isPending ? (
         <StateView kind="loading" title="Loading this student’s work…" />
       ) : detail.isError ? (
-        <StateView
-          kind="error"
+        <TeachError
           title="This student’s work could not be loaded"
-          actions={
-            <button className="btn btn-primary" onClick={() => void detail.refetch()}>
-              Try again
-            </button>
-          }
-        >
-          <p>{detail.error.message}</p>
-        </StateView>
+          error={detail.error}
+          retry={() => void detail.refetch()}
+        />
       ) : (
         <StudentView key={fork} detail={detail.data} book={book} now={detail.dataUpdatedAt} />
       )}

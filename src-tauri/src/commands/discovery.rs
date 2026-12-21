@@ -384,14 +384,20 @@ fn sync(
     if account.id != expected {
         return Err(denied());
     }
-    let memberships = client.memberships().ok().flatten();
-    let available = memberships.is_some();
+    // Only GitHub refusing the list means access is missing. A failed request must not ask the
+    // trainer to sign in again.
+    let (memberships, refused) = match client.memberships() {
+        Ok(None) => (None, true),
+        Ok(found) => (found, false),
+        Err(e) if org.is_some() => return Err(e),
+        Err(_) => (None, false),
+    };
     let (organizations, members) = memberships.unwrap_or_default();
     let device = get_key(expected);
     let mut result = TeachingView {
         recipient: device.as_ref().map(|k| k.to_public().to_string()),
         encrypted: BTreeMap::new(),
-        check_membership: !available,
+        check_membership: refused,
         organizations,
         courses: vec![],
 
@@ -405,7 +411,6 @@ fn sync(
     } else {
         (account.login.as_str(), PERSONAL, "viewer")
     };
-    result.check_membership |= result.organizations.is_empty();
     let mut cursor = None::<String>;
     let mut remaining = 120;
     let mut encrypted_budget = 500;
@@ -626,11 +631,7 @@ pub async fn sync_teaching(
     }
     let state = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let token = state
-            .github
-            .tokens
-            .read_saved()?
-            .ok_or_else(github::not_connected)?;
+        let token = state.github.token()?.ok_or_else(github::not_connected)?;
         let account = super::github::current_account(&state)?.ok_or_else(github::not_connected)?;
         let http = HttpGitHub::new()?;
         let view = sync(
@@ -643,7 +644,8 @@ pub async fn sync_teaching(
             teaching_keys::device,
             Some(&state),
         )?;
-        if state.github.tokens.read_saved()?.as_deref() != Some(token.as_str()) {
+        // The account must not have changed meanwhile; a renewed token is still the same account.
+        if super::github::current_account(&state)?.map(|a| a.id) != Some(account.id) {
             return Err(denied());
         }
         if let Some(public) = &view.recipient {
@@ -888,6 +890,44 @@ mod tests {
         assert!(sync(&client, 4, Some("Other"), |_| None, None).is_err());
         assert!(sync(&client, 4, Some("Pending"), |_| None, None).is_err());
         assert!(sync(&client, 7, None, |_| None, None).is_err());
+    }
+    /// `Fake`, with a fixed answer for the organization list.
+    struct Orgs(u16, Value);
+    impl GitHubHttp for Orgs {
+        fn request(
+            &self,
+            method: Method,
+            url: &str,
+            token: Option<&str>,
+            body: Option<Body>,
+        ) -> AppResult<ApiResponse> {
+            if url.contains("memberships/orgs") {
+                return Ok(ApiResponse {
+                    status: self.0,
+                    body: self.1.clone(),
+                });
+            }
+            Fake.request(method, url, token, body)
+        }
+    }
+    #[test]
+    fn asks_for_organization_access_only_when_github_refuses_it() {
+        let ask = |status, body| {
+            let http = Orgs(status, body);
+            let client = Client {
+                http: &http,
+                token: "session",
+            };
+            sync(&client, 4, None, |_| None, None)
+                .unwrap()
+                .check_membership
+        };
+        assert!(ask(403, json!({})));
+        assert!(!ask(200, json!([])), "owning no organization is fine");
+        assert!(
+            !ask(502, json!({})),
+            "a failed request is not missing access"
+        );
     }
     #[test]
     fn suppresses_sparse_and_mismatched_reports() {

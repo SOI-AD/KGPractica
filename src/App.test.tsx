@@ -611,6 +611,37 @@ it("opens Teach with no courses and returns to learning", async () => {
   expect(await screen.findByLabelText("Course address")).toBeInTheDocument();
 });
 
+it("asks for one sign-in, with organization access, when the GitHub sign-in ended", async () => {
+  const user = userEvent.setup();
+  const starts: unknown[] = [];
+  mockCommands({
+    list_courses: () => ({ archived: [], courses: [], active: null }),
+    get_app_info: () => APP_INFO,
+    github_status: SIGNED_IN,
+    check_git: () => READY,
+    sync_teaching: () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- commands reject with AppError
+      throw { code: "not_connected", message: "Your GitHub sign-in is no longer valid." };
+    },
+    github_sign_in_start: (args) => {
+      starts.push(args);
+      return {
+        user_code: "ABCD-1234",
+        verification_uri: "https://github.com/login/device",
+        expires_in: 900,
+        interval: 5,
+      };
+    },
+  });
+  renderApp();
+  await user.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  expect(await screen.findByText("Sign in to GitHub again")).toBeInTheDocument();
+  expect(screen.queryByText("Missing an organization?")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /Connect GitHub/ }));
+  expect(await screen.findByText("ABCD-1234")).toBeInTheDocument();
+  expect(starts).toEqual([{ organizations: true }]);
+});
+
 it("switches to an organization and opens a course gradebook", async () => {
   const user = userEvent.setup();
   mockCommands({

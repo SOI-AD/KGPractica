@@ -280,11 +280,7 @@ fn sha(v: &Value) -> Option<String> {
 }
 
 fn connect(state: &AppState) -> AppResult<(String, github::Account)> {
-    let token = state
-        .github
-        .tokens
-        .read_saved()?
-        .ok_or_else(github::not_connected)?;
+    let token = state.github.token()?.ok_or_else(github::not_connected)?;
     let account = super::github::current_account(state)?.ok_or_else(github::not_connected)?;
     Ok((token, account))
 }

@@ -450,12 +450,13 @@ Required in this order (ADR-0019, ADR-0021); the course opens only after step 4.
   - Uses the OAuth App's public client id, a build setting (`KGPRACTICA_GITHUB_CLIENT_ID`). There is no client secret. Without the setting, the app says sign-in is not set up, and setup cannot finish (ADR-0019). Registration: [docs/guides/github-oauth-app.md](docs/guides/github-oauth-app.md).
   - The learner gets a code; Copy and "Open GitHub" help them enter it. The app checks at GitHub's interval, slowing down when asked. Expired and denied sign-ins are explained.
   - GitHub's verification page must be on `https://github.com/`.
-  - Scope is `public_repo` only.
+  - Scope is `public_repo`. Teach also asks for `read:org`, and later sign-ins on that computer keep asking for it until Disconnect.
 - **Token:**
   - Stored with `keyring` in Windows Credential Manager, macOS Keychain or Secret Service. Without a store it is kept in memory for the session, and the UI says so.
   - It never leaves Rust: commands return only the account (login and id, kept in settings). It is never written to SQLite, logs or any repository.
   - Disconnect forgets it on this computer and explains how to revoke access on github.com.
-  - A token GitHub rejects (401) is forgotten, and the learner is asked to connect again.
+  - GitHub may issue tokens that expire after eight hours. The refresh token is saved with the access token in the same credential-store entry, and both are renewed before a request when fewer than ten minutes are left. Being offline never forgets a sign-in; only GitHub refusing the renewal does.
+  - A token GitHub rejects (401) is forgotten when linking a course; Teach offers to sign in again in place.
 - **Requests** go over HTTPS to `github.com` and `api.github.com` only, without following redirects, with a 1 MiB response cap and a generic user agent.
 - **Fork** (`services/fork.rs`, ADR-0004, ADR-0011):
   - Before creating anything, setup (and Profile & GitHub) shows the destination `github.com/<login>/<repo>`, branch `main`, **public** visibility, and that only `submissions/` is ever written.

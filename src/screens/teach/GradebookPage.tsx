@@ -11,6 +11,7 @@ import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { Tabs } from "../../ui/components/Tabs";
 import { useTeachOrg } from "./useTeachOrg";
+import { TeachError } from "./TeachError";
 import {
   STATUS_TEXT,
   checkpointAverage,
@@ -63,17 +64,11 @@ export function GradebookPage({ repository }: { repository: string }) {
           <p>Large classes can take a minute.</p>
         </StateView>
       ) : book.isError ? (
-        <StateView
-          kind="error"
+        <TeachError
           title="The gradebook could not be loaded"
-          actions={
-            <button className="btn btn-primary" onClick={() => void book.refetch()}>
-              Try again
-            </button>
-          }
-        >
-          <p>{book.error.message}</p>
-        </StateView>
+          error={book.error}
+          retry={() => void book.refetch()}
+        />
       ) : (
         <GradebookView
           book={book.data}
