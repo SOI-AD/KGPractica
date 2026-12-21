@@ -13,7 +13,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 let driverUrl = "http://127.0.0.1:4444";
 const TIMEOUT_MS = 60_000;
@@ -159,6 +159,20 @@ async function preflight() {
   console.log("ok: the app starts and stays running without a driver");
 }
 
+// GitHub's Windows runners ignored the environment variable below: WebView2 started without the
+// debugging port. The equivalent policy is read from the registry. Only on a disposable CI
+// machine, and removed again afterwards.
+// https://learn.microsoft.com/microsoft-edge/webview2/reference/win32/webview2-idl#createcorewebview2environmentwithoptions
+const POLICY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+const usePolicy = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true";
+function setPolicy(value) {
+  const args = value
+    ? ["add", POLICY, "/v", basename(app), "/t", "REG_SZ", "/d", value, "/f"]
+    : ["delete", POLICY, "/v", basename(app), "/f"];
+  const done = spawnSync("reg", args, { encoding: "utf8" });
+  if (value && done.status !== 0) throw new Error(`could not set the test policy: ${done.stderr}`);
+}
+
 let driver;
 let launched;
 let session;
@@ -174,6 +188,7 @@ try {
     webviewDir = mkdtempSync(join(tmpdir(), "kgpractica-smoke-webview2-"));
     const debugPort = await freePort();
     const address = `127.0.0.1:${debugPort}`;
+    if (usePolicy) setPolicy(`--remote-debugging-port=${debugPort}`);
     launched = start(app, [], {
       env: {
         ...process.env,
@@ -233,5 +248,6 @@ try {
   if (session) await wd("DELETE", `/session/${session}`).catch(() => undefined);
   stop(driver);
   stop(launched);
+  if (usePolicy) setPolicy(null);
 }
 process.exit(failed ? 1 : 0);
