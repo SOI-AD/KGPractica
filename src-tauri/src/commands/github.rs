@@ -17,6 +17,8 @@ use crate::state::AppState;
 
 const LOGIN_KEY: &str = "github_login";
 const ID_KEY: &str = "github_id";
+/// Set once a trainer allowed organization access, so later sign-ins keep it.
+const ORGS_KEY: &str = "github_organizations";
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -77,11 +79,10 @@ pub async fn github_sign_in_start(
     let state = state.inner().clone();
     blocking(move || {
         let config = GitHubConfig::from_build().ok_or_else(not_configured)?;
-        let (start, pending) = github::start_with_membership(
-            &HttpGitHub::new()?,
-            &config,
-            organizations.unwrap_or(false),
-        )?;
+        let organizations = organizations.unwrap_or(false)
+            || state.store()?.setting(ORGS_KEY)?.as_deref() == Some("1");
+        let (start, pending) =
+            github::start_with_membership(&HttpGitHub::new()?, &config, organizations)?;
         if let Ok(mut slot) = state.github.pending.lock() {
             *slot = Some(pending);
         }
@@ -131,13 +132,16 @@ pub async fn github_sign_in_poll(state: State<'_, AppState>) -> AppResult<SignIn
                 clear();
                 SignInPoll::Denied
             }
-            Poll::Token(token) => {
+            Poll::Token(sign_in) => {
                 clear();
-                let account = github::current_user(&http, &token)?;
-                state.github.tokens.set(&token)?;
+                let account = github::current_user(&http, &sign_in.access)?;
+                state.github.save(&sign_in)?;
                 let store = state.store()?;
                 store.set_setting(LOGIN_KEY, &account.login)?;
                 store.set_setting(ID_KEY, &account.id.to_string())?;
+                if pending.organizations {
+                    store.set_setting(ORGS_KEY, "1")?;
+                }
                 SignInPoll::Connected { account }
             }
         })
@@ -152,6 +156,7 @@ pub fn github_disconnect(state: State<'_, AppState>) -> AppResult<()> {
     let store = state.store()?;
     store.set_setting(LOGIN_KEY, "")?;
     store.set_setting(ID_KEY, "")?;
+    store.set_setting(ORGS_KEY, "")?;
     Ok(())
 }
 
@@ -188,11 +193,7 @@ pub async fn link_fork(
 ) -> AppResult<ForkRecord> {
     let state = state.inner().clone();
     blocking(move || {
-        let token = state
-            .github
-            .tokens
-            .read_saved()?
-            .ok_or_else(not_connected)?;
+        let token = state.github.token()?.ok_or_else(not_connected)?;
         let account = current_account(&state)?.ok_or_else(not_connected)?;
         let repo_name = fork_name(&state, &content_id)?;
         let result = fork::link_fork(

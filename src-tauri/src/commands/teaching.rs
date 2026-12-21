@@ -215,11 +215,7 @@ pub async fn teaching_reports(
                 "Set up the read-only teaching credential for this account and unlock your password store.",
             ))?;
         let http = HttpGitHub::new()?;
-        let login = state
-            .github
-            .tokens
-            .read_saved()?
-            .ok_or_else(github::not_connected)?;
+        let login = state.github.token()?.ok_or_else(github::not_connected)?;
         if github::current_user(&http, &login)?.id != id {
             return Err(denied());
         }

@@ -93,11 +93,7 @@ pub async fn submit_work(
 ) -> AppResult<SubmitOutcome> {
     let state = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let token = state
-            .github
-            .tokens
-            .read_saved()?
-            .ok_or_else(not_connected)?;
+        let token = state.github.token()?.ok_or_else(not_connected)?;
         let account = current_account(&state)?.ok_or_else(not_connected)?;
         let fork = linked_fork(&state, &content_id)?;
         let model = state

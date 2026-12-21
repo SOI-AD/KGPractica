@@ -1,7 +1,9 @@
 //! GitHub sign-in and the learner's fork (ARCHITECTURE §9, ADR-0004, ADR-0011).
 //!
 //! - OAuth **device flow** with the app's public client id (a build setting); no client secret
-//!   exists in the app. Scope `public_repo` only.
+//!   exists in the app. Scope `public_repo`, plus `read:org` for trainers who use Teach.
+//! - GitHub may issue sign-ins that expire after eight hours. They are renewed in the background
+//!   with the refresh token, so nobody has to approve a new code each day.
 //! - The token stays in Rust: the platform credential store when available, otherwise memory for
 //!   this session. It is never sent to the webview, logged, or written to SQLite or a repository.
 //! - Requests go over HTTPS to `github.com` and `api.github.com` only, without following
@@ -9,9 +11,9 @@
 
 use std::io::Read;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
 
@@ -192,6 +194,123 @@ impl GitHubHttp for HttpGitHub {
     }
 }
 
+/// Renew this long before the sign-in expires, so a long request does not outlive it.
+const RENEW_BEFORE_SECS: u64 = 10 * 60;
+
+/// A sign-in as kept in the token store. GitHub Apps and OAuth Apps with expiring tokens also
+/// send a refresh token; using it replaces both tokens, so they are always saved together.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedSignIn {
+    #[serde(rename = "a")]
+    pub access: String,
+    #[serde(rename = "r", default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<String>,
+    /// Unix seconds; `None` for a token that does not expire.
+    #[serde(rename = "e", default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+}
+
+/// Never prints the tokens.
+impl std::fmt::Debug for SavedSignIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SavedSignIn")
+            .field("renewable", &self.refresh.is_some())
+            .field("expires_at", &self.expires_at)
+            .finish_non_exhaustive()
+    }
+}
+
+impl SavedSignIn {
+    fn from_answer(body: &Value, now: u64) -> Option<Self> {
+        Some(Self {
+            access: str_field(body, "access_token")?.to_owned(),
+            refresh: str_field(body, "refresh_token").map(str::to_owned),
+            expires_at: body
+                .get("expires_in")
+                .and_then(Value::as_u64)
+                .map(|secs| now.saturating_add(secs)),
+        })
+    }
+
+    /// Versions up to 0.5.0 saved the bare token.
+    fn decode(saved: &str) -> Self {
+        serde_json::from_str(saved).unwrap_or_else(|_| Self {
+            access: saved.to_owned(),
+            refresh: None,
+            expires_at: None,
+        })
+    }
+
+    pub fn encode(&self) -> AppResult<String> {
+        serde_json::to_string(self).map_err(|_| {
+            AppError::new(ErrorCode::Internal, "the GitHub sign-in could not be saved")
+        })
+    }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// The saved access token, renewed first when it is about to expire. A sign-in GitHub will not
+/// renew is forgotten; being offline never forgets it.
+fn fresh_token(
+    tokens: &dyn TokenStore,
+    config: Option<&GitHubConfig>,
+    http: &dyn Fn() -> AppResult<Box<dyn GitHubHttp>>,
+    now: u64,
+) -> AppResult<Option<String>> {
+    let Some(saved) = tokens.read_saved()? else {
+        return Ok(None);
+    };
+    let sign_in = SavedSignIn::decode(&saved);
+    let (Some(expires_at), Some(refresh), Some(config)) =
+        (sign_in.expires_at, &sign_in.refresh, config)
+    else {
+        return Ok(Some(sign_in.access));
+    };
+    if now.saturating_add(RENEW_BEFORE_SECS) < expires_at {
+        return Ok(Some(sign_in.access));
+    }
+    let answer = http().and_then(|h| {
+        h.request(
+            Method::Post,
+            "https://github.com/login/oauth/access_token",
+            None,
+            Some(Body::Form(vec![
+                ("client_id", config.client_id.clone()),
+                ("grant_type", "refresh_token".to_owned()),
+                ("refresh_token", refresh.clone()),
+            ])),
+        )
+    });
+    let failed = match answer {
+        Ok(r) => {
+            if let Some(renewed) = SavedSignIn::from_answer(&r.body, now) {
+                tokens.set(&renewed.encode()?)?;
+                return Ok(Some(renewed.access));
+            }
+            if str_field(&r.body, "error") == Some("bad_refresh_token") {
+                tokens.delete()?;
+                return Err(api_error(&ApiResponse {
+                    status: 401,
+                    body: Value::Null,
+                }));
+            }
+            unexpected()
+        }
+        Err(e) => e,
+    };
+    // Renewal can wait while the current token still works.
+    if now < expires_at {
+        Ok(Some(sign_in.access))
+    } else {
+        Err(failed)
+    }
+}
+
 /// Where the token lives.
 pub trait TokenStore: Send + Sync {
     fn read_saved(&self) -> AppResult<Option<String>> {
@@ -291,6 +410,8 @@ pub struct PendingSignIn {
     pub device_code: String,
     pub interval: u32,
     pub expires_at: Instant,
+    /// Whether organization access (`read:org`) was asked for.
+    pub organizations: bool,
 }
 
 /// What the learner needs to approve the sign-in (the device code stays in Rust).
@@ -316,7 +437,7 @@ pub struct Account {
 pub enum Poll {
     Pending,
     SlowDown(u32),
-    Token(String),
+    Token(SavedSignIn),
     Expired,
     Denied,
 }
@@ -405,6 +526,7 @@ pub fn start_with_membership(
             device_code: device_code.to_owned(),
             interval,
             expires_at: Instant::now() + Duration::from_secs(u64::from(expires_in)),
+            organizations,
         },
     ))
 }
@@ -430,8 +552,8 @@ pub fn poll_sign_in(
             ),
         ])),
     )?;
-    if let Some(token) = str_field(&r.body, "access_token") {
-        return Ok(Poll::Token(token.to_owned()));
+    if let Some(sign_in) = SavedSignIn::from_answer(&r.body, unix_now()) {
+        return Ok(Poll::Token(sign_in));
     }
     Ok(match str_field(&r.body, "error") {
         Some("authorization_pending") => Poll::Pending,
@@ -617,6 +739,8 @@ pub fn ensure_fork(
 pub struct GitHubState {
     pub tokens: Box<dyn TokenStore>,
     pub pending: Mutex<Option<PendingSignIn>>,
+    /// One renewal at a time: a refresh token works only once.
+    renewing: Mutex<()>,
 }
 
 impl GitHubState {
@@ -624,7 +748,30 @@ impl GitHubState {
         Self {
             tokens,
             pending: Mutex::new(None),
+            renewing: Mutex::new(()),
         }
+    }
+
+    /// The access token for a GitHub request, renewed first if needed (may use the network).
+    pub fn token(&self) -> AppResult<Option<String>> {
+        let _one = self
+            .renewing
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        fresh_token(
+            self.tokens.as_ref(),
+            GitHubConfig::from_build().as_ref(),
+            &|| Ok(Box::new(HttpGitHub::new()?)),
+            unix_now(),
+        )
+    }
+
+    pub fn save(&self, sign_in: &SavedSignIn) -> AppResult<()> {
+        let _one = self
+            .renewing
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.tokens.set(&sign_in.encode()?)
     }
 }
 

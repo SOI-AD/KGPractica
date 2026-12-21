@@ -19,6 +19,7 @@ import { GitHubConnect } from "../github/GitHubConnect";
 import { useGitHubServices } from "../github/services";
 import { PublicKey } from "./PublicKey";
 import { useTeachOrg } from "./useTeachOrg";
+import { TeachError } from "./TeachError";
 import { Select } from "../../ui/components/Select";
 
 /** Teach start page: the trainer's key and the courses they can open a gradebook for. */
@@ -146,17 +147,11 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
       {live.isPending ? (
         <StateView kind="loading" title="Finding your courses on GitHub…" />
       ) : live.isError ? (
-        <StateView
-          kind="error"
+        <TeachError
           title="Your courses could not be loaded"
-          actions={
-            <button className="btn btn-primary" onClick={() => void live.refetch()}>
-              Try again
-            </button>
-          }
-        >
-          <p>{live.error.message}</p>
-        </StateView>
+          error={live.error}
+          retry={() => void live.refetch()}
+        />
       ) : !view?.courses.length ? (
         <StateView kind="empty" title="No courses found">
           <p>

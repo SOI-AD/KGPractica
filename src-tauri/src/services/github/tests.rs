@@ -109,7 +109,11 @@ fn device_flow_sign_in() {
     );
     assert_eq!(
         poll_sign_in(&http, &config(), &pending).unwrap(),
-        Poll::Token("gho_secret".into())
+        Poll::Token(SavedSignIn {
+            access: "gho_secret".into(),
+            refresh: None,
+            expires_at: None,
+        })
     );
 
     let http = Script::with(vec![
@@ -281,4 +285,115 @@ fn memory_tokens_last_for_the_session() {
     assert_eq!(t.get().as_deref(), Some("gho_x"));
     t.delete().unwrap();
     assert_eq!(t.get(), None);
+}
+
+const NOW: u64 = 1_800_000_000;
+
+fn expiring(expires_at: u64) -> MemoryTokens {
+    let t = MemoryTokens::default();
+    let saved = SavedSignIn {
+        access: "gho_old".into(),
+        refresh: Some("ghr_old".into()),
+        expires_at: Some(expires_at),
+    };
+    t.set(&saved.encode().unwrap()).unwrap();
+    t
+}
+
+/// Runs `fresh_token` against one scripted answer, or no network when `None`.
+fn renew(t: &MemoryTokens, answer: Option<Value>) -> AppResult<Option<String>> {
+    fresh_token(
+        t,
+        Some(&config()),
+        &|| match &answer {
+            Some(body) => Ok(Box::new(Script::with(vec![(200, body.clone())]))),
+            None => Err(AppError::new(ErrorCode::Network, "offline")),
+        },
+        NOW,
+    )
+}
+
+#[test]
+fn an_expiring_sign_in_keeps_its_refresh_token() {
+    let body = json!({"access_token": "gho_a", "refresh_token": "ghr_a", "expires_in": 28800});
+    let saved = SavedSignIn::from_answer(&body, NOW).unwrap();
+    assert_eq!(saved.expires_at, Some(NOW + 28800));
+    assert_eq!(SavedSignIn::decode(&saved.encode().unwrap()), saved);
+    let shown = format!("{saved:?}");
+    assert!(
+        !shown.contains("gho_a") && !shown.contains("ghr_a"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn an_expired_sign_in_is_renewed_and_both_tokens_are_replaced() {
+    let t = expiring(NOW - 1);
+    let answer =
+        json!({"access_token": "gho_new", "refresh_token": "ghr_new", "expires_in": 28800});
+    assert_eq!(renew(&t, Some(answer)).unwrap().as_deref(), Some("gho_new"));
+    let saved = SavedSignIn::decode(&t.get().unwrap());
+    assert_eq!(saved.refresh.as_deref(), Some("ghr_new"));
+    // The next request uses the saved pair without asking GitHub again.
+    assert_eq!(renew(&t, None).unwrap().as_deref(), Some("gho_new"));
+}
+
+#[test]
+fn the_renewal_request_needs_no_secret() {
+    let http = std::sync::Arc::new(Script::with(vec![(
+        200,
+        json!({"access_token": "gho_new", "refresh_token": "ghr_new", "expires_in": 28800}),
+    )]));
+    struct Shared(std::sync::Arc<Script>);
+    impl GitHubHttp for Shared {
+        fn request(
+            &self,
+            m: Method,
+            u: &str,
+            t: Option<&str>,
+            b: Option<Body>,
+        ) -> AppResult<ApiResponse> {
+            self.0.request(m, u, t, b)
+        }
+    }
+    let make = || Ok(Box::new(Shared(http.clone())) as Box<dyn GitHubHttp>);
+    fresh_token(&expiring(NOW), Some(&config()), &make, NOW).unwrap();
+    let asked = http.asked();
+    assert_eq!(asked[0].1, "https://github.com/login/oauth/access_token");
+    assert_eq!(
+        asked[0].3,
+        Some(Body::Form(vec![
+            ("client_id", "Iv1.0123456789abcdef".into()),
+            ("grant_type", "refresh_token".into()),
+            ("refresh_token", "ghr_old".into()),
+        ]))
+    );
+}
+
+#[test]
+fn being_offline_never_forgets_the_sign_in() {
+    let t = expiring(NOW - 1);
+    assert_eq!(renew(&t, None).unwrap_err().code, ErrorCode::Network);
+    assert!(t.get().is_some());
+    // Close to the end but still valid: keep working with the current token.
+    let t = expiring(NOW + 60);
+    assert_eq!(renew(&t, None).unwrap().as_deref(), Some("gho_old"));
+}
+
+#[test]
+fn a_refused_renewal_asks_to_connect_again() {
+    let t = expiring(NOW - 1);
+    let refused = json!({"error": "bad_refresh_token"});
+    assert_eq!(
+        renew(&t, Some(refused)).unwrap_err().code,
+        ErrorCode::NotConnected
+    );
+    assert_eq!(t.get(), None);
+}
+
+#[test]
+fn sign_ins_saved_by_older_versions_still_work() {
+    let t = MemoryTokens::default();
+    t.set("gho_bare").unwrap();
+    assert_eq!(renew(&t, None).unwrap().as_deref(), Some("gho_bare"));
 }
