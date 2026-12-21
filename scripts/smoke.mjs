@@ -81,7 +81,8 @@ async function until(what, f) {
   throw new Error(`timed out waiting for ${what}${last ? `: ${last.message}` : ""}`);
 }
 
-const ELEMENT = "element-6066-11e4-a52e-4a4e5fa4ac25";
+// The fixed key for element references: https://www.w3.org/TR/webdriver2/#elements
+const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
 async function textOf(session, xpath) {
   const el = await wd("POST", `/session/${session}/element`, { using: "xpath", value: xpath });
@@ -119,7 +120,19 @@ function dumpDiagnostics(webviewDir) {
         console.log(`    ${line}`);
     }
   }
-  if (webviewDir) listTree(webviewDir, 3);
+  if (process.platform === "win32") {
+    console.log("  browser processes:");
+    spawnSync(
+      "powershell",
+      [
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.CommandLine }; Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -ErrorAction SilentlyContinue | Select-Object LocalPort,OwningProcess | Format-Table",
+      ],
+      { stdio: "inherit" },
+    );
+  }
+  if (webviewDir) listTree(webviewDir, 1);
   console.log("--- end diagnostics ---");
 }
 
