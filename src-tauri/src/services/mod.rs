@@ -4,6 +4,7 @@ pub mod activities;
 pub mod app_update;
 pub mod assessments;
 pub mod assets;
+pub mod authoring;
 pub mod catalogue;
 pub mod content_update;
 pub mod course_packages;

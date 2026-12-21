@@ -192,7 +192,8 @@ fn path_module(
         .iter()
         .map(|p| p.passed)
         .collect();
-    let free = placed || progress.complete;
+    let preview = super::authoring::is_preview(store)?;
+    let free = placed || progress.complete || preview;
     let first_open = passed.iter().position(|p| !p);
     let levels = module
         .levels
@@ -205,7 +206,7 @@ fn path_module(
                 LevelState::Locked
             } else if done {
                 LevelState::Done
-            } else if free {
+            } else if free && !(preview && first_open == Some(i)) {
                 LevelState::Open
             } else if first_open == Some(i) {
                 LevelState::Current

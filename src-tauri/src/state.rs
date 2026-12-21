@@ -38,6 +38,16 @@ impl AppPaths {
             packages_dir: data_dir.join("course-packages"),
         }
     }
+
+    /// A course preview's folders (ADR-0043). Everything is its own, except the verified code
+    /// runners. Packages are kept between previews, apart from students' packages.
+    pub fn preview(data_dir: &Path, id: &str) -> Self {
+        Self {
+            runtimes_dir: data_dir.join("runtimes"),
+            packages_dir: data_dir.join("preview-packages"),
+            ..Self::new(&data_dir.join("previews").join(id))
+        }
+    }
 }
 
 pub struct Services {
@@ -56,7 +66,33 @@ impl Services {
     /// that cannot be opened is reported by every command that needs it, so the app can still
     /// show what went wrong.
     pub fn initialize(data_dir: &Path, home_dir: Option<&Path>) -> AppResult<Self> {
-        let paths = AppPaths::new(data_dir);
+        // Copies left by a preview that did not close normally.
+        let _ = crate::fsutil::remove_tree(&data_dir.join("previews"));
+        Self::open(
+            AppPaths::new(data_dir),
+            home_dir,
+            crate::services::github::default_tokens(),
+        )
+    }
+
+    /// The services of a preview window: a prepared folder, and no GitHub sign-in at all.
+    pub fn open_preview(data_dir: &Path, id: &str, home_dir: Option<&Path>) -> AppResult<Self> {
+        let known = uuid::Uuid::parse_str(id).is_ok();
+        let paths = AppPaths::preview(data_dir, id);
+        if !known || !paths.database.is_file() {
+            return Err(AppError::new(
+                ErrorCode::NotFound,
+                "that preview does not exist",
+            ));
+        }
+        Self::open(paths, home_dir, Box::new(crate::services::github::NoTokens))
+    }
+
+    fn open(
+        paths: AppPaths,
+        home_dir: Option<&Path>,
+        tokens: Box<dyn crate::services::github::TokenStore>,
+    ) -> AppResult<Self> {
         let io = |e: std::io::Error| {
             AppError::new(
                 ErrorCode::Internal,
@@ -69,7 +105,7 @@ impl Services {
             let _ = crate::fsutil::remove_tree(&paths.staging_dir);
         }
         fs::create_dir_all(&paths.staging_dir).map_err(io)?;
-        let mut redactions = vec![(data_dir.to_path_buf(), "<app-data>".to_owned())];
+        let mut redactions = vec![(paths.data_dir.clone(), "<app-data>".to_owned())];
         if let Some(home) = home_dir {
             redactions.push((home.to_path_buf(), "~".to_owned()));
         }
@@ -82,9 +118,7 @@ impl Services {
             git,
             models: Default::default(),
             updates: Default::default(),
-            github: crate::services::github::GitHubState::new(
-                crate::services::github::default_tokens(),
-            ),
+            github: crate::services::github::GitHubState::new(tokens),
             store,
         })
     }

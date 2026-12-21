@@ -1,6 +1,9 @@
 // Typed wrappers for every Tauri command. UI code calls these, never `invoke` directly.
 // The list must match REGISTERED_COMMANDS in src-tauri/src/commands/mod.rs (checked by a test).
 
+import type { DraftCheck } from "./bindings/DraftCheck";
+import type { DraftPreview } from "./bindings/DraftPreview";
+import type { DraftSummary } from "./bindings/DraftSummary";
 import type { TeachingView } from "./bindings/TeachingView";
 import type { TeachingRecipient } from "./bindings/TeachingRecipient";
 import type { Gradebook } from "./bindings/Gradebook";
@@ -156,6 +159,13 @@ export const COMMAND_NAMES = [
   "set_app_update_auto_check",
   "check_app_update",
   "install_app_update",
+  "list_drafts",
+  "create_draft",
+  "open_draft",
+  "hide_draft",
+  "show_draft_folder",
+  "check_draft",
+  "preview_draft",
 ] as const;
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -708,4 +718,37 @@ export function unshareCourse(repository: string, login: string) {
 /** Saves an exported gradebook CSV to Downloads. */
 export function saveGradebook(course: string, csv: string) {
   return call<SavedFile>("save_gradebook", { course, csv });
+}
+
+/** Courses the teacher is writing on this computer (ADR-0043). */
+export function listDrafts() {
+  return call<DraftSummary[]>("list_drafts");
+}
+
+/** "Save as": asks for a folder and saves the course template there; `null` when cancelled. */
+export function createDraft(title: string) {
+  return call<DraftSummary | null>("create_draft", { title });
+}
+
+/** Asks for a folder that already holds a course; `null` when cancelled. */
+export function openDraft() {
+  return call<DraftSummary | null>("open_draft");
+}
+
+/** Takes a course off the list. Its files stay where they are. */
+export function hideDraft(id: string) {
+  return call<null>("hide_draft", { id });
+}
+
+export function showDraftFolder(id: string) {
+  return call<null>("show_draft_folder", { id });
+}
+
+export function checkDraft(id: string) {
+  return call<DraftCheck>("check_draft", { id });
+}
+
+/** Opens the course as a student sees it, in a second window with its own temporary data. */
+export function previewDraft(id: string) {
+  return call<DraftPreview>("preview_draft", { id });
 }

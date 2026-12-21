@@ -15,6 +15,7 @@ import { getDisplaySettings, listCourses, selectCourse } from "./ipc/commands";
 import { routes } from "./app/routes";
 import { Shell } from "./screens/shell/Shell";
 import { CourseGate } from "./screens/welcome/FinishSetup";
+import { turnSendingOff } from "./screens/submissions/autoSubmit";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { Button } from "./ui/components/Button";
 import { StateView } from "./ui/components/StateView";
@@ -65,6 +66,7 @@ function Root() {
   }
 
   const list = courses.data;
+  if (list.preview) return <PreviewRoot list={list} />;
   const active = list.courses.find((c) => c.content_id === list.active);
   if (!active || adding) {
     return (
@@ -95,6 +97,15 @@ function Root() {
       />
     </CourseGate>
   );
+}
+
+/** A teacher's course preview (ADR-0043): the student screens, without setup, sending or Teach. */
+function PreviewRoot({ list }: { list: CourseList }) {
+  const course = list.courses[0];
+  // Before any screen can ask to send work.
+  useState(turnSendingOff);
+  if (!course) return <StateView kind="error" title="There is no course to preview" />;
+  return <Shell course={course} courses={list} preview />;
 }
 
 export function App({ client }: { client?: QueryClient }) {

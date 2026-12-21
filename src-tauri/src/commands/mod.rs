@@ -7,6 +7,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 pub mod activities;
 pub mod app;
 pub mod app_update;
+pub mod authoring;
 pub mod discovery;
 pub mod github;
 pub mod gradebook;
@@ -121,6 +122,13 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "set_app_update_auto_check",
     "check_app_update",
     "install_app_update",
+    "list_drafts",
+    "create_draft",
+    "open_draft",
+    "hide_draft",
+    "show_draft_folder",
+    "check_draft",
+    "preview_draft",
 ];
 
 #[cfg(test)]

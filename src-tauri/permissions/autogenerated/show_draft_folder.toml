@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-show-draft-folder"
+description = "Enables the show_draft_folder command without any pre-configured scope."
+commands.allow = ["show_draft_folder"]
+
+[[permission]]
+identifier = "deny-show-draft-folder"
+description = "Denies the show_draft_folder command without any pre-configured scope."
+commands.deny = ["show_draft_folder"]

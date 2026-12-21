@@ -87,6 +87,13 @@ const APP_COMMANDS: &[&str] = &[
     "set_app_update_auto_check",
     "check_app_update",
     "install_app_update",
+    "list_drafts",
+    "create_draft",
+    "open_draft",
+    "hide_draft",
+    "show_draft_folder",
+    "check_draft",
+    "preview_draft",
 ];
 
 /// Embeds the bundled Pyodide's version and package list (ADR-0023): packages Pyodide builds
@@ -113,8 +120,39 @@ fn embed_pyodide_lock() {
     println!("cargo:rustc-env=KGPRACTICA_PYODIDE_VERSION={version}");
 }
 
+/// Embeds the course template (ADR-0042), so "Save as" works offline. Text files are written with
+/// `\n` whatever the checkout used.
+fn embed_course_template() {
+    fn walk(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for entry in std::fs::read_dir(dir).expect("read the course template") {
+            let path = entry.expect("read the course template").path();
+            if path.is_dir() {
+                walk(&path, root, out);
+            } else {
+                let rel = path.strip_prefix(root).expect("inside the template");
+                let rel = rel.to_str().expect("UTF-8 name").replace('\\', "/");
+                let text = std::fs::read_to_string(&path).expect("template files are text");
+                out.push((rel, text.replace("\r\n", "\n").into_bytes()));
+            }
+        }
+    }
+    let root = std::path::Path::new("../skills/create-kgpractica-course");
+    println!("cargo:rerun-if-changed=../skills/create-kgpractica-course");
+    let mut files = Vec::new();
+    walk(root, root, &mut files);
+    files.sort();
+    let mut code = String::from("static TEMPLATE: &[(&str, &[u8])] = &[\n");
+    for (rel, bytes) in files {
+        code += &format!("    ({rel:?}, b\"{}\"),\n", bytes.escape_ascii());
+    }
+    code += "];\n";
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(out.join("course_template.rs"), code).expect("write the course template");
+}
+
 fn main() {
     embed_pyodide_lock();
+    embed_course_template();
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(APP_COMMANDS)),

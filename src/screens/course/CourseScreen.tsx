@@ -50,7 +50,12 @@ function StageNote({ m, p }: { m: PathModule; p: ModuleProgress | undefined }) {
         <CheckIcon /> Opened by your placement test. Take the checkpoint to complete it.
       </p>
     );
-  if (p && !p.complete && m.checkpoint?.state === "open")
+  if (
+    p &&
+    !p.complete &&
+    m.checkpoint?.state === "open" &&
+    m.levels.every((l) => l.state === "done")
+  )
     return (
       <p className="placed-note">
         <CheckIcon /> Every level done. The checkpoint is next.

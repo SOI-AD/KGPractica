@@ -145,16 +145,27 @@ export function HomeScreen({
   courses,
   onSelectCourse,
   onAddCourse,
+  preview = false,
 }: {
   course: InstalledCourse;
   courses?: CourseList;
   onSelectCourse?: (contentId: string) => void;
   onAddCourse?: () => void;
+  /** A teacher's preview (ADR-0043) has no account, no other courses and no updates. */
+  preview?: boolean;
 }) {
   const navigate = useNavigate();
   const progress = useCourseProgress(course.content_id);
-  const github = useQuery({ queryKey: ["github-status"], queryFn: githubStatus });
-  const profile = useQuery({ queryKey: STUDENT_PROFILE_KEY, queryFn: getStudentProfile });
+  const github = useQuery({
+    queryKey: ["github-status"],
+    queryFn: githubStatus,
+    enabled: !preview,
+  });
+  const profile = useQuery({
+    queryKey: STUDENT_PROFILE_KEY,
+    queryFn: getStudentProfile,
+    enabled: !preview,
+  });
   // The name the student gave at setup (ADR-0021), else their GitHub name.
   const name =
     profile.data?.profile?.name.trim().split(/\s+/)[0] ?? github.data?.account?.login ?? null;
@@ -227,41 +238,43 @@ export function HomeScreen({
         </section>
       )}
 
-      <section className="home-library" aria-labelledby="courses-title">
-        <h2 id="courses-title" className="section-title">
-          My courses
-        </h2>
-        {search}
-        <ul className="course-grid">
-          {visible.map((c) => (
-            <CourseCard
-              key={c.content_id}
-              course={c}
-              active={c.content_id === course.content_id}
-              onOpen={() => {
-                if (c.content_id !== course.content_id) onSelectCourse?.(c.content_id);
-                void navigate(routes.course);
-              }}
-            />
-          ))}
-          {onAddCourse && (
-            <li className="course-card course-card-add">
-              <button type="button" className="add-course" onClick={onAddCourse}>
-                <span className="add-icon">
-                  <PlusIcon />
-                </span>
-                Add a course
-                <span className="muted">Paste a course address from your trainer</span>
-              </button>
-            </li>
-          )}
-        </ul>
-        {pagination}
-      </section>
+      {!preview && (
+        <section className="home-library" aria-labelledby="courses-title">
+          <h2 id="courses-title" className="section-title">
+            My courses
+          </h2>
+          {search}
+          <ul className="course-grid">
+            {visible.map((c) => (
+              <CourseCard
+                key={c.content_id}
+                course={c}
+                active={c.content_id === course.content_id}
+                onOpen={() => {
+                  if (c.content_id !== course.content_id) onSelectCourse?.(c.content_id);
+                  void navigate(routes.course);
+                }}
+              />
+            ))}
+            {onAddCourse && (
+              <li className="course-card course-card-add">
+                <button type="button" className="add-course" onClick={onAddCourse}>
+                  <span className="add-icon">
+                    <PlusIcon />
+                  </span>
+                  Add a course
+                  <span className="muted">Paste a course address from your trainer</span>
+                </button>
+              </li>
+            )}
+          </ul>
+          {pagination}
+        </section>
+      )}
 
       <footer className="home-footer">
         <ul>
-          <AppUpdateStatus />
+          {!preview && <AppUpdateStatus />}
           <li>
             <Link to={routes.help} className="help-link">
               <InfoIcon /> How KGPractica works

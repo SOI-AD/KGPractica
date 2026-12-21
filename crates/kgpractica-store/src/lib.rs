@@ -3,6 +3,7 @@
 //! the pure rules from `kgpractica-domain` inside transactions.
 
 pub mod assessments;
+pub mod authored_courses;
 pub mod courses;
 pub mod drafts;
 pub mod error;
@@ -173,7 +174,7 @@ mod tests {
             .unwrap()
             .map(Result::unwrap)
             .collect();
-        assert_eq!(tables.len(), 24);
+        assert_eq!(tables.len(), 25);
         for table in tables {
             let trigger: u32 = c
                 .query_row(

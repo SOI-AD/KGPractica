@@ -395,6 +395,27 @@ impl TokenStore for MemoryTokens {
     }
 }
 
+/// A course preview (ADR-0043): never signed in, so nothing can be sent or published.
+pub struct NoTokens;
+
+impl TokenStore for NoTokens {
+    fn get(&self) -> Option<String> {
+        None
+    }
+    fn set(&self, _token: &str) -> AppResult<()> {
+        Err(AppError::new(
+            ErrorCode::NotConnected,
+            "A preview is not connected to GitHub.",
+        ))
+    }
+    fn delete(&self) -> AppResult<()> {
+        Ok(())
+    }
+    fn persistent(&self) -> bool {
+        false
+    }
+}
+
 /// The credential store if the platform has one, otherwise memory.
 pub fn default_tokens() -> Box<dyn TokenStore> {
     if keyring::Entry::store_status().is_ok() && KeyringTokens::entry().is_some() {

@@ -4,6 +4,7 @@ import { routes } from "../../app/routes";
 import { githubSignInStart, githubStatus } from "../../ipc/commands";
 import { GitHubCard } from "../github/GitHubCard";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
+import { DraftsPage } from "../teach/DraftsPage";
 import { GradebookPage } from "../teach/GradebookPage";
 import { StudentPage } from "../teach/StudentPage";
 import { TeachHome } from "../teach/TeachHome";
@@ -17,6 +18,7 @@ export function TeachScreen() {
   const account = useQuery({ queryKey: GITHUB_STATUS_KEY, queryFn: githubStatus });
   const user = account.data?.account;
   const services = useGitHubServices();
+  const creating = useLocation().pathname === routes.teachCreate;
   return (
     <main className="page teaching">
       <header className="teach-bar">
@@ -35,7 +37,9 @@ export function TeachScreen() {
           </Link>
         </span>
       </header>
-      {user ? (
+      {creating ? (
+        <DraftsPage />
+      ) : user ? (
         <TeachRoutes key={user.id} login={user.login} id={user.id} />
       ) : account.isPending ? (
         <StateView kind="loading" title="Checking GitHub…" />
@@ -47,6 +51,9 @@ export function TeachScreen() {
             your organization memberships, to find your organization’s courses.
           </p>
           <GitHubCard services={{ ...services, start: () => githubSignInStart(true) }} />
+          <p>
+            You can <Link to={routes.teachCreate}>create a course</Link> without signing in.
+          </p>
         </section>
       )}
     </main>

@@ -14,19 +14,36 @@ use std::sync::Arc;
 
 use tauri::Manager;
 
+/// Starts the app as a course preview (ADR-0043): `--course-preview=<id>`.
+pub const PREVIEW_ARG: &str = "--course-preview=";
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Release builds must never accept file:// remotes (plan Phase 3).
     #[cfg(all(feature = "test-remotes", not(debug_assertions)))]
     compile_error!("the `test-remotes` feature must not be enabled in release builds");
 
+    let preview = std::env::args().find_map(|a| a.strip_prefix(PREVIEW_ARG).map(str::to_owned));
+    let mut context = tauri::generate_context!();
+    if preview.is_some() {
+        // A private window: its web storage is its own and is never written to disk.
+        for window in &mut context.config_mut().app.windows {
+            window.title = "KGPractica: course preview".to_owned();
+            window.maximized = false;
+            window.incognito = true;
+        }
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Folder choosers opened from Rust only; the webview has no dialog permission.
+        .plugin(tauri_plugin_dialog::init())
         // Driven only from Rust (commands::app_update); the webview has no updater permission.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::app_update::PendingAppUpdate::default())
+        .manage(commands::authoring::PreviewWindow::default())
         .register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handle)
-        .setup(|app| {
+        .setup(move |app| {
             let data_dir = app.path().app_data_dir()?;
             let home = app.path().home_dir().ok();
             let mut redactions = vec![(data_dir.clone(), "<app-data>".to_owned())];
@@ -38,7 +55,10 @@ pub fn run() {
                 redactions,
             ));
             logging::info("app", &format!("started {}", env!("CARGO_PKG_VERSION")));
-            let services = state::Services::initialize(&data_dir, home.as_deref())?;
+            let services = match &preview {
+                Some(id) => state::Services::open_preview(&data_dir, id, home.as_deref())?,
+                None => state::Services::initialize(&data_dir, home.as_deref())?,
+            };
             app.manage::<state::AppState>(Arc::new(services));
             Ok(())
         })
@@ -129,9 +149,21 @@ pub fn run() {
             commands::app_update::set_app_update_auto_check,
             commands::app_update::check_app_update,
             commands::app_update::install_app_update,
+            commands::authoring::list_drafts,
+            commands::authoring::create_draft,
+            commands::authoring::open_draft,
+            commands::authoring::hide_draft,
+            commands::authoring::show_draft_folder,
+            commands::authoring::check_draft,
+            commands::authoring::preview_draft,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running KGPractica");
+        .build(context)
+        .expect("error while running KGPractica")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                app.state::<commands::authoring::PreviewWindow>().close();
+            }
+        });
 }
 
 #[cfg(test)]

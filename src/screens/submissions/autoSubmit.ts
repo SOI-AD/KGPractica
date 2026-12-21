@@ -18,6 +18,12 @@ export type SendState =
   /** Sending needs GitHub sign-in and the course's copy; set up in Profile & GitHub. */
   | { kind: "not_set_up" };
 
+/** A course preview (ADR-0043) sends nothing and says nothing about sending. */
+let sendingOff = false;
+export function turnSendingOff() {
+  sendingOff = true;
+}
+
 const RETRY_MS = 3 * 60 * 1000;
 
 interface Course {
@@ -46,6 +52,7 @@ function set(contentId: string, state: SendState) {
 
 /** Sends the course's work now, or once more after the send that is running. */
 export async function requestSend(contentId: string, services: GitHubServices): Promise<void> {
+  if (sendingOff) return;
   const c = course(contentId);
   if (c.running) {
     c.again = true;
@@ -115,4 +122,5 @@ export function useRetryWaitingSend(contentId: string, services: GitHubServices)
 export function resetAutoSubmit() {
   for (const c of courses.values()) clearTimeout(c.retry);
   courses.clear();
+  sendingOff = false;
 }

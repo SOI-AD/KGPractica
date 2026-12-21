@@ -70,6 +70,9 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
       <div className="teach-title">
         <div>
           <h1>Your courses</h1>
+          <Link className="btn btn-primary" to={routes.teachCreate}>
+            Create a course
+          </Link>
         </div>
         <details className="access-tools">
           <summary>Course access settings</summary>

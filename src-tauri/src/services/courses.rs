@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use kgpractica_content::diagnostics::ContentDiagnostics;
 use kgpractica_content::loader::{app_version, load_course};
+use kgpractica_content::model::CourseModel;
 use kgpractica_git::{Git, GitError, MINIMUM_GIT_VERSION, RefName, Remote};
 use kgpractica_store::Store;
 use kgpractica_store::courses::{ActivityRow, InstalledCourse};
@@ -234,7 +235,19 @@ pub fn install(
         updated_at: now,
         content_dir,
     };
-    let activities: Vec<ActivityRow<'_>> = model
+    let mut store = lock()?;
+    store.record_installation(&course, &activity_rows(&model))?;
+    store.set_setting(&format!("archived:{content_id}"), "0")?;
+    store.set_setting("active_course", &content_id)?;
+    crate::logging::info(
+        "install",
+        &format!("installed {} {}", course.content_id, course.content_version),
+    );
+    Ok(InstallResult::Installed { course })
+}
+
+pub(crate) fn activity_rows(model: &CourseModel) -> Vec<ActivityRow<'_>> {
+    model
         .modules
         .iter()
         .flat_map(|m| {
@@ -245,21 +258,16 @@ pub fn install(
                 activity_type: &a.kind,
             })
         })
-        .collect();
-    let mut store = lock()?;
-    store.record_installation(&course, &activities)?;
-    store.set_setting(&format!("archived:{content_id}"), "0")?;
-    store.set_setting("active_course", &content_id)?;
-    crate::logging::info(
-        "install",
-        &format!("installed {} {}", course.content_id, course.content_version),
-    );
-    Ok(InstallResult::Installed { course })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct CourseList {
+    /// Set only in a course preview window (ADR-0043).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub preview: Option<bool>,
     pub archived: Vec<InstalledCourse>,
     pub courses: Vec<InstalledCourse>,
     pub active: Option<String>,
@@ -283,6 +291,7 @@ pub fn list(store: &Store) -> AppResult<CourseList> {
         .setting("active_course")?
         .filter(|id| courses.iter().any(|c| &c.content_id == id));
     Ok(CourseList {
+        preview: super::authoring::is_preview(store)?.then_some(true),
         archived,
         active: active.or_else(|| courses.first().map(|c| c.content_id.clone())),
         courses,

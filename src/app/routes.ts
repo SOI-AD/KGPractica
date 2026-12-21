@@ -1,6 +1,8 @@
 /** Every in-app route in one place, so screens never hand-build paths. */
 export const routes = {
   teach: "/teach",
+  /** Courses the teacher is writing on this computer (ADR-0043). */
+  teachCreate: "/teach/create",
   /** Teach's course list, for the account (`null`) or an organization. */
   teachHome: (org?: string | null) => (org ? `/teach?org=${encodeURIComponent(org)}` : "/teach"),
   /** A course's gradebook in Teach; `repository` is `owner/name`. `org` is where Back returns. */

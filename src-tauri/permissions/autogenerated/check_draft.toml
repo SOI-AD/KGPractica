@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-draft"
+description = "Enables the check_draft command without any pre-configured scope."
+commands.allow = ["check_draft"]
+
+[[permission]]
+identifier = "deny-check-draft"
+description = "Denies the check_draft command without any pre-configured scope."
+commands.deny = ["check_draft"]

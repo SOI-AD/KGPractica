@@ -169,6 +169,7 @@ fn modules_in_order(model: &CourseModel) -> Vec<&Module> {
 /// test opened (ADR-0026) is unlocked and satisfies prerequisites, without being complete.
 pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgress>> {
     let placed = crate::services::levels::placed_out(store, model)?;
+    let preview = super::authoring::is_preview(store)?;
     let mut list: Vec<ModuleProgress> = modules_in_order(model)
         .into_iter()
         .map(|m| module_facts(store, model, m).map(|f| f.progress))
@@ -200,6 +201,10 @@ pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgre
             })
             .collect();
         // Completed and placed-out modules can always be visited.
+        // A teacher previewing a course can open everything (ADR-0043).
+        if preview {
+            item.waiting_for.clear();
+        }
         item.unlocked =
             item.complete || placed.contains(&item.module_id) || item.waiting_for.is_empty();
     }

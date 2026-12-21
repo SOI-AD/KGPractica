@@ -44,25 +44,35 @@ function Forward({ to }: { to: (moduleId: string) => string }) {
   return <Navigate to={to(moduleId)} replace />;
 }
 
+const nothing = () => undefined;
+
+/** What the app does by itself while a student learns. */
+function Background({ contentId }: { contentId: string }) {
+  useStartupUpdateCheck(APP_UPDATE_SERVICES);
+  // A send that couldn't reach GitHub earlier goes now (ADR-0027).
+  useRetryWaitingSend(contentId, GITHUB_SERVICES);
+  return null;
+}
+
 /** Primary navigation (DESIGN §3): a top bar, with the page below it. */
 export function Shell({
   course,
   courses,
-  onSelectCourse,
-  onAddCourse,
+  onSelectCourse = nothing,
+  onAddCourse = nothing,
+  preview = false,
 }: {
   course: InstalledCourse;
   courses: CourseList;
-  onSelectCourse: (contentId: string) => void;
-  onAddCourse: () => void;
+  onSelectCourse?: (contentId: string) => void;
+  onAddCourse?: () => void;
+  /** A teacher's preview (ADR-0043): no Teach, no Settings, nothing in the background. */
+  preview?: boolean;
 }) {
-  useStartupUpdateCheck(APP_UPDATE_SERVICES);
   const id = course.content_id;
-  // A send that couldn't reach GitHub earlier goes now (ADR-0027).
-  useRetryWaitingSend(id, GITHUB_SERVICES);
   const sections = SECTIONS;
   return (
-    <div className="app">
+    <div className={preview ? "app is-preview" : "app"}>
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to={routes.home} className="brand" aria-label="KGPractica home">
@@ -80,24 +90,38 @@ export function Shell({
               ))}
             </ul>
           </nav>
-          <div className="topbar-end">
-            <NavLink to={routes.teach} className="mode-switch" title="Open the teaching workspace">
-              <TeachIcon />
-              Teach
-            </NavLink>
-            <NavLink
-              to={routes.settings}
-              className="topbar-settings"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <SettingsIcon />
-            </NavLink>
-          </div>
+          {!preview && (
+            <div className="topbar-end">
+              <NavLink
+                to={routes.teach}
+                className="mode-switch"
+                title="Open the teaching workspace"
+              >
+                <TeachIcon />
+                Teach
+              </NavLink>
+              <NavLink
+                to={routes.settings}
+                className="topbar-settings"
+                aria-label="Settings"
+                title="Settings"
+              >
+                <SettingsIcon />
+              </NavLink>
+            </div>
+          )}
         </div>
       </header>
+      {preview ? (
+        <p className="preview-notice" role="note">
+          <strong>Preview.</strong> This is what your students see. Everything is open, and nothing
+          is saved or sent.
+        </p>
+      ) : (
+        <Background contentId={id} />
+      )}
       <main className="app-main">
-        <IntegrityCheck contentId={id} check={checkIntegrity} />
+        {!preview && <IntegrityCheck contentId={id} check={checkIntegrity} />}
         <CoursePackagesNotice contentId={id} />
         <Routes>
           <Route
@@ -108,6 +132,7 @@ export function Shell({
                 courses={courses}
                 onSelectCourse={onSelectCourse}
                 onAddCourse={onAddCourse}
+                preview={preview}
               />
             }
           />
@@ -169,18 +194,20 @@ export function Shell({
               </Page>
             }
           />
-          <Route
-            path={routes.settings}
-            element={
-              <Page>
-                <SettingsScreen
-                  courses={courses}
-                  onSelectCourse={onSelectCourse}
-                  onAddCourse={onAddCourse}
-                />
-              </Page>
-            }
-          />
+          {!preview && (
+            <Route
+              path={routes.settings}
+              element={
+                <Page>
+                  <SettingsScreen
+                    courses={courses}
+                    onSelectCourse={onSelectCourse}
+                    onAddCourse={onAddCourse}
+                  />
+                </Page>
+              }
+            />
+          )}
           <Route
             path={routes.help}
             element={

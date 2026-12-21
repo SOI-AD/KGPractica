@@ -1,7 +1,7 @@
 {
   "name": "kgpractica-app",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Offline-first desktop app for trainer-led, self-paced learning and assessment.",
   "type": "module",
   "license": "UNLICENSED",
