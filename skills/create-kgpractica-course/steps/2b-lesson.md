@@ -1,0 +1,29 @@
+# Step 2B: write the lesson of one module
+
+The tasks of this module already exist. The lesson teaches what they need, and nothing more.
+
+**You write:**
+
+- `course/modules/<module>/lesson.md`
+- `course/modules/<module>/visualizations/<id>.json`, one for every `:::interactive` block
+
+## Do this in order
+
+1. Read the module's `sections` in the blueprint and its tasks in `activities.json`.
+2. Write one `## ` section for each entry of `sections`, in the same order. Use the pattern in `guide/lesson.md`.
+3. For each section, add the visual that the blueprint names. The names `python-trace`, `sql-steps`, `mermaid` and `code` are code blocks inside `lesson.md`. All others are `:::interactive` blocks with a data file.
+4. Write the data file for each block. Copy the fields from `guide/visuals.md` and change all the content.
+5. Never show the answer of a level or checkpoint task. Use a different small example.
+
+## Final check
+
+- [ ] Does each section have 80 to 150 words and one idea?
+- [ ] Does each section have something to **do**? A `mermaid` diagram, a picture or a table alone is not enough. Add a `check` panel.
+- [ ] Does each `:::interactive` block have a file in `visualizations/` with exactly the same `id`?
+- [ ] Does every `:::` block have its own closing `:::` line?
+- [ ] Is every code block closed?
+- [ ] Are there at least 3 different kinds of visuals?
+- [ ] Is every number and output in a visual correct?
+- [ ] Is every new word explained?
+
+Then stop.

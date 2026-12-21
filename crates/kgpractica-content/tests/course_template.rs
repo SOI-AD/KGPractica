@@ -50,7 +50,8 @@ fn parse(name: &str, body: &str) -> Value {
 }
 
 fn example(name: &str) -> Value {
-    let files = blocks(&read("guide/files.md"), "json", "file=");
+    let text = read("guide/files.md") + &read("steps/2a-tasks.md");
+    let files = blocks(&text, "json", "file=");
     let (_, body) = files.iter().find(|(n, _)| n == name).expect(name);
     parse(name, body)
 }
@@ -239,7 +240,7 @@ fn the_template_is_complete_and_starts_empty() {
             found += 1;
         }
     }
-    assert!(found >= 11);
+    assert!(found >= 13);
     assert!(!template().join("course/modules").exists());
     assert!(read("course/README.md").contains("REPLACE_ME"));
     assert_eq!(
@@ -261,4 +262,62 @@ fn the_template_is_complete_and_starts_empty() {
     for kind in quality::HANDS_ON {
         assert!(outline.contains(&format!("`{kind}`")), "{kind}");
     }
+}
+
+/// Rows of the first Markdown table after `heading`, as cells.
+fn table(text: &str, heading: &str) -> Vec<Vec<String>> {
+    let after = text.split_once(heading).expect(heading).1;
+    after
+        .lines()
+        .skip_while(|l| !l.starts_with('|'))
+        .take_while(|l| l.starts_with('|'))
+        .skip(2)
+        .map(|l| {
+            l.trim_matches('|')
+                .split('|')
+                .map(|c| c.trim().trim_matches('`').to_owned())
+                .collect()
+        })
+        .collect()
+}
+
+/// A model that copies a ready-made plan must end up with a module that passes the check.
+#[test]
+fn the_ready_made_plans_follow_the_quality_rules() {
+    let teaching = read("guide/teaching.md");
+    let hands_on = |kinds: &[&String]| {
+        kinds
+            .iter()
+            .filter(|k| quality::HANDS_ON.contains(&k.as_str()))
+            .count()
+    };
+    let known = |kind: &str| SUPPORTED_FEATURES.contains(&format!("activity:{kind}@1").as_str());
+
+    for plan in ["### Plan A", "### Plan B"] {
+        let rows = table(&teaching, plan);
+        let kinds: Vec<&String> = rows.iter().map(|r| &r[1]).collect();
+        assert!(kinds.iter().all(|k| known(k)), "{plan}: {kinds:?}");
+        assert!(quality::LEVELS.contains(&rows.len()), "{plan}");
+        assert!(hands_on(&kinds) * 3 >= rows.len() * 2, "{plan}");
+        let ratings: Vec<u32> = rows.iter().map(|r| r[2].parse().unwrap()).collect();
+        assert!(ratings.is_sorted(), "{plan} gets harder");
+    }
+
+    let rows = table(&teaching, "## Checkpoint plans");
+    assert!(quality::QUESTIONS.contains(&rows.len()));
+    for column in [1, 3] {
+        let kinds: Vec<&String> = rows.iter().map(|r| &r[column]).collect();
+        assert!(kinds.iter().all(|k| known(k)), "{kinds:?}");
+        assert!(hands_on(&kinds) >= 2, "{kinds:?}");
+        assert!(!kinds.iter().any(|k| *k == "project-step"));
+    }
+}
+
+/// The answer example in AGENTS.md is itself a valid answer.
+#[test]
+fn the_answer_example_is_valid_json() {
+    let answer = parse("answer", &blocks(&read("AGENTS.md"), "json", "answer")[0].1);
+    assert!(answer["files"][0]["path"].is_string());
+    assert!(answer["files"][0]["content"].is_string());
+    assert!(answer["notes"].is_string());
 }

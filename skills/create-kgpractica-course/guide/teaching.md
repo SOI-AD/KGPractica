@@ -1,57 +1,94 @@
-# How a good module works
+# How to teach in KGPractica
 
 Students learn by doing. Text is short, and every screen gives them something to try.
 
-## Rhythm of the levels
+## Level plans
 
-8 to 12 levels, from much help to none:
+A module has 8 to 12 levels. **Use one of these plans.** They already have the right mix. Copy the types and ratings, and choose the ideas yourself. You may add up to 2 more hands-on levels.
 
-1. **See it.** A quick question about the situation. The first level always has a `story`.
-2. **Predict it.** What will this print, or what happens next?
-3. **Fill it in.** Complete the key part.
-4. **Fix it.** Repair a realistic mistake.
-5. **Write it.** From a short starter.
-6. **Use it in the project.** A project step.
-7. **Do the lab.** One longer task from a real situation, with fewer instructions.
-8. **Mix it.** A task that also needs an earlier module.
+"Hands-on" means that the student makes or repairs something. At least two thirds of the levels must be hands-on. Quick levels are the others.
 
-Steps 4 to 7 may repeat with new ideas. At least two thirds of the levels are hands-on, so use at most 3 or 4 quiz levels, and only one idea in each. Do not put two levels of the same type next to each other more than once.
+### Plan A: subjects with code
 
-**Difficulty** (`practice_rating`): see and predict 800 to 1000, fill in and fix 1000 to 1200, write 1200 to 1500, lab and mixed 1500 to 1800. Raise it by about 200 in later modules.
+| Level | Type | Rating | What the student does |
+|---|---|---|---|
+| 1 | `multiple-choice` | 800 | Answers a question about the situation. Has the `story`. |
+| 2 | `predict-output` | 900 | Predicts what a short program prints |
+| 3 | `code-editor` | 1000 | Writes one or two lines |
+| 4 | `fill-blanks` | 1000 | Completes the key words of a new idea |
+| 5 | `debugging` | 1100 | Repairs the most common mistake |
+| 6 | `code-editor` | 1200 | Writes a small function or program |
+| 7 | `project-step` | 1250 | Adds a part to the project |
+| 8 | `debugging` | 1300 | Repairs a harder mistake |
+| 9 | `code-editor` | 1500 | **The lab:** a longer task from a real situation, with fewer instructions |
+| 10 | `code-editor` | 1600 | Mixes today's idea with an earlier module. In module 1: today's ideas together. |
+
+- For **SQL**, use `sql-query` instead of `code-editor`, and `predict-output` with `"language": "sql"`.
+- In a **topic course without a project**, use another `code-editor` at level 7.
+- `tdd` may replace level 6 or 8 in a Python course, from module 3 on. `regex` may replace level 6 when patterns are the topic.
+
+### Plan B: subjects without code
+
+| Level | Type | Rating | What the student does |
+|---|---|---|---|
+| 1 | `multiple-choice` | 800 | Answers a question about the situation. Has the `story`. |
+| 2 | `matching` | 900 | Matches words and meanings |
+| 3 | `practical-task` | 1000 | Works on a small case with a given table or list |
+| 4 | `ordering` | 1000 | Puts the steps of a method in order |
+| 5 | `practical-task` | 1100 | Finds and corrects the mistakes in a poor example |
+| 6 | `practical-task` | 1200 | Applies the method alone |
+| 7 | `practical-task` | 1250 | Adds a part to the course's document or design |
+| 8 | `practical-task` | 1400 | Decides between two options and gives reasons |
+| 9 | `practical-task` | 1500 | **The lab:** a longer real case |
+
+**Ratings in later modules:** add 50 for each module after the first. Module 3 uses the table's number plus 100. Never go above 2000.
+
+**Skills:** give each level exactly one skill of the module. Each skill gets at least 3 levels.
+
+## Checkpoint plans
+
+A checkpoint has 6 to 10 tasks. All of them are **new**: a checkpoint task is never also a level.
+
+| Question | With code | Points | Without code | Points |
+|---|---|---|---|---|
+| 1 | `multiple-choice` | 10 | `multiple-choice` | 10 |
+| 2 | `predict-output` | 10 | `multi-select` | 10 |
+| 3 | `fill-blanks` | 10 | `matching` | 10 |
+| 4 | `ordering` | 10 | `ordering` | 10 |
+| 5 | `debugging` | 20 | `multiple-choice` | 10 |
+| 6 | `code-editor` | 20 | `practical-task` | 20 |
+| 7 | `code-editor` | 20 | `practical-task` | 20 |
+
+- For SQL, use `sql-query` instead of `code-editor`.
+- Test the same skills in a **different situation**. If the levels count bus seats, the checkpoint counts library books. Changing only the numbers is not enough.
+- Test only what this module and earlier ones taught.
+- Never use a `project-step`.
 
 ## The situation
 
-Pick one that the students know and that needs today's idea: a queue at the canteen, bus timings, a hostel bill, a small shop. Use it for the whole module. Names and numbers should look real, but must be invented.
+Choose one real situation per module, and keep it for all levels. It must need today's idea. Students should know it: a canteen queue, bus timings, a hostel bill, a small shop. Invent the names and numbers.
 
-## Hints and explanations
+## Hints: 2 or 3 for every task
 
-Every task has 2 to 3 hints, in this order:
+1. Where to look, or a question. "How many times does the loop run?"
+2. The idea or function to use. "`range(1, 5)` stops before 5."
+3. Almost the answer. "Change the second number so that 5 is included."
 
-1. Where to look, or a question to ask yourself.
-2. The idea or the function to use.
-3. Almost the answer, with the last part missing.
+A hint never contains the complete answer.
 
-Every task has an `explanation`: why the answer is right, and why the most common wrong answer is wrong. Two to four sentences. For choice questions, give each option its own `explanation` too.
+## Explanation: one for every task
 
-## Test messages
+2 to 4 sentences. First say why the answer is right. Then name the most common mistake and why it is wrong. For `multiple-choice` and `multi-select`, also give every option its own `explanation`.
 
-A failed test should tell the student what to fix. Name the test after what it checks ("An empty list gives 0"). In a Python `check`, give a message: `assert total([]) == 0, "total([]) should be 0, but it gave " + repr(total([]))`.
+## Wrong answers and bugs
 
-## The checkpoint
+Use mistakes that students really make: a loop that runs once too often, `=` instead of `==`, text joined instead of numbers added, a condition the wrong way round, a missing `WHERE`.
 
-- 6 to 10 tasks that the student has not seen, at least 2 of them hands-on.
-- The same skills in a different situation, at the level of the later levels.
-- 60% to pass, unlimited attempts, shuffled, and timed at about 2 minutes per quick question and 5 to 8 per hands-on task.
-- Never a project step. Avoid `short-answer` and `practical-task` here when a task can be marked automatically, because students mark those two themselves.
-
-## Wrong answers worth using
-
-Good wrong options and bugs come from real mistakes: off by one, `=` for `==`, text added instead of numbers, a condition the wrong way round, a missing `WHERE`. Never use silly options, "all of the above" or trick wording. Keep the options about equally long.
+Do not use silly options, "all of the above", "none of the above" or trick words. Make all options about equally long.
 
 ## Language
 
-- Short sentences and everyday words. Speak to the student as "you".
-- Explain a new word in the sentence where it first appears.
+- Short sentences. Everyday words. Call the student "you".
+- Explain a new word in the same sentence where it first appears.
 - One idea per paragraph.
-- No jokes that need a certain culture, no "simply" or "obviously".
-- Say what to do, then why.
+- Never write "simply", "just", "obviously" or "as we all know".

@@ -1,24 +1,36 @@
 # Step 4: fix what the check found
 
-You get a report from the validator, the quality check, or a run of the solutions.
+You get a report. Each line names a file or module and a problem.
 
-1. Fix every **error** and **must fix**. Then take care of the **advice**, unless the teacher chose otherwise.
-2. Return only the files you changed, each one whole.
-3. Fix the cause. Do not delete a task, a test or a visual to silence a message.
-4. When you add, rename or remove something, update every file that names it.
+**You write:** only the files that you change, each one whole.
 
-| Message | What to do |
-|---|---|
-| `schema_violation` | Compare with the format in the guide. Often a misspelled, missing or extra field. |
-| `unknown_reference`, `file_missing` | The name differs between two files, or the file was never written. |
-| `feature_undeclared`, `feature_unused` | Correct `required_features` in `manifest.json`. |
-| `duplicate_id` | Give the newer one its own ID and update its references. |
-| `inconsistent_activity` | An answer names an option, blank or item that does not exist. |
-| `unclosed_block`, `invalid_directive` | A `:::` block needs its own closing `:::` line. |
-| `invalid_path` | Use letters, digits, `.`, `_`, `-` and `/`. No spaces. |
-| Checkpoint repeats levels | Write new questions. Do not just rename the old ones. |
-| Section too long | Split it at the second idea, or turn text into a panel. |
-| Nothing to try in a section | Add a panel, a trace, a diagram to step through or code to run. |
-| Few hands-on levels | Turn a quiz level into one where the student writes or repairs something. |
-| Solution fails a test | Work out which one is wrong by reasoning about the task, then fix that one. |
-| Starter already passes | Take the key part out of the starter, or add a test that needs it. |
+## Do this in order
+
+1. Take the first line that says **error**. Open the file it names. Find the exact place.
+2. Look up the message below and correct the cause.
+3. If you changed a name, change it in every file that uses it.
+4. Do the same for every other **error**, then for every **must fix**, then for the **advice**.
+5. Leave everything else exactly as it was. Do not rewrite text that has no problem.
+
+| Message | What it means | What to do |
+|---|---|---|
+| `invalid_json` | The file cannot be read as JSON | Look for a missing `\"`, a real line break inside quotes, or a comma after the last item |
+| `schema_violation` | A field is missing, extra, misspelled, too long or of the wrong kind | Compare the object with the format in the guide, field by field |
+| `unknown_reference` | A name is used that does not exist | Compare both spellings and correct the wrong one |
+| `file_missing` | A file is named but was not written | Write it, or correct the name |
+| `duplicate_id` | Two things have the same ID | Give the second one a new ID, and update where it is used |
+| `feature_undeclared` | The course uses something that the manifest does not list | Add it to `required_features` |
+| `feature_unused` | The manifest lists something that is not used | Remove it from `required_features` |
+| `inconsistent_activity` | An answer names an option, blank or item that does not exist | Correct the ID in the answer |
+| `invalid_directive`, `unclosed_block` | A `:::` block is written wrongly or not closed | Give it all its fields and its own closing `:::` line |
+| `invalid_path` | A file name has a space or a special character | Use letters, digits, `.`, `_`, `-` and `/` |
+| `project_steps` | The steps have a gap or are in the wrong order | Number them 1, 2, 3… in course order |
+| Checkpoint repeats tasks | A checkpoint question is also a level | Write a new task in a new situation, with a new ID |
+| Section over 250 words | Too much to read at once | Split it at the second idea |
+| Nothing to try | A section has only text | Add a panel that fits the idea |
+| Levels hands-on | Too many quiz levels | Replace a quiz with a task from the level plan |
+| Without an explanation, without hints | The field is missing | Write it |
+| Solution fails a test | One of the two is wrong | Read the prompt, work out the right result, and correct the wrong one |
+| Starter already passes | The student has nothing to do | Take the important part out of the starter |
+
+Never delete a task, a test or a visual to make a message disappear.

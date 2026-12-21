@@ -32,6 +32,7 @@ The examples show the format only. Paths use `/` and never contain spaces.
 | Python in a task or project, or `tdd` | `runtime:python@1` |
 | SQL in a task, or `sql-query` | `runtime:sql@1` |
 | C in a task or project | `runtime:c@1` |
+| A `regex` task or visual with `"flavor": "python"` | `runtime:python@1` |
 | `requirements.txt` | `runtime:python-packages@1` |
 
 ## `course/course.json`
@@ -105,23 +106,6 @@ The examples show the format only. Paths use `/` and never contain spaces.
 - `required_activities` lists the hands-on levels, including every project step. Checkpoint tasks do not belong there.
 - `story` is plain text. Give the first level one, and at most two more.
 - `prerequisites` are module IDs, usually the module before.
-
-## `assessment.json`
-
-```json file=assessment
-{
-  "id": "m1-checkpoint",
-  "title": "Read the meter: checkpoint",
-  "description": "Show that you can turn text into numbers in a new situation.",
-  "passing_score": 60,
-  "attempt_limit": null,
-  "time_limit_minutes": 25,
-  "shuffle_questions": true,
-  "questions": [{ "activity_id": "m1-fix-average", "points": 20, "required": true }]
-}
-```
-
-Give 10 points to a quick question and 20 to a hands-on one. Leave out project steps.
 
 ## Python packages
 

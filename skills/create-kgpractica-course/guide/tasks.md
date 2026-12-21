@@ -4,6 +4,22 @@
 
 Every task has `id`, `type`, `version` (always 1), `title`, `prompt`, 2 to 3 `hints` and an `explanation`. `prompt`, `hints` and `explanation` are Markdown. Start the ID with the module number, such as `m2-count-seats`.
 
+## Common mistakes
+
+| Wrong | Right |
+|---|---|
+| `"correct_option": "The heater"` | The option's ID: `"correct_option": "heater"` |
+| `"version": "1"` | `"version": 1` |
+| A blank in `template` that is missing in `blanks` | One entry in `blanks` for every `{{id}}` |
+| `items` of an `ordering` already in the right order | Mixed order. The app does not shuffle them. |
+| `expected_output` with a guess | Go through the code line by line first |
+| `"expected": "60"` in a test | `"expected": { "stdout": "60" }` |
+| `check` in a C or SQL task | `expected.stdout` |
+| The prompt says "write a function" | "Write `cost(units, rate)`. It returns …" |
+| A test for something the prompt does not mention | Say it in the prompt, or remove the test |
+| `input("Enter a number: ")` in a tested program | `input()`. The question would become part of the output. |
+| The answer is in the starter code, the prompt or hint 1 | Take it out |
+
 ## Hands-on
 
 ### `code-editor`: write code that passes tests

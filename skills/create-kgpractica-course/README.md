@@ -12,7 +12,8 @@ In a later version, Teach will do these steps for you. Until then, use an AI too
 2. Fill in `authoring/brief.md`. Paste your lesson plan at the end.
 3. Open the folder in your AI tool and say: **"Read AGENTS.md and do step 1."**
 4. Read `authoring/blueprint.json`, ask for changes, and approve it.
-5. Say: **"Do step 2 for every module, then step 3."**
+5. Say: **"Do steps 2A, 2B and 2C for module 1."** Look at the result, then continue with the next module. After the last one, say **"Do step 3."**
+   A strong model can do several modules in one go. With a small or free model, ask for one step at a time and start a new chat for each module.
 6. Check the course:
    - `kgpractica-validate course --quality`
    - `node scripts/protect.mjs course` turns on encrypted student work. Open Teach once first. Add `--check` before a SOI-AD release, or `--share LOGIN` to add a co-trainer.
