@@ -23,6 +23,15 @@ use crate::state::AppPaths;
 
 include!(concat!(env!("OUT_DIR"), "/course_template.rs"));
 
+/// A file of the template, as shipped with this version.
+pub fn template(rel: &str) -> &'static str {
+    TEMPLATE
+        .iter()
+        .find(|(name, _)| *name == rel)
+        .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
+        .expect("the template file is embedded")
+}
+
 const MAX_TITLE: usize = 120;
 /// Set in a preview's own database: everything is open, and nothing is sent (ADR-0043).
 const PREVIEW: &str = "preview";
@@ -177,7 +186,7 @@ pub fn create(
             fs::create_dir_all(dir).map_err(io("the course could not be saved"))?;
         }
         let written = if *rel == "authoring/brief.md" {
-            let label = "- **Course title:**";
+            let label = "- Course title:";
             let brief =
                 String::from_utf8_lossy(bytes).replacen(label, &format!("{label} {title}"), 1);
             fs::write(&path, brief)
@@ -285,7 +294,7 @@ pub fn summary(draft: &CourseDraft) -> DraftSummary {
     }
 }
 
-fn require_folder(draft: &CourseDraft) -> AppResult<PathBuf> {
+pub fn require_folder(draft: &CourseDraft) -> AppResult<PathBuf> {
     let folder = PathBuf::from(&draft.folder);
     if folder.is_dir() {
         Ok(folder)
@@ -395,7 +404,7 @@ pub fn course_files(root: &Path) -> std::io::Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-fn copy_course(from: &Path, to: &Path) -> std::io::Result<()> {
+pub fn copy_course(from: &Path, to: &Path) -> std::io::Result<()> {
     for rel in course_files(from)? {
         let dest = to.join(&rel);
         if let Some(dir) = dest.parent() {
@@ -455,7 +464,7 @@ mod tests {
             assert!(folder.join(file).is_file(), "{file}");
         }
         let brief = fs::read_to_string(folder.join("authoring/brief.md")).unwrap();
-        assert!(brief.contains("- **Course title:** Python for Banks!\n"));
+        assert!(brief.contains("- Course title: Python for Banks!\n"));
         assert_eq!(summary(&draft).stage, DraftStage::Brief);
         let listed = w.services.store().unwrap().authored_courses().unwrap();
         assert_eq!(listed.len(), 1);

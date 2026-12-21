@@ -1,6 +1,10 @@
 // Typed wrappers for every Tauri command. UI code calls these, never `invoke` directly.
 // The list must match REGISTERED_COMMANDS in src-tauri/src/commands/mod.rs (checked by a test).
 
+import type { AiProgress } from "./bindings/AiProgress";
+import type { AiSetup } from "./bindings/AiSetup";
+import type { AiWork } from "./bindings/AiWork";
+import type { OutlineView } from "./bindings/OutlineView";
 import type { ApprovalState } from "./bindings/ApprovalState";
 import type { SubmitPlan } from "./bindings/SubmitPlan";
 import type { Submitted } from "./bindings/Submitted";
@@ -172,6 +176,17 @@ export const COMMAND_NAMES = [
   "plan_submission",
   "submit_draft",
   "draft_approval",
+  "get_ai_setup",
+  "connect_ai",
+  "disconnect_ai",
+  "list_ai_models",
+  "set_ai_model",
+  "get_brief",
+  "save_brief",
+  "get_outline",
+  "start_ai",
+  "get_ai_progress",
+  "stop_ai",
 ] as const;
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -772,4 +787,51 @@ export function submitDraft(id: string) {
 /** Where the last approval request stands; `null` when the course was never sent. */
 export function draftApproval(id: string) {
   return call<ApprovalState | null>("draft_approval", { id });
+}
+
+/** Whether an AI key is saved (ADR-0045). The key itself never comes back. */
+export function getAiSetup() {
+  return call<AiSetup>("get_ai_setup");
+}
+
+/** Tries the key with Google, then saves it in the computer's password store. */
+export function connectAi(key: string) {
+  return call<AiSetup>("connect_ai", { key });
+}
+
+export function disconnectAi() {
+  return call<AiSetup>("disconnect_ai");
+}
+
+export function listAiModels() {
+  return call<string[]>("list_ai_models");
+}
+
+export function setAiModel(model: string) {
+  return call<null>("set_ai_model", { model });
+}
+
+export function getBrief(id: string) {
+  return call<string>("get_brief", { id });
+}
+
+export function saveBrief(id: string, text: string) {
+  return call<null>("save_brief", { id, text });
+}
+
+export function getOutline(id: string) {
+  return call<OutlineView | null>("get_outline", { id });
+}
+
+/** Starts writing in the background; `getAiProgress` tells how far it is. */
+export function startAi(id: string, work: AiWork) {
+  return call<null>("start_ai", { id, work });
+}
+
+export function getAiProgress() {
+  return call<AiProgress | null>("get_ai_progress");
+}
+
+export function stopAi() {
+  return call<null>("stop_ai");
 }

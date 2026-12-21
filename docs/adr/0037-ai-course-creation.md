@@ -12,7 +12,7 @@ Every provider works the same way: KGPractica sends the instructions, the approv
 
 ## Providers
 
-- **Gemini API key** is the default, because staff receive keys with credits. Rust calls `generativelanguage.googleapis.com` directly and nothing is installed. The key is stored in the OS credential store, never in SQLite, a course, a log or the webview. Each teacher has their own key; the app never ships or shares one.
+- **Gemini API key** is the default, because staff receive keys with credits. Rust calls `generativelanguage.googleapis.com` directly and nothing is installed. The key is stored in the OS credential store, never in SQLite, a course or a log. The teacher types it into a password field once; the webview never gets it back (ADR-0045). Each teacher has their own key; the app never ships or shares one.
 - **Claude, ChatGPT, Antigravity and OpenCode** run through the provider's own unmodified program on the teacher's computer. Sign-in happens only in that program. KGPractica never reads, stores or forwards those credentials, as the providers' terms require.
 - Programs are found at known install locations, started without a shell, with fixed arguments, a time limit and an empty working folder. Prompts go through standard input. The child process never receives a GitHub token.
 - Installing a missing program needs the teacher's click and uses the provider's official package.

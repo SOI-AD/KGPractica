@@ -1,0 +1,31 @@
+# 0045 · Writing a course with Gemini in Teach
+
+Accepted. Builds the first provider of ADR-0037 into Teach → Create (ADR-0043). It has to work with a free Gemini key, whose limits per minute and per day are low, and with small models.
+
+## Small steps, continued from the files
+
+- A job works through the template's own steps (ADR-0042): the outline, then tasks, lesson and learn cards of each module. Each step is one request with only the files it needs.
+- What is missing is read from the course's folder. There is no job database, so work continues after a used-up limit, a lost connection, Stop or a restart. Another AI tool may also have written a part.
+- The teacher approves the outline before modules are written. After that only single modules can change.
+- KGPractica writes `course.json`, `manifest.json`, the README and the changelog itself. They follow from the outline and the modules, so asking an AI would only cost requests and add mistakes.
+- One job runs at a time. A limit per minute is waited out; a limit per day ends the job with an explanation.
+
+## An answer is checked before it is saved
+
+- The answer is JSON with files. Each step has a fixed list of places and file types it may write; everything else is dropped. Links in the folder are refused.
+- The new files go into a temporary copy, where the validator that students' apps use checks them. Tasks, types and levels must also match the outline. Coding tasks need a stored solution.
+- Mistakes go back to the AI, at most twice. If they remain, nothing of that step is saved.
+- A file that is replaced is first copied to `authoring/history/<time>/`, which is never published.
+- Model solutions are not run yet, so a wrong expected output can pass. The teacher must try the tasks in the preview.
+
+## Key, network and privacy
+
+- Rust calls `generativelanguage.googleapis.com` over HTTPS without redirects, with the key in a header marked as sensitive. Google's error text is mapped to our own messages and never shown or logged.
+- The key is tried before it is saved in the OS credential store. The webview sends it once and afterwards only learns that one exists. A course preview cannot use it.
+- The model list comes from the key. The default is the newest released Flash model. The list also gives the longest possible answer.
+- Before the first request the teacher sees that Google may use content sent with a free key to improve its products, and confirms that the brief has no student data or confidential papers. The lesson plan is sent only for the outline.
+
+## Limits
+
+- Courses that need extra Python packages cannot be completed here, because the list with checksums has to be made with `pip-compile`. The outline says so.
+- The error format for used-up limits follows Google's documentation and is tested with samples, not yet with a real used-up key.

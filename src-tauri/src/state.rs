@@ -56,6 +56,8 @@ pub struct Services {
     pub models: crate::services::lessons::ModelCache,
     pub github: crate::services::github::GitHubState,
     pub updates: crate::services::content_update::PendingUpdates,
+    /// The AI job that writes a course (ADR-0045).
+    pub writer: Arc<crate::services::course_ai::Writer>,
     store: Result<Mutex<Store>, String>,
 }
 
@@ -118,6 +120,7 @@ impl Services {
             git,
             models: Default::default(),
             updates: Default::default(),
+            writer: Default::default(),
             github: crate::services::github::GitHubState::new(tokens),
             store,
         })

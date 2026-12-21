@@ -1,3 +1,5 @@
+import type { AiProgress } from "../../ipc/bindings/AiProgress";
+import type { AiStepKind } from "../../ipc/bindings/AiStepKind";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 
@@ -86,4 +88,34 @@ export function draftReport(check: DraftCheck): {
       ? `Read AGENTS.md and do step 4. The check found:\n\n${[...fix, ...advice].map(line).join("\n")}\n`
       : null,
   };
+}
+
+const WRITING: Record<AiStepKind, string> = {
+  outline: "Writing the outline",
+  tasks: "Writing the tasks",
+  lesson: "Writing the lesson",
+  cards: "Writing the learn cards",
+  assemble: "Putting the course together",
+  fix: "Fixing what the check found",
+  change: "Making your change",
+};
+
+/** What the AI is doing, or how it ended. */
+export function progressText(p: AiProgress): string {
+  switch (p.state) {
+    case "running": {
+      const place = p.module ? ` in “${p.module}”` : "";
+      const now = `${WRITING[p.step]}${place}`;
+      if (p.waiting !== null) return `${now}. Waiting for Google’s limit per minute.`;
+      return p.attempt > 1 ? `${now}. The AI is correcting its mistakes.` : `${now}…`;
+    }
+    case "done":
+      return p.saved
+        ? "The AI is done. Read what it wrote: it can be wrong."
+        : "There was nothing for the AI to do.";
+    case "stopped":
+      return "Stopped. Finished parts are saved.";
+    case "failed":
+      return `${p.message ?? "The AI could not go on."}${p.saved ? " Finished parts are saved." : ""}`;
+  }
 }

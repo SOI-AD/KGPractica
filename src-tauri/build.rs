@@ -97,6 +97,17 @@ const APP_COMMANDS: &[&str] = &[
     "plan_submission",
     "submit_draft",
     "draft_approval",
+    "get_ai_setup",
+    "connect_ai",
+    "disconnect_ai",
+    "list_ai_models",
+    "set_ai_model",
+    "get_brief",
+    "save_brief",
+    "get_outline",
+    "start_ai",
+    "get_ai_progress",
+    "stop_ai",
 ];
 
 /// Embeds the bundled Pyodide's version and package list (ADR-0023): packages Pyodide builds

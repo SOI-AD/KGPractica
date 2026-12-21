@@ -7,6 +7,7 @@ pub mod assets;
 pub mod authoring;
 pub mod catalogue;
 pub mod content_update;
+pub mod course_ai;
 pub mod course_packages;
 pub mod courses;
 pub mod diagnostics;

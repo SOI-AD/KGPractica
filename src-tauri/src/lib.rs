@@ -159,6 +159,17 @@ pub fn run() {
             commands::course_submit::plan_submission,
             commands::course_submit::submit_draft,
             commands::course_submit::draft_approval,
+            commands::course_ai::get_ai_setup,
+            commands::course_ai::connect_ai,
+            commands::course_ai::disconnect_ai,
+            commands::course_ai::list_ai_models,
+            commands::course_ai::set_ai_model,
+            commands::course_ai::get_brief,
+            commands::course_ai::save_brief,
+            commands::course_ai::get_outline,
+            commands::course_ai::start_ai,
+            commands::course_ai::get_ai_progress,
+            commands::course_ai::stop_ai,
         ])
         .build(context)
         .expect("error while running KGPractica")

@@ -5,6 +5,7 @@
 //! Everything read from a course repository is untrusted. Nothing reaches the learner until
 //! the whole course passes validation; any error rejects the course (no partial loading).
 
+pub mod blueprint;
 pub mod diagnostics;
 pub mod features;
 pub mod formula;

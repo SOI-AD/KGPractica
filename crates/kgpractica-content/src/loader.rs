@@ -37,6 +37,8 @@ pub const PLACEMENT_TYPES: &[&str] = &[
 pub struct LoadOutcome {
     pub model: Option<CourseModel>,
     pub diagnostics: ContentDiagnostics,
+    /// What the course uses, for writing `required_features`. Empty when the check stopped early.
+    pub used_features: Vec<String>,
 }
 
 /// This build's version, compared with `minimum_app_version`.
@@ -46,11 +48,13 @@ pub fn app_version() -> semver::Version {
 
 pub fn load_course(root: &Path, app_version: &semver::Version) -> LoadOutcome {
     let mut diags = ContentDiagnostics::default();
-    let model = Loader::run(root, app_version, &mut diags);
+    let mut used_features = Vec::new();
+    let model = Loader::run(root, app_version, &mut diags, &mut used_features);
     diags.sort();
     LoadOutcome {
         model: if diags.has_errors() { None } else { model },
         diagnostics: diags,
+        used_features,
     }
 }
 
@@ -68,6 +72,7 @@ impl Loader<'_> {
         root: &Path,
         app_version: &semver::Version,
         diags: &mut ContentDiagnostics,
+        used_features: &mut Vec<String>,
     ) -> Option<CourseModel> {
         let root = match dunce::canonicalize(root) {
             Ok(path) if path.is_dir() => path,
@@ -181,6 +186,7 @@ impl Loader<'_> {
         loader
             .usage
             .check(&manifest.required_features, loader.diags);
+        used_features.extend(loader.usage.used().cloned());
 
         modules.sort_by_key(|m| m.descriptor.order);
         Some(CourseModel {

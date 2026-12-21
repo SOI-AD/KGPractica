@@ -1,0 +1,594 @@
+//! Writing a course with AI inside Teach (ADR-0037, ADR-0045). One job at a time works through the
+//! template's small steps. Each answer passes the app's own check before it is saved, so work can
+//! stop anywhere (a used-up limit, no connection, the teacher) and continue from the files.
+
+mod assemble;
+pub mod gemini;
+mod steps;
+#[cfg(test)]
+mod tests;
+
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use kgpractica_content::blueprint::Blueprint;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::services::authoring::template;
+use steps::{Course, Files, Step};
+
+/// The first answer and two corrections. More rarely helps and uses up a free plan.
+const ATTEMPTS: usize = 3;
+const MAX_WAITS: usize = 8;
+const MAX_BRIEF: usize = 200 * 1024;
+const MAX_REQUEST: usize = 8 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiError {
+    BadKey,
+    /// The key may not use the service, for example in this country or project.
+    Refused,
+    /// The model does not exist or is not part of the key's plan.
+    NoModel,
+    NoCredit,
+    DayLimit,
+    /// Try again after this many seconds.
+    Busy(u64),
+    TooLong,
+    Blocked,
+    Network,
+    Stopped,
+    Other,
+}
+
+impl AiError {
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::BadKey => "Google did not accept this key. Copy it again or make a new one.",
+            Self::Refused => {
+                "Google does not let this key use Gemini. Check the key’s project in Google AI Studio."
+            }
+            Self::NoModel => "This key cannot use the chosen model. Choose another model.",
+            Self::NoCredit => "This key has no credit left. Add credit, or choose another key.",
+            Self::DayLimit => {
+                "Today’s limit for this model is used up. It starts again at midnight Pacific time, which is 12:30 pm or 1:30 pm in India. Continue then, or choose another model."
+            }
+            Self::Busy(_) => "Gemini is too busy at the moment. Try again in a few minutes.",
+            Self::TooLong => {
+                "The answer was too long for this model. Try again, or choose another model."
+            }
+            Self::Blocked => {
+                "Gemini refused to write this part. Change the brief or the request and try again."
+            }
+            Self::Network => "The connection to Gemini was lost. Check your internet and continue.",
+            Self::Stopped => "Stopped.",
+            Self::Other => "Gemini gave an answer that KGPractica could not use. Try again.",
+        }
+    }
+}
+
+impl From<AiError> for AppError {
+    fn from(e: AiError) -> Self {
+        let code = match e {
+            AiError::Network | AiError::Busy(_) => ErrorCode::Network,
+            AiError::BadKey | AiError::Refused | AiError::NoCredit => ErrorCode::NotConnected,
+            _ => ErrorCode::InvalidArgument,
+        };
+        AppError::new(code, e.message())
+    }
+}
+
+/// An AI service that answers one request with text.
+pub trait Ai {
+    /// `progress` gets the number of characters so far; `false` stops the request.
+    fn ask(
+        &self,
+        system: &str,
+        prompt: &str,
+        progress: &mut dyn FnMut(usize) -> bool,
+    ) -> Result<String, AiError>;
+}
+
+/// What the teacher asked for.
+#[derive(Debug, Clone, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum AiWork {
+    Outline,
+    ChangeOutline { request: String },
+    NextModule,
+    Rest,
+    ChangeModule { module: String, request: String },
+    Fix,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AiStepKind {
+    Outline,
+    Tasks,
+    Lesson,
+    Cards,
+    Assemble,
+    Fix,
+    Change,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AiJobState {
+    Running,
+    Done,
+    Stopped,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct AiProgress {
+    pub draft: String,
+    pub state: AiJobState,
+    pub step: AiStepKind,
+    /// The title of the module being written.
+    pub module: Option<String>,
+    /// Letters received for this step so far.
+    pub received: u32,
+    /// The attempt at this step: from 2 on, the AI is correcting its mistakes.
+    pub attempt: u32,
+    /// Seconds until the next request, while the per-minute limit is used up.
+    pub waiting: Option<u32>,
+    /// Steps saved by this job.
+    pub saved: u32,
+    /// Why it failed, in words for the teacher.
+    pub message: Option<String>,
+    /// What the AI wants the teacher to check.
+    pub notes: Vec<String>,
+}
+
+/// The one running or last job. Lives as long as the app; the files hold all lasting state.
+#[derive(Default)]
+pub struct Writer {
+    progress: Mutex<Option<AiProgress>>,
+    stop: AtomicBool,
+}
+
+impl Writer {
+    pub fn progress(&self) -> Option<AiProgress> {
+        self.progress.lock().ok().and_then(|p| p.clone())
+    }
+
+    pub fn stop(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.progress()
+            .is_some_and(|p| p.state == AiJobState::Running)
+    }
+
+    fn begin(&self, draft: &str) -> AppResult<()> {
+        let mut progress = self
+            .progress
+            .lock()
+            .map_err(|_| AppError::new(ErrorCode::Internal, "the AI job is unavailable"))?;
+        if progress
+            .as_ref()
+            .is_some_and(|p| p.state == AiJobState::Running)
+        {
+            return Err(AppError::new(
+                ErrorCode::InvalidArgument,
+                "The AI is already writing. Wait until it is done, or stop it.",
+            ));
+        }
+        self.stop.store(false, Ordering::SeqCst);
+        *progress = Some(AiProgress {
+            draft: draft.to_owned(),
+            state: AiJobState::Running,
+            step: AiStepKind::Outline,
+            module: None,
+            received: 0,
+            attempt: 1,
+            waiting: None,
+            saved: 0,
+            message: None,
+            notes: Vec::new(),
+        });
+        Ok(())
+    }
+
+    fn update(&self, change: impl FnOnce(&mut AiProgress)) {
+        if let Ok(mut progress) = self.progress.lock()
+            && let Some(p) = progress.as_mut()
+        {
+            change(p);
+        }
+    }
+
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::SeqCst)
+    }
+}
+
+/// Why a job ended early.
+enum End {
+    Ai(AiError),
+    App(AppError),
+}
+
+impl From<AiError> for End {
+    fn from(e: AiError) -> Self {
+        Self::Ai(e)
+    }
+}
+
+impl From<AppError> for End {
+    fn from(e: AppError) -> Self {
+        Self::App(e)
+    }
+}
+
+/// Starts a job in the background. `connect` reaches the AI service, so a missing network is
+/// reported like any other problem of the job.
+pub fn start(
+    writer: &Arc<Writer>,
+    draft: &str,
+    folder: &Path,
+    staging: &Path,
+    work: AiWork,
+    connect: impl FnOnce() -> Result<Box<dyn Ai>, AiError> + Send + 'static,
+) -> AppResult<()> {
+    let request = match &work {
+        AiWork::ChangeOutline { request } | AiWork::ChangeModule { request, .. } => Some(request),
+        _ => None,
+    };
+    if request.is_some_and(|r| r.trim().is_empty() || r.len() > MAX_REQUEST) {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "Say what to change, in at most 8,000 letters.",
+        ));
+    }
+    writer.begin(draft)?;
+    let (writer, folder, staging) = (Arc::clone(writer), folder.to_owned(), staging.to_owned());
+    std::thread::spawn(move || {
+        // Even a bug must not leave the job "running" for ever.
+        let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let ai = connect()?;
+            let course = Course {
+                folder: &folder,
+                staging: &staging,
+            };
+            run(&writer, &*ai, &course, &work, Duration::from_secs(1))
+        }))
+        .unwrap_or(Err(End::Ai(AiError::Other)));
+        finish(&writer, ended);
+    });
+    Ok(())
+}
+
+fn finish(writer: &Writer, ended: Result<(), End>) {
+    let (state, message) = match ended {
+        Ok(()) => (AiJobState::Done, None),
+        Err(End::Ai(AiError::Stopped)) => (AiJobState::Stopped, None),
+        Err(End::Ai(e)) => (AiJobState::Failed, Some(e.message().to_owned())),
+        Err(End::App(e)) => (AiJobState::Failed, Some(e.message)),
+    };
+    crate::logging::info("course_ai", &format!("a writing job ended: {state:?}"));
+    writer.update(|p| {
+        p.state = state;
+        p.message = message;
+        p.waiting = None;
+    });
+}
+
+fn run(
+    writer: &Writer,
+    ai: &dyn Ai,
+    course: &Course,
+    work: &AiWork,
+    second: Duration,
+) -> Result<(), End> {
+    let job = Job {
+        writer,
+        ai,
+        course,
+        second,
+    };
+    let outline = course.outline();
+    if matches!(work, AiWork::Outline) {
+        if outline.is_ok_and(|o| o.is_some()) {
+            return Err(refuse("There is already an outline. Ask for a change instead.").into());
+        }
+        return job.step(&Step::Outline, None);
+    }
+    let plan = outline?.ok_or_else(|| refuse("Write the outline first."))?;
+    let remaining = course.remaining(&plan);
+    match work {
+        AiWork::Outline => Ok(()),
+        AiWork::ChangeOutline { request } => {
+            // Modules are written from the outline, so it is fixed once the first one is started.
+            if remaining.len() < plan.modules.len() * 3 {
+                return Err(refuse(
+                    "The outline can only be changed before the first module is written. Ask for a change of a module instead.",
+                )
+                .into());
+            }
+            job.step(&Step::ChangeOutline(request.trim().to_owned()), Some(&plan))
+        }
+        AiWork::NextModule | AiWork::Rest => {
+            let next = remaining.first().and_then(Step::module);
+            let last = plan.modules.len().checked_sub(1);
+            for step in &remaining {
+                let wanted = matches!(work, AiWork::Rest)
+                    || step.module() == next
+                    // The last module completes the course.
+                    || (step.module().is_none() && next == last);
+                if wanted {
+                    job.step(step, Some(&plan))?;
+                }
+            }
+            Ok(())
+        }
+        AiWork::ChangeModule { module, request } => {
+            let i = plan
+                .modules
+                .iter()
+                .position(|m| m.id == *module)
+                .ok_or_else(|| refuse("That module is not in the outline."))?;
+            if remaining.iter().any(|s| s.module() == Some(i)) {
+                return Err(refuse("That module is not finished yet.").into());
+            }
+            job.step(&Step::Change(i, request.trim().to_owned()), Some(&plan))
+        }
+        AiWork::Fix => {
+            if !remaining.is_empty() {
+                return Err(refuse("Finish writing the course first.").into());
+            }
+            // Often this alone repairs what an edit left behind.
+            course.save(&course.refresh_features()?, &stamp())?;
+            for step in course.to_fix(&plan) {
+                job.step(&step, Some(&plan))?;
+            }
+            Ok(())
+        }
+    }
+}
+
+fn refuse(message: &str) -> AppError {
+    AppError::new(ErrorCode::InvalidArgument, message)
+}
+
+/// Names the folder that keeps replaced files.
+fn stamp() -> String {
+    crate::clock::now_rfc3339()
+        .chars()
+        .take(19)
+        .map(|c| if c == ':' || c == 'T' { '-' } else { c })
+        .collect()
+}
+
+struct Job<'a> {
+    writer: &'a Writer,
+    ai: &'a dyn Ai,
+    course: &'a Course<'a>,
+    /// One second; tests make it shorter.
+    second: Duration,
+}
+
+impl Job<'_> {
+    /// Writes one step. Nothing is saved until the whole answer is right.
+    fn step(&self, step: &Step, plan: Option<&Blueprint>) -> Result<(), End> {
+        if self.writer.stopped() {
+            return Err(AiError::Stopped.into());
+        }
+        self.writer.update(|p| {
+            p.step = match step {
+                Step::Outline | Step::ChangeOutline(_) => AiStepKind::Outline,
+                Step::Tasks(_) => AiStepKind::Tasks,
+                Step::Lesson(_) => AiStepKind::Lesson,
+                Step::Cards(_) => AiStepKind::Cards,
+                Step::Assemble => AiStepKind::Assemble,
+                Step::Fix(..) => AiStepKind::Fix,
+                Step::Change(..) => AiStepKind::Change,
+            };
+            p.module = step
+                .module()
+                .and_then(|i| plan?.modules.get(i))
+                .map(|m| m.title.clone());
+            p.received = 0;
+        });
+        let mut notes = String::new();
+        let files = match (step, plan) {
+            (Step::Assemble, Some(plan)) => self.course.assemble(plan)?,
+            _ => self.write(step, plan, &mut notes)?,
+        };
+        let stamp = stamp();
+        self.course.save(&files, &stamp)?;
+        if matches!(step, Step::Fix(..) | Step::Change(..)) {
+            self.course.save(&self.course.refresh_features()?, &stamp)?;
+        }
+        self.writer.update(|p| {
+            p.saved += 1;
+            if !notes.trim().is_empty() {
+                p.notes.push(notes);
+            }
+        });
+        Ok(())
+    }
+
+    fn write(
+        &self,
+        step: &Step,
+        plan: Option<&Blueprint>,
+        notes: &mut String,
+    ) -> Result<Files, End> {
+        let system = format!(
+            "{}\n\n# How this works here\n\nYou cannot open or write files. The files that you need are in the message. Give your whole answer as the one JSON object described above.\n",
+            template("AGENTS.md")
+        );
+        let prompt = self.course.prompt(step, plan)?;
+        let mut files = Files::new();
+        let mut problems = Vec::new();
+        for attempt in 1..=ATTEMPTS {
+            self.writer
+                .update(|p| p.attempt = u32::try_from(attempt).unwrap_or(1));
+            let text = if attempt == 1 {
+                self.ask(&system, &prompt)?
+            } else {
+                self.ask(&system, &steps::retry(&prompt, &files, &problems))?
+            };
+            let refused;
+            (*notes, refused) = steps::read_answer(step, plan, &text, &mut files);
+            problems = self.course.problems(step, plan, &files)?;
+            // A file in a forbidden place is dropped. That alone is no reason to ask again.
+            if problems.is_empty() {
+                return Ok(files);
+            }
+            problems.extend(refused);
+        }
+        let shown: Vec<String> = problems
+            .iter()
+            .take(3)
+            .map(|p| p.chars().take(200).collect())
+            .collect();
+        Err(refuse(&format!(
+            "The AI made mistakes in this part that it could not correct, so this part was not saved. Try again, or choose another model. What was wrong: {}",
+            shown.join(" ")
+        ))
+        .into())
+    }
+
+    /// One request. Waits when the per-minute limit is used up.
+    fn ask(&self, system: &str, prompt: &str) -> Result<String, AiError> {
+        let mut waits = 0;
+        loop {
+            if self.writer.stopped() {
+                return Err(AiError::Stopped);
+            }
+            let answer = self.ai.ask(system, prompt, &mut |received| {
+                self.writer
+                    .update(|p| p.received = u32::try_from(received).unwrap_or(u32::MAX));
+                !self.writer.stopped()
+            });
+            match answer {
+                // A wait of many minutes is not a per-minute limit; the teacher should know.
+                Err(AiError::Busy(seconds)) if waits < MAX_WAITS && seconds <= 300 => {
+                    waits += 1;
+                    self.wait(seconds)?;
+                }
+                other => return other,
+            }
+        }
+    }
+
+    fn wait(&self, seconds: u64) -> Result<(), AiError> {
+        for left in (1..=seconds).rev() {
+            self.writer
+                .update(|p| p.waiting = Some(u32::try_from(left).unwrap_or(u32::MAX)));
+            std::thread::sleep(self.second);
+            if self.writer.stopped() {
+                return Err(AiError::Stopped);
+            }
+        }
+        self.writer.update(|p| p.waiting = None);
+        Ok(())
+    }
+}
+
+// ---- What the teacher reads and writes ---------------------------------------------------
+
+/// The outline in a form to read and approve.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct OutlineView {
+    pub outcome: String,
+    pub project: Option<String>,
+    pub modules: Vec<OutlineModule>,
+    /// Topics of the lesson plan that are left out, with the reason.
+    pub left_out: Vec<String>,
+    /// What the AI decided because the brief did not say it.
+    pub assumptions: Vec<String>,
+    /// Extra Python packages. KGPractica cannot prepare their safety list itself.
+    pub packages: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct OutlineModule {
+    pub id: String,
+    pub title: String,
+    pub minutes: u32,
+    pub situation: String,
+    pub sections: Vec<String>,
+    pub levels: Vec<String>,
+    pub written: bool,
+}
+
+pub fn outline_view(folder: &Path) -> AppResult<Option<OutlineView>> {
+    let course = Course {
+        folder,
+        staging: folder,
+    };
+    let Some(plan) = course.outline()? else {
+        return Ok(None);
+    };
+    let remaining = course.remaining(&plan);
+    let modules = plan
+        .modules
+        .iter()
+        .enumerate()
+        .map(|(i, m)| OutlineModule {
+            id: m.id.clone(),
+            title: m.title.clone(),
+            minutes: m.minutes,
+            situation: m.situation.clone(),
+            sections: m.sections.iter().map(|s| s.title.clone()).collect(),
+            levels: m.levels.iter().map(|t| t.idea.clone()).collect(),
+            written: !remaining.iter().any(|s| s.module() == Some(i)),
+        })
+        .collect();
+    Ok(Some(OutlineView {
+        outcome: plan.course.outcome,
+        project: plan.project.map(|p| format!("{}: {}", p.title, p.summary)),
+        modules,
+        left_out: plan
+            .syllabus
+            .iter()
+            .filter_map(|t| Some(format!("{}: {}", t.topic, t.left_out_because.as_ref()?)))
+            .collect(),
+        assumptions: plan.assumptions,
+        packages: plan.course.packages,
+    }))
+}
+
+/// The brief, or the empty form when the folder has none.
+pub fn read_brief(folder: &Path) -> AppResult<String> {
+    if folder.join(steps::BRIEF).is_file() {
+        let course = Course {
+            folder,
+            staging: folder,
+        };
+        course.read(steps::BRIEF)
+    } else {
+        Ok(template(steps::BRIEF).to_owned())
+    }
+}
+
+pub fn save_brief(folder: &Path, text: &str) -> AppResult<()> {
+    if text.trim().is_empty() || text.len() > MAX_BRIEF {
+        return Err(refuse(
+            "The brief is empty or too long. Paste only the part of the lesson plan that this course needs.",
+        ));
+    }
+    let course = Course {
+        folder,
+        staging: folder,
+    };
+    let files = Files::from([(steps::BRIEF.to_owned(), text.replace("\r\n", "\n"))]);
+    course.save(&files, &stamp())
+}

@@ -1046,3 +1046,84 @@ table.gradebook {
   width: auto;
   margin-top: 0.3rem;
 }
+
+/* Write with AI (ADR-0045). */
+.ai-key,
+.ai-write {
+  margin: var(--space-4) 0;
+}
+.ai-key {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.ai-key > p:first-child {
+  margin-top: 0;
+}
+.ai-key summary,
+.ai-write summary,
+.draft-next > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-key li {
+  margin: var(--space-3) 0;
+}
+.ai-key li > label,
+.ai-brief > label:first-child {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.ai-key select,
+.ai-change select,
+.ai-write textarea {
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+.ai-write textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: var(--space-2) 0 var(--space-3);
+  line-height: 1.5;
+  resize: vertical;
+}
+.ai-outline,
+.ai-change,
+.ai-job {
+  margin: var(--space-4) 0;
+}
+.ai-outline li {
+  margin: var(--space-3) 0;
+}
+.ai-outline li details {
+  margin-top: var(--space-1);
+}
+.ai-outline li summary {
+  font-weight: 400;
+}
+.ai-job {
+  padding: var(--space-4);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.ai-job > p {
+  margin: 0;
+}
+.ai-job progress {
+  accent-color: var(--color-primary);
+  display: block;
+  width: 100%;
+  margin: var(--space-3) 0;
+}
+.ai-job .btn-row,
+.ai-job details {
+  margin-top: var(--space-3);
+}

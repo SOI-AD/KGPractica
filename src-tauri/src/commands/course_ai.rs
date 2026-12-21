@@ -1,0 +1,178 @@
+//! Teach → Create → Write with AI (ADR-0045). The key goes in once and never comes back out: the
+//! webview only learns whether one is saved.
+
+use std::path::PathBuf;
+
+use serde::Serialize;
+use tauri::State;
+use ts_rs::TS;
+
+use crate::commands::check_len;
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::services::authoring;
+use crate::services::course_ai::{self, AiError, AiProgress, AiWork, OutlineView, gemini};
+use crate::state::{AppState, Services};
+
+const MODEL: &str = "ai_gemini_model";
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct AiSetup {
+    pub connected: bool,
+    /// The chosen model.
+    pub model: Option<String>,
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> AppResult<T> + Send + 'static,
+) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|_| AppError::new(ErrorCode::Internal, "the operation was interrupted"))?
+}
+
+fn setup(state: &Services) -> AppResult<AiSetup> {
+    Ok(AiSetup {
+        connected: gemini::saved_key().is_some(),
+        model: state.store()?.setting(MODEL)?,
+    })
+}
+
+fn key() -> AppResult<String> {
+    gemini::saved_key()
+        .ok_or_else(|| AppError::new(ErrorCode::NotConnected, "Connect your Gemini key first."))
+}
+
+/// A course preview has its own window and must never reach the teacher's key.
+fn not_in_preview(state: &Services) -> AppResult<()> {
+    if authoring::is_preview(&*state.store()?)? {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "This is not available in a preview.",
+        ));
+    }
+    Ok(())
+}
+
+fn folder(state: &Services, id: &str) -> AppResult<PathBuf> {
+    check_len(id, "the course", 64)?;
+    let draft = {
+        let store = state.store()?;
+        authoring::find(&store, id)?
+    };
+    authoring::require_folder(&draft)
+}
+
+#[tauri::command]
+pub async fn get_ai_setup(state: State<'_, AppState>) -> AppResult<AiSetup> {
+    let state = state.inner().clone();
+    blocking(move || {
+        not_in_preview(&state)?;
+        setup(&state)
+    })
+    .await
+}
+
+/// Tries the key with Google, then saves it in the OS credential store.
+#[tauri::command]
+pub async fn connect_ai(state: State<'_, AppState>, key: String) -> AppResult<AiSetup> {
+    let state = state.inner().clone();
+    blocking(move || {
+        not_in_preview(&state)?;
+        let key = gemini::check_key(&key)?;
+        let models = gemini::models(&key)?;
+        gemini::save_key(&key)?;
+        {
+            let store = state.store()?;
+            let chosen = store.setting(MODEL)?;
+            if !models.iter().any(|m| Some(&m.name) == chosen.as_ref()) {
+                store.set_setting(MODEL, &models[0].name)?;
+            }
+        }
+        setup(&state)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn disconnect_ai(state: State<'_, AppState>) -> AppResult<AiSetup> {
+    let state = state.inner().clone();
+    blocking(move || {
+        not_in_preview(&state)?;
+        state.writer.stop();
+        gemini::forget_key()?;
+        setup(&state)
+    })
+    .await
+}
+
+/// The models the key can see, best default first.
+#[tauri::command]
+pub async fn list_ai_models(state: State<'_, AppState>) -> AppResult<Vec<String>> {
+    let state = state.inner().clone();
+    blocking(move || {
+        not_in_preview(&state)?;
+        let models = gemini::models(&key()?)?;
+        Ok(models.into_iter().map(|m| m.name).collect())
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn set_ai_model(state: State<'_, AppState>, model: String) -> AppResult<()> {
+    if !gemini::is_model(&model) {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "that model is not known",
+        ));
+    }
+    Ok(state.store()?.set_setting(MODEL, &model)?)
+}
+
+#[tauri::command]
+pub fn get_brief(state: State<'_, AppState>, id: String) -> AppResult<String> {
+    course_ai::read_brief(&folder(&state, &id)?)
+}
+
+#[tauri::command]
+pub fn save_brief(state: State<'_, AppState>, id: String, text: String) -> AppResult<()> {
+    course_ai::save_brief(&folder(&state, &id)?, &text)
+}
+
+/// `None` before there is an outline.
+#[tauri::command]
+pub fn get_outline(state: State<'_, AppState>, id: String) -> AppResult<Option<OutlineView>> {
+    course_ai::outline_view(&folder(&state, &id)?)
+}
+
+#[tauri::command]
+pub async fn start_ai(state: State<'_, AppState>, id: String, work: AiWork) -> AppResult<()> {
+    let state = state.inner().clone();
+    blocking(move || {
+        not_in_preview(&state)?;
+        let folder = folder(&state, &id)?;
+        let key = key()?;
+        let chosen = state.store()?.setting(MODEL)?;
+        let staging = state.paths.staging_dir.clone();
+        course_ai::start(&state.writer, &id, &folder, &staging, work, move || {
+            // The list also says how long an answer of this model may be.
+            let model = gemini::models(&key)?
+                .into_iter()
+                .find(|m| chosen.as_ref().is_none_or(|c| *c == m.name))
+                .ok_or(AiError::NoModel)?;
+            Ok(Box::new(gemini::Gemini::new(key, model)?))
+        })
+    })
+    .await
+}
+
+/// The running job, or the last one since the app started.
+#[tauri::command]
+pub fn get_ai_progress(state: State<'_, AppState>) -> Option<AiProgress> {
+    state.writer.progress()
+}
+
+#[tauri::command]
+pub fn stop_ai(state: State<'_, AppState>) {
+    state.writer.stop();
+}

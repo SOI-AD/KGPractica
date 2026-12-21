@@ -101,6 +101,17 @@
     "allow-preview-draft",
     "allow-plan-submission",
     "allow-submit-draft",
-    "allow-draft-approval"
+    "allow-draft-approval",
+    "allow-get-ai-setup",
+    "allow-connect-ai",
+    "allow-disconnect-ai",
+    "allow-list-ai-models",
+    "allow-set-ai-model",
+    "allow-get-brief",
+    "allow-save-brief",
+    "allow-get-outline",
+    "allow-start-ai",
+    "allow-get-ai-progress",
+    "allow-stop-ai"
   ]
 }

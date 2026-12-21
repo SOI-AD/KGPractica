@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { routes } from "../../app/routes";
+import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { AppError } from "../../ipc/bindings/AppError";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftPreview } from "../../ipc/bindings/DraftPreview";
@@ -20,13 +21,15 @@ import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon } from "../../ui/icons";
 import { SentStatus, SubmitDialog } from "./SubmitCourse";
+import { AiKey, useAiProgress, useAiSetup, useStartAi, WriteWithAi } from "./WriteWithAi";
 import { draftReport, nextStep, stageLabel, type DraftProblem } from "./drafts";
 
 const DRAFTS_KEY = ["drafts"] as const;
 
 /**
- * Teach → Create a course (ADR-0043): save the course template to a folder, write it with any AI
- * tool, then check it and see it as a student does. Works offline and without signing in.
+ * Teach → Create a course (ADR-0043): save the course template to a folder, write it with AI here
+ * (ADR-0045) or in any other tool, then check it and see it as a student does. Everything except
+ * the AI works offline and without signing in.
  */
 export function DraftsPage() {
   const client = useQueryClient();
@@ -58,6 +61,7 @@ export function DraftsPage() {
     },
   });
   const problem = create.error ?? open.error;
+  const ai = useAiProgress(() => void refresh());
 
   return (
     <>
@@ -66,8 +70,8 @@ export function DraftsPage() {
       </Link>
       <h1>Create a course</h1>
       <p className="muted">
-        Save the course template to your computer, let an AI tool write the course there, and see it
-        here as your students will.
+        Save the course template to your computer, let an AI write the course there, and see it here
+        as your students will.
       </p>
 
       <form
@@ -109,6 +113,8 @@ export function DraftsPage() {
         {problem && <p role="alert">{problem.message}</p>}
       </form>
 
+      <AiKey />
+
       {drafts.isPending ? (
         <StateView kind="loading" title="Reading your courses…" />
       ) : drafts.isError ? (
@@ -127,7 +133,7 @@ export function DraftsPage() {
         <ul className="draft-list" aria-label="Courses in progress">
           {drafts.data.map((draft) => (
             <li key={draft.id}>
-              <DraftCard draft={draft} onChanged={() => void refresh()} />
+              <DraftCard draft={draft} ai={ai} onChanged={() => void refresh()} />
             </li>
           ))}
         </ul>
@@ -136,7 +142,19 @@ export function DraftsPage() {
   );
 }
 
-function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () => void }) {
+function DraftCard({
+  draft,
+  ai,
+  onChanged,
+}: {
+  draft: DraftSummary;
+  /** The AI's running or last job, for any course. */
+  ai: AiProgress | null;
+  onChanged: () => void;
+}) {
+  const connected = useAiSetup().data?.connected === true;
+  const busy = ai?.state === "running";
+  const writing = busy && ai.draft === draft.id;
   const [problem, setProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** From Submit, which runs the same check. */
@@ -161,6 +179,13 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
       if (result.status === "invalid") check.mutate();
     },
   });
+  // Once the AI changes the files, an earlier result no longer fits.
+  const onStarted = () => {
+    setBlocked(null);
+    check.reset();
+    preview.reset();
+  };
+  const fix = useStartAi(draft.id, onStarted);
   const folder = useMutation<null, AppError>({
     ...shared,
     mutationFn: () => showDraftFolder(draft.id),
@@ -187,13 +212,26 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
         </StatusBadge>
       </header>
 
-      <div className="draft-next">
-        <p>{step.text}</p>
-        {step.say && <CopyLine text={step.say} />}
-      </div>
+      {connected && !missing && (
+        <WriteWithAi draft={draft} busy={busy} progress={ai} onStarted={onStarted} />
+      )}
+      {connected && step.say ? (
+        !writing && (
+          <details className="draft-next">
+            <summary>Use another AI tool instead</summary>
+            <p>{step.text}</p>
+            <CopyLine text={step.say} />
+          </details>
+        )
+      ) : (
+        <div className="draft-next">
+          <p>{step.text}</p>
+          {step.say && <CopyLine text={step.say} />}
+        </div>
+      )}
 
       <div className="btn-row">
-        {ready && (
+        {ready && !writing && (
           <>
             <Button variant="primary" disabled={preview.isPending} onClick={() => preview.mutate()}>
               {preview.isPending ? "Opening…" : "Preview as a student"}
@@ -223,8 +261,11 @@ function DraftCard({ draft, onChanged }: { draft: DraftSummary; onChanged: () =>
         <CheckResult
           check={result}
           blocked={blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null}
+          onFix={connected ? () => fix.mutate({ kind: "fix" }) : undefined}
+          busy={busy || fix.isPending}
         />
       )}
+      {fix.isError && <p role="alert">{fix.error.message}</p>}
       {submitting && (
         <SubmitDialog
           draft={draft}
@@ -269,10 +310,15 @@ function CopyLine({ text, label }: { text: string; label?: string }) {
 function CheckResult({
   check,
   blocked,
+  onFix,
+  busy,
 }: {
   check: DraftCheck;
   /** What could not go on because of these problems. */
   blocked: "preview" | "submit" | null;
+  /** Lets the connected AI correct the modules. */
+  onFix: (() => void) | undefined;
+  busy: boolean;
 }) {
   const { fix, advice, text } = draftReport(check);
   return (
@@ -292,6 +338,11 @@ function CheckResult({
       </p>
       <ProblemList title="Must be fixed" problems={fix} open />
       <ProblemList title="Could be better" problems={advice} open={!fix.length} />
+      {text && onFix && (
+        <Button variant={fix.length ? "primary" : "secondary"} disabled={busy} onClick={onFix}>
+          Let the AI correct this
+        </Button>
+      )}
       {text && <CopyLine text={text} label="Copy this list for the AI" />}
     </section>
   );

@@ -8,6 +8,7 @@ pub mod activities;
 pub mod app;
 pub mod app_update;
 pub mod authoring;
+pub mod course_ai;
 pub mod course_submit;
 pub mod discovery;
 pub mod github;
@@ -133,6 +134,17 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "plan_submission",
     "submit_draft",
     "draft_approval",
+    "get_ai_setup",
+    "connect_ai",
+    "disconnect_ai",
+    "list_ai_models",
+    "set_ai_model",
+    "get_brief",
+    "save_brief",
+    "get_outline",
+    "start_ai",
+    "get_ai_progress",
+    "stop_ai",
 ];
 
 #[cfg(test)]

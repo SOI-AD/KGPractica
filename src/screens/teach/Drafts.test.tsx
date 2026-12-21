@@ -50,7 +50,11 @@ const good: DraftCheck = {
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 function open(handlers: Record<string, Handler>) {
-  mockCommands(handlers);
+  mockCommands({
+    get_ai_setup: () => ({ connected: false, model: null }),
+    get_ai_progress: () => null,
+    ...handlers,
+  });
   render(
     <QueryClientProvider client={newClient()}>
       <MemoryRouter initialEntries={["/teach/create"]}>
