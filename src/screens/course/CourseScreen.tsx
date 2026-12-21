@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { describeError } from "../../app/errors";
 import { routes } from "../../app/routes";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
+import type { LessonReading } from "../../ipc/bindings/LessonReading";
 import type { ModuleProgress } from "../../ipc/bindings/ModuleProgress";
 import type { ModuleSummary } from "../../ipc/bindings/ModuleSummary";
 import { recommendation } from "./recommendation";
@@ -21,6 +22,7 @@ import {
   LockIcon,
   SignalIcon,
 } from "../../ui/icons";
+import { readingText, useLessonReading } from "../lesson/useLessonReading";
 import { useOutline } from "../lesson/useOutline";
 import { coursePercent, duration } from "../progress/coursePercent";
 import { useCourseOutcome } from "../progress/SkillsScreen";
@@ -62,6 +64,7 @@ function Stage({
   module: m,
   summary,
   progress: p,
+  reading,
   index,
   unit,
   titles,
@@ -70,6 +73,7 @@ function Stage({
   module: PathModule;
   summary: ModuleSummary | undefined;
   progress: ModuleProgress | undefined;
+  reading: LessonReading | undefined;
   index: number;
   unit: "Module" | "Milestone";
 }) {
@@ -77,6 +81,7 @@ function Stage({
   // Finished and locked modules fold to one line; the module in progress stays open (DESIGN §11).
   const fresh = m.unlocked && !m.complete && !p?.started && !m.placed_out && done === 0;
   const folded = m.complete || !m.unlocked;
+  const read = readingText(reading);
   const head = (
     <>
       <span className={`module-number${m.complete ? " is-done" : ""}`} aria-hidden="true">
@@ -121,6 +126,11 @@ function Stage({
           <BookIcon /> Read the lesson
           <span className="visually-hidden">: {m.title}</span>
         </Link>
+        {read && (
+          <span className={`lesson-read${reading?.completed ? " is-done" : ""}`}>
+            {reading?.completed && <CheckIcon />} {read}
+          </span>
+        )}
       </p>
       {(m.levels.length > 0 || m.checkpoint) && (
         <>
@@ -197,6 +207,7 @@ export function CourseScreen({
   const [checking, setChecking] = useState(false);
   const outline = useOutline(course.content_id);
   const progress = useCourseProgress(course.content_id);
+  const reading = useLessonReading(course.content_id);
   const goal = useCourseOutcome(course.content_id);
   const project = useProject(course.content_id);
   const path = useCoursePath(course.content_id);
@@ -223,7 +234,7 @@ export function CourseScreen({
   const byId = new Map((progress.data?.modules ?? []).map((p) => [p.module_id, p]));
   const minutes = modules.reduce((sum, m) => sum + m.estimated_minutes, 0);
   const levels = [...new Set(modules.map((m) => m.difficulty))];
-  const resume = progress.data ? recommendation(progress.data) : null;
+  const resume = progress.data ? recommendation(progress.data, reading.data) : null;
 
   const projectLesson = nextStep && byId.get(nextStep.module_id)?.started === false;
   return (
@@ -307,6 +318,7 @@ export function CourseScreen({
                     module={m}
                     summary={modules.find((x) => x.id === m.module_id)}
                     progress={byId.get(m.module_id)}
+                    reading={reading.data?.find((r) => r.module_id === m.module_id)}
                     index={i}
                     titles={titles}
                     unit={building ? "Milestone" : "Module"}

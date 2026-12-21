@@ -16,6 +16,7 @@ import type { AppError } from "./bindings/AppError";
 import type { AppInfo } from "./bindings/AppInfo";
 import type { CourseOutcome } from "./bindings/CourseOutcome";
 import type { CoursePath } from "./bindings/CoursePath";
+import type { LessonReading } from "./bindings/LessonReading";
 import type { LevelCard } from "./bindings/LevelCard";
 import type { PlacementAnswer } from "./bindings/PlacementAnswer";
 import type { PlacementQuestionView } from "./bindings/PlacementQuestionView";
@@ -79,6 +80,8 @@ export const COMMAND_NAMES = [
   "select_course",
   "get_course_outline",
   "get_lesson",
+  "get_lesson_reading",
+  "save_lesson_reading",
   "get_visualization_data",
   "get_text_asset",
   "open_external_url",
@@ -467,6 +470,15 @@ export function getLevelCard(
   activityId: string,
 ): Promise<LevelCard> {
   return call<LevelCard>("get_level_card", { contentId, moduleId, activityId });
+}
+
+/** Reading marks of every lesson in the course (ADR-0039). */
+export function getLessonReading(contentId: string): Promise<LessonReading[]> {
+  return call<LessonReading[]>("get_lesson_reading", { contentId });
+}
+
+export function saveLessonReading(contentId: string, reading: LessonReading): Promise<null> {
+  return call<null>("save_lesson_reading", { contentId, reading });
 }
 
 /** The placement test's questions, without answers (ADR-0026). */

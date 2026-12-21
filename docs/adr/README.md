@@ -44,6 +44,7 @@ not edited in substance; a later ADR supersedes them.
 | [0036](0036-concept-evidence-and-adaptation.md) | Concept evidence and adaptation | Pilot |
 | [0037](0037-ai-course-creation.md) | Creating courses with AI in Teach | Accepted |
 | [0038](0038-verified-course-catalogue.md) | The verified course catalogue | Accepted |
+| [0039](0039-lesson-sections-and-reading-marks.md) | Lessons one section at a time, and Mark as complete | Accepted |
 
 ## Open questions
 

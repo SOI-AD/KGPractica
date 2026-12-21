@@ -124,8 +124,7 @@ h2,
   padding: 1.3rem;
 }
 .terrain,
-.atlas-tools,
-.slide-controls {
+.atlas-tools {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,7 +205,6 @@ h2,
 .atlas-tools button:disabled {
   opacity: 0.45;
 }
-.slide-controls,
 .notice-focus {
   border-radius: 12px;
   padding: 0.85rem 1rem;
@@ -215,9 +213,6 @@ h2,
   margin: 1rem 0;
   flex-wrap: wrap;
   font-size: 0.92rem;
-}
-.slide-controls {
-  justify-content: space-between;
 }
 /* Proctored checkpoint (ADR-0030): nothing to navigate away with while an attempt is open. */
 :root[data-checkpoint="locked"] .topbar,
@@ -238,11 +233,6 @@ h2,
   background: var(--color-warning-soft);
   border: 1px solid var(--color-warning);
   color: var(--color-text);
-}
-.lesson-layout:has(.slide-controls):not(:has(.toc)) {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 54rem;
-  margin: auto;
 }
 .lesson h2 {
   border-bottom: 0;

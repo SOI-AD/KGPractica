@@ -4,7 +4,9 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::clock;
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::services::lesson_reading::{self, LessonReading};
 use crate::services::lessons::{self, CourseOutline, Lesson};
 use crate::state::AppState;
 
@@ -53,6 +55,40 @@ pub async fn get_lesson(
             .models
             .get(state.store_mutex()?, &state.paths, &content_id)?;
         lessons::lesson(&model, &module_id)
+    })
+    .await
+}
+
+/// The learner's reading marks for every lesson of the course (ADR-0039).
+#[tauri::command]
+pub async fn get_lesson_reading(
+    state: State<'_, AppState>,
+    content_id: String,
+) -> AppResult<Vec<LessonReading>> {
+    bounded(&content_id, "the course id", 200)?;
+    let state = state.inner().clone();
+    blocking(move || lesson_reading::list(&*state.store()?, &content_id)).await
+}
+
+/// Saves one lesson's reading marks (ADR-0039).
+#[tauri::command]
+pub async fn save_lesson_reading(
+    state: State<'_, AppState>,
+    content_id: String,
+    reading: LessonReading,
+) -> AppResult<()> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let model = state
+            .models
+            .get(state.store_mutex()?, &state.paths, &content_id)?;
+        lesson_reading::save(
+            &*state.store()?,
+            &model,
+            &content_id,
+            reading,
+            &clock::now_rfc3339(),
+        )
     })
     .await
 }

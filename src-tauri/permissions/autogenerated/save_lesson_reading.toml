@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-lesson-reading"
+description = "Enables the save_lesson_reading command without any pre-configured scope."
+commands.allow = ["save_lesson_reading"]
+
+[[permission]]
+identifier = "deny-save-lesson-reading"
+description = "Denies the save_lesson_reading command without any pre-configured scope."
+commands.deny = ["save_lesson_reading"]

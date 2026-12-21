@@ -53,6 +53,8 @@ pub fn run() {
             commands::setup::select_course,
             commands::lessons::get_course_outline,
             commands::lessons::get_lesson,
+            commands::lessons::get_lesson_reading,
+            commands::lessons::save_lesson_reading,
             commands::lessons::get_visualization_data,
             commands::lessons::get_text_asset,
             commands::lessons::open_external_url,

@@ -12,6 +12,7 @@ pub mod diagnostics;
 pub mod fork;
 pub mod github;
 pub mod integrity;
+pub mod lesson_reading;
 pub mod lessons;
 pub mod levels;
 pub mod profile;

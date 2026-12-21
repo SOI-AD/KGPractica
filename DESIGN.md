@@ -96,8 +96,9 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - Readable content column (about 48 rem, white card) with clear heading hierarchy. A first heading that repeats the lesson title is not shown twice.
 - Inline code chips, styled tables, callouts with icons, diagrams, and approved interactive visualizations.
 - Code blocks have a header with the language and **Copy**. Python examples offer **Try it**: an editor and Run, using the sandboxed runtime. Nothing runs until Run is pressed, and nothing is saved or graded. Output blocks are never runnable.
-- "On this page" table of contents on the right for long lessons (hidden below 1280 px).
-- Previous/next cards and a clear “Start practice” card.
+- **One section at a time** (ADR-0039): each level-2 heading is its own screen, with "Section 3 of 8", Back and Next, arrow keys, and the section list with ticks (on the right; numbered dots above the lesson below 1280 px). A section slides in once; reduced motion shows it at once. Focus moves to the new section.
+- **Show full lesson** gives the whole text with an "On this page" table of contents, for searching and revision. The choice is remembered.
+- After the last section: **Mark lesson as complete** with Undo, the “Start practice” card, and previous/next lesson cards. The course page shows "Lesson complete" or "3 of 8 sections read".
 - Preserve scroll position when navigating to an activity and back.
 
 ### Level (ADR-0025)

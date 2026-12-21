@@ -1,8 +1,9 @@
 import { routes } from "../../app/routes";
 import type { CourseProgress } from "../../ipc/bindings/CourseProgress";
+import type { LessonReading } from "../../ipc/bindings/LessonReading";
 
 /** Practice progress is authoritative. Reading is recommended, never a gate. */
-export function recommendation(progress: CourseProgress) {
+export function recommendation(progress: CourseProgress, reading: LessonReading[] = []) {
   const next = progress.next;
   if (next.kind === "done") return null;
   const moduleId = next.module_id;
@@ -16,13 +17,14 @@ export function recommendation(progress: CourseProgress) {
       title: next.title,
     } as const;
   const started = progress.modules.find((m) => m.module_id === moduleId)?.started;
-  if (next.number === 1 && !started)
+  const read = reading.find((r) => r.module_id === moduleId);
+  if (next.number === 1 && !started && !read?.completed)
     return {
       kind: "lesson",
       moduleId,
       to: routes.lesson(moduleId),
-      label: "Start lesson",
-      text: "Start with the lesson on",
+      label: read?.sections.length ? "Continue lesson" : "Start lesson",
+      text: read?.sections.length ? "Continue the lesson on" : "Start with the lesson on",
       title: next.title,
     } as const;
   return {

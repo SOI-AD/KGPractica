@@ -16,6 +16,8 @@
     "allow-select-course",
     "allow-get-course-outline",
     "allow-get-lesson",
+    "allow-get-lesson-reading",
+    "allow-save-lesson-reading",
     "allow-get-visualization-data",
     "allow-get-text-asset",
     "allow-open-external-url",

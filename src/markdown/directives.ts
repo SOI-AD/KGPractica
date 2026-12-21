@@ -44,53 +44,56 @@ export function slugger(): (text: string) => string {
  * - fenced code becomes `div[data-kg=code]` carrying language, info-string meta, and source;
  * - level-2 and level-3 headings get stable ids for the table of contents.
  */
-export const remarkKgDirectives: Plugin<[], Root> = () => (tree) => {
-  const slug = slugger();
-  visit(tree, (node, index, parent) => {
-    if (node.type === "containerDirective") {
-      const name = node.name;
-      const attrs = JSON.stringify(node.attributes ?? {});
-      node.data = {
-        hName: "div",
-        hProperties: isAllowed(name)
-          ? { "data-kg": name, "data-attrs": attrs }
-          : { "data-kg": "unsupported", "data-name": name },
-      };
-      if (!isAllowed(name)) node.children = [];
-      return;
-    }
-    if (
-      (node.type === "textDirective" || node.type === "leafDirective") &&
-      parent &&
-      index !== undefined
-    ) {
-      const prefix = node.type === "textDirective" ? ":" : "::";
-      const literal: Text = { type: "text", value: `${prefix}${node.name}${toString(node)}` };
-      const replacement: RootContent =
-        node.type === "leafDirective" ? { type: "paragraph", children: [literal] } : literal;
-      (parent.children as RootContent[]).splice(index, 1, replacement);
-      return;
-    }
-    if (node.type === "code") {
-      const code = node as Code;
-      code.data = {
-        hName: "div",
-        hProperties: {
-          "data-kg": "code",
-          "data-lang": code.lang ?? "",
-          "data-meta": code.meta ?? "",
-          "data-source": code.value,
-        },
-        hChildren: [],
-      };
-      return;
-    }
-    if (node.type === "heading" && (node.depth === 2 || node.depth === 3)) {
-      const heading = node as Heading;
-      heading.data = { ...heading.data, hProperties: { id: slug(toString(heading)) } };
-    }
-  });
-};
+export const remarkKgDirectives: Plugin<[{ before?: readonly string[] }?], Root> =
+  (options) => (tree) => {
+    const slug = slugger();
+    // A section of a longer lesson: headings before it count, so ids match the whole lesson.
+    for (const text of options?.before ?? []) slug(text);
+    visit(tree, (node, index, parent) => {
+      if (node.type === "containerDirective") {
+        const name = node.name;
+        const attrs = JSON.stringify(node.attributes ?? {});
+        node.data = {
+          hName: "div",
+          hProperties: isAllowed(name)
+            ? { "data-kg": name, "data-attrs": attrs }
+            : { "data-kg": "unsupported", "data-name": name },
+        };
+        if (!isAllowed(name)) node.children = [];
+        return;
+      }
+      if (
+        (node.type === "textDirective" || node.type === "leafDirective") &&
+        parent &&
+        index !== undefined
+      ) {
+        const prefix = node.type === "textDirective" ? ":" : "::";
+        const literal: Text = { type: "text", value: `${prefix}${node.name}${toString(node)}` };
+        const replacement: RootContent =
+          node.type === "leafDirective" ? { type: "paragraph", children: [literal] } : literal;
+        (parent.children as RootContent[]).splice(index, 1, replacement);
+        return;
+      }
+      if (node.type === "code") {
+        const code = node as Code;
+        code.data = {
+          hName: "div",
+          hProperties: {
+            "data-kg": "code",
+            "data-lang": code.lang ?? "",
+            "data-meta": code.meta ?? "",
+            "data-source": code.value,
+          },
+          hChildren: [],
+        };
+        return;
+      }
+      if (node.type === "heading" && (node.depth === 2 || node.depth === 3)) {
+        const heading = node as Heading;
+        heading.data = { ...heading.data, hProperties: { id: slug(toString(heading)) } };
+      }
+    });
+  };
 
 export interface TocEntry {
   id: string;

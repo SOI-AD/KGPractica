@@ -11,6 +11,8 @@ const APP_COMMANDS: &[&str] = &[
     "select_course",
     "get_course_outline",
     "get_lesson",
+    "get_lesson_reading",
+    "save_lesson_reading",
     "get_visualization_data",
     "get_text_asset",
     "open_external_url",

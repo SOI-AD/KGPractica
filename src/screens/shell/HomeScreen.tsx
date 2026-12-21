@@ -20,6 +20,7 @@ import {
   TrophyIcon,
 } from "../../ui/icons";
 import { getStudentProfile } from "../../ipc/commands";
+import { useLessonReading } from "../lesson/useLessonReading";
 import { useOutline } from "../lesson/useOutline";
 import { useCourseOutcome } from "../progress/SkillsScreen";
 import { STUDENT_PROFILE_KEY } from "../welcome/AboutYouStep";
@@ -33,7 +34,8 @@ import { APP_UPDATE_KEY } from "./AppUpdates";
 function ContinueCard({ course }: { course: InstalledCourse }) {
   const progress = useCourseProgress(course.content_id);
   const goal = useCourseOutcome(course.content_id);
-  const step = progress.data ? recommendation(progress.data) : null;
+  const reading = useLessonReading(course.content_id);
+  const step = progress.data ? recommendation(progress.data, reading.data) : null;
   return (
     <section className="continue-card" aria-labelledby="continue-title">
       <CourseCover id={course.content_id} title={course.title} className="continue-cover" />

@@ -18,6 +18,7 @@ import {
 } from "../../ui/icons";
 import { coursePercent } from "../progress/coursePercent";
 import { useCourseProgress } from "../progress/useCourseProgress";
+import { useLessonReading } from "./useLessonReading";
 import { useOutline } from "./useOutline";
 
 function Status({ done, locked }: { done: boolean; locked: boolean }) {
@@ -69,6 +70,7 @@ export function CourseLayout({
   const location = useLocation();
   const outline = useOutline(course.content_id);
   const progress = useCourseProgress(course.content_id);
+  const reading = useLessonReading(course.content_id);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [drawer, setDrawer] = useState(false);
   const byId = new Map((progress.data?.modules ?? []).map((p) => [p.module_id, p]));
@@ -111,7 +113,14 @@ export function CourseLayout({
                     <NavLink to={routes.lesson(m.id)} end onClick={() => setDrawer(false)}>
                       <BookIcon />
                       <span>Lesson</span>
-                      <Status done={p?.complete ?? false} locked={false} />
+                      <Status
+                        done={
+                          p?.complete ||
+                          reading.data?.some((r) => r.module_id === m.id && r.completed) ||
+                          false
+                        }
+                        locked={false}
+                      />
                     </NavLink>
                   </li>
                   {m.activity_count > 0 &&

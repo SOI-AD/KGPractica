@@ -50,6 +50,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "placements",
         sql: include_str!("migrations/0007_placements.sql"),
     },
+    Migration {
+        version: 8,
+        name: "lesson_reading",
+        sql: include_str!("migrations/0008_lesson_reading.sql"),
+    },
 ];
 
 fn sha256_hex(bytes: &[u8]) -> String {

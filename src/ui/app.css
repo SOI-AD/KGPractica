@@ -363,6 +363,166 @@ fieldset.field {
   padding-left: var(--space-3);
   font-size: 0.8125rem;
 }
+/* One section at a time (ADR-0039) */
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.section-bar .progress {
+  flex: 1 1 14rem;
+}
+.section-bar .btn {
+  margin-left: auto;
+}
+/* After the first section the lesson title steps back for the content. */
+.is-later .lesson > h1 {
+  font-size: 1.125rem;
+  margin-bottom: var(--space-4);
+}
+.is-later .lesson-meta {
+  display: none;
+}
+.lesson-section {
+  min-height: 16rem;
+}
+.lesson-section:focus {
+  outline: none;
+}
+.lesson-section > :first-child {
+  margin-top: 0;
+}
+.section-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+.section-next {
+  margin-left: auto;
+}
+.lesson-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: 0;
+  font-weight: 600;
+  color: var(--color-success);
+}
+.section-list {
+  order: -1;
+  font-size: 0.875rem;
+}
+.section-list .toc-title,
+.section-list .section-name {
+  display: none;
+}
+.section-list ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.section-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.section-list button:hover,
+.section-list button[aria-current] {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+}
+.section-list button[aria-current] {
+  font-weight: 600;
+}
+.section-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+.section-dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.section-list .is-done .section-dot {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+.section-list [aria-current] .section-dot {
+  border-color: var(--color-accent);
+}
+@media (min-width: 1280px) {
+  .section-list {
+    order: 0;
+    position: sticky;
+    top: var(--space-6);
+  }
+  .section-list .toc-title {
+    display: block;
+  }
+  .section-list .section-name {
+    display: inline;
+  }
+  .section-list ol {
+    display: grid;
+  }
+}
+.lesson-read {
+  display: inline-flex;
+  margin-left: var(--space-3);
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.lesson-read.is-done {
+  color: var(--color-success);
+}
+.lesson-read svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .lesson-section {
+    animation: section-in 280ms ease-out;
+  }
+  :root:not([data-motion="reduce"]) .lesson-section.is-back {
+    animation-name: section-back;
+  }
+}
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes section-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
 .toc-title {
   font-size: 0.9rem;
   font-weight: 600;

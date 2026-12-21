@@ -93,7 +93,7 @@ function Directive(props: DivProps) {
 }
 
 function LessonLink({ href, children }: { href?: string | undefined; children?: ReactNode }) {
-  const { lessonFiles, onOpenModule } = useLessonContext();
+  const { lessonFiles, onOpenModule, onOpenHeading } = useLessonContext();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const url = href ?? "";
@@ -104,7 +104,9 @@ function LessonLink({ href, children }: { href?: string | undefined; children?: 
         href={url}
         onClick={(e) => {
           e.preventDefault();
-          document.getElementById(decodeURIComponent(url.slice(1)))?.scrollIntoView();
+          const id = decodeURIComponent(url.slice(1));
+          if (onOpenHeading) onOpenHeading(id);
+          else document.getElementById(id)?.scrollIntoView();
         }}
       >
         {children}
@@ -170,10 +172,17 @@ const COMPONENTS: Components = {
 };
 
 /** Lesson Markdown: raw HTML skipped, directives allowlisted, links controlled (ADR-0001). */
-export function LessonMarkdown({ markdown }: { markdown: string }) {
+export function LessonMarkdown({
+  markdown,
+  before,
+}: {
+  markdown: string;
+  /** Headings of the same lesson that come before this part of it. */
+  before?: readonly string[];
+}) {
   return (
     <Markdown
-      remarkPlugins={[remarkGfm, remarkDirective, remarkKgDirectives]}
+      remarkPlugins={[remarkGfm, remarkDirective, [remarkKgDirectives, before ? { before } : {}]]}
       skipHtml
       components={COMPONENTS}
     >

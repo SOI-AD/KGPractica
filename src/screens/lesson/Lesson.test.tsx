@@ -1,10 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { App } from "../../App";
 import { withoutRepeatedTitle } from "./LessonScreen";
+import { lessonSections } from "./sections";
 import { APP_INFO, course, mockCommands } from "../../test/ipc";
 
 const OUTLINE = {
@@ -107,6 +108,11 @@ function setup(overrides: Record<string, (args: Record<string, unknown>) => unkn
   return render(<App client={client} />);
 }
 
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
 describe("Course overview and lessons", () => {
   it("shows the course contents beside the lesson, with the current step marked", async () => {
     const { container } = setup({
@@ -202,6 +208,7 @@ describe("Course overview and lessons", () => {
 
     await userEvent.click(screen.getByRole("link", { name: /^Read the lesson: Values/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Values" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show full lesson" }));
     const toc = screen.getByRole("navigation", { name: "On this page" });
     const tocLinks = within(toc).getAllByRole("link");
     expect(tocLinks.map((a) => a.getAttribute("href"))).toEqual([
@@ -270,27 +277,133 @@ describe("lesson title", () => {
   });
 });
 
-it("explores the map and studies one section at a time", async () => {
-  setup();
+async function openValues() {
+  await userEvent.click(await screen.findByRole("link", { name: "Course" }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Read the lesson: Values/ }));
+  await screen.findByRole("heading", { level: 1, name: "Values" });
+}
+
+const READING = {
+  module_id: "m1",
+  sections: ["concept"],
+  section_count: 3,
+  last_section: "practice",
+  completed: false,
+};
+
+it("reads a lesson one section at a time and marks it as complete", async () => {
+  const saved: unknown[] = [];
+  const { container } = setup({
+    save_lesson_reading: (args) => {
+      saved.push(args.reading);
+      return null;
+    },
+  });
   await userEvent.click(await screen.findByRole("link", { name: "Course" }));
   const map = await screen.findByRole("region", { name: "Interactive course map" });
   await userEvent.click(within(map).getByRole("button", { name: "Inspect Loops" }));
   expect(within(map).getByText("Loops")).toBeInTheDocument();
   await userEvent.click(within(map).getByRole("button", { name: "Inspect Values" }));
-  await userEvent.click(within(map).getByRole("link", { name: /Read lesson/ }));
-  await userEvent.click(await screen.findByRole("button", { name: "Study one section at a time" }));
+  await userEvent.click(within(map).getByRole("link", { name: /Read lesson|Start lesson/ }));
+
+  // Only the first section is on screen; practice comes after the last one.
+  const list = await screen.findByRole("navigation", { name: "Sections" });
+  expect(within(list).getAllByRole("button")).toHaveLength(3);
+  expect(screen.getByText("A value.")).toBeInTheDocument();
   expect(screen.queryByText("Try it.")).toBeNull();
   expect(screen.queryByRole("link", { name: "Start practice" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  expect((await axe(container)).violations).toEqual([]);
+
   const main = screen.getByRole("main");
   main.scrollTop = 480;
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(main.scrollTop).toBe(0);
   expect(screen.getByText("Try it.")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByRole("group", { name: "Section 2 of 3: Practice" })).toHaveFocus();
+  expect(within(list).getByRole("button", { name: /Concept.*read/ })).toBeInTheDocument();
+  expect(saved.at(-1)).toEqual(READING);
+
+  // Arrow keys turn the page; a repeated heading keeps the id it has in the whole lesson.
+  await userEvent.keyboard("{ArrowRight}");
+  expect(screen.getByText("Again.")).toBeInTheDocument();
+  expect(container.querySelector("h2#concept-1")).not.toBeNull();
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(screen.getByText("Try it.")).toBeInTheDocument();
+  await userEvent.keyboard("{ArrowRight}");
   expect(screen.getByRole("link", { name: "Start practice" })).toHaveAttribute(
     "href",
     "/learn/m1/level",
   );
-  await userEvent.click(screen.getByRole("button", { name: "Full lesson" }));
+
+  await userEvent.click(screen.getByRole("button", { name: "Mark lesson as complete" }));
+  expect(await screen.findByText("Lesson complete")).toBeInTheDocument();
+  expect(saved.at(-1)).toEqual({
+    ...READING,
+    sections: ["concept", "practice", "concept-1"],
+    last_section: "concept-1",
+    completed: true,
+  });
+  expect(screen.getByRole("link", { name: /^Lesson, done/ })).toBeInTheDocument();
+  expect((await axe(container)).violations).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByRole("button", { name: "Mark lesson as complete" })).toBeEnabled();
+  expect(saved.at(-1)).toMatchObject({ completed: false });
+
+  await userEvent.click(screen.getByRole("button", { name: "Show full lesson" }));
+  expect(screen.getByText("Try it.")).toBeInTheDocument();
   expect(screen.getByText("Again.")).toBeInTheDocument();
+});
+
+it("reopens where the learner stopped and shows it on the course page", async () => {
+  setup({ get_lesson_reading: () => [READING] });
+  await userEvent.click(await screen.findByRole("link", { name: "Course" }));
+  expect(await screen.findByText("1 of 3 sections read")).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("link", { name: /^Read the lesson: Values/ }));
+  expect(await screen.findByText("Try it.")).toBeInTheDocument();
+  expect(screen.queryByText("A value.")).toBeNull();
+});
+
+it("says so when a mark is not saved, and takes the tick back", async () => {
+  setup({
+    save_lesson_reading: () => {
+      throw { code: "internal", message: "disk is full" };
+    },
+  });
+  await openValues();
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("disk is full");
+  // The page still turned, but nothing claims to be saved.
+  expect(screen.getByText("Try it.")).toBeInTheDocument();
+  const list = screen.getByRole("navigation", { name: "Sections" });
+  expect(within(list).queryByRole("button", { name: /, read/ })).toBeNull();
+});
+
+it("still opens the lesson when the marks cannot be read", async () => {
+  setup({
+    get_lesson_reading: () => {
+      throw { code: "internal", message: "disk error" };
+    },
+  });
+  await openValues();
+  expect(screen.getByText("A value.")).toBeInTheDocument();
+});
+
+describe("lesson sections", () => {
+  it("keeps the introduction, sub-headings, ids and link definitions with each section", () => {
+    const parts = lessonSections(
+      "Intro [a][x]\n\n## One\n\n### Same\n\n## Two\n\n### Same\n\nSee [b][x]\n\n[x]: https://e.org",
+      "T",
+    );
+    expect(parts.map((p) => p.title)).toEqual(["One", "Two"]);
+    expect(parts[0]?.markdown).toContain("Intro");
+    expect(parts[0]?.markdown).toContain("[x]: https://e.org");
+    expect(parts[1]?.headings.map((h) => h.id)).toEqual(["two", "same-1"]);
+    expect(parts[1]?.before).toEqual(["One", "Same"]);
+  });
+
+  it("treats a lesson without sections, or with ## inside code, as one", () => {
+    expect(lessonSections("Text", "T")).toHaveLength(1);
+    expect(lessonSections("## A\n\n```\n## not a heading\n```", "T")).toHaveLength(1);
+  });
 });
