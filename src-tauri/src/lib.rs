@@ -46,6 +46,8 @@ pub fn run() {
             commands::app::get_app_info,
             commands::setup::check_git,
             commands::setup::preview_course_source,
+            commands::setup::check_course_source,
+            commands::setup::get_course_verification,
             commands::setup::install_course,
             commands::setup::list_courses,
             commands::setup::select_course,

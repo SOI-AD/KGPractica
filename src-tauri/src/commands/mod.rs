@@ -38,6 +38,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "get_app_info",
     "check_git",
     "preview_course_source",
+    "check_course_source",
+    "get_course_verification",
     "install_course",
     "list_courses",
     "select_course",

@@ -4,6 +4,7 @@ import { Button } from "../../ui/components/Button";
 import { CourseCover } from "../../ui/components/CourseCover";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { GitHubIcon } from "../../ui/icons";
+import { SourceVerification, useSourceVerification } from "../course/Verification";
 
 function defaultRef(preview: CoursePreview): string {
   return preview.tags[0] ?? preview.default_branch ?? preview.branches[0] ?? "";
@@ -72,6 +73,8 @@ export function PreviewStep({
 }) {
   const [refName, setRefName] = useState(() => defaultRef(preview));
   const name = useId();
+  const verification = useSourceVerification(preview.url, refName);
+  const verified = verification.data?.status === "verified";
   const recommended = preview.tags[0];
   const title = repoTitle(preview.repo);
   // Work-in-progress versions. Shown openly only when the course has no tested versions.
@@ -134,6 +137,8 @@ export function PreviewStep({
         )}
       </fieldset>
 
+      <SourceVerification check={verification} />
+
       {forkOwner && (
         <div className="notice fork-notice" role="note" aria-label="Your copy on GitHub">
           <span className="fork-icon" aria-hidden="true">
@@ -169,7 +174,7 @@ export function PreviewStep({
           Back
         </Button>
         <Button variant="primary" onClick={() => onInstall(refName)} disabled={refName === ""}>
-          Download and set up
+          {verified || verification.isPending ? "Download and set up" : "Download anyway"}
         </Button>
       </div>
     </section>

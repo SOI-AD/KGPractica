@@ -6,6 +6,8 @@ export type Handler = (args: Record<string, unknown>) => unknown;
 const DEFAULTS: Record<string, Handler> = {
   learning_view: () => ({ enabled: true, insights: [], plan: [] }),
   check_integrity: () => [],
+  check_course_source: () => ({ status: "verified", checked_at: "2026-01-01T00:00:00Z" }),
+  get_course_verification: () => ({ status: "verified", checked_at: "2026-01-01T00:00:00Z" }),
   get_display_settings: () => ({
     theme: "light",
     text_scale: 100,

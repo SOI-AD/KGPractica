@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-course-source"
+description = "Enables the check_course_source command without any pre-configured scope."
+commands.allow = ["check_course_source"]
+
+[[permission]]
+identifier = "deny-check-course-source"
+description = "Denies the check_course_source command without any pre-configured scope."
+commands.deny = ["check_course_source"]

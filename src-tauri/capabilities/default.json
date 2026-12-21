@@ -9,6 +9,8 @@
     "allow-get-app-info",
     "allow-check-git",
     "allow-preview-course-source",
+    "allow-check-course-source",
+    "allow-get-course-verification",
     "allow-install-course",
     "allow-list-courses",
     "allow-select-course",

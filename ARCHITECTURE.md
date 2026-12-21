@@ -458,6 +458,7 @@ Required in this order (ADR-0019, ADR-0021); the course opens only after step 4.
   - GitHub may issue tokens that expire after eight hours. The refresh token is saved with the access token in the same credential-store entry, and both are renewed before a request when fewer than ten minutes are left. Being offline never forgets a sign-in; only GitHub refusing the renewal does.
   - A token GitHub rejects (401) is forgotten when linking a course; Teach offers to sign in again in place.
 - **Requests** go over HTTPS to `github.com` and `api.github.com` only, without following redirects, with a 1 MiB response cap and a generic user agent.
+- **Verified courses** (`services/catalogue.rs`, ADR-0038): `check_course_source` and `get_course_verification` compare a commit with `SOI-AD/course-catalogue`. The last answer is kept in `settings` under `catalogue:<repository>`.
 - **Fork** (`services/fork.rs`, ADR-0004, ADR-0011):
   - Before creating anything, setup (and Profile & GitHub) shows the destination `github.com/<login>/<repo>`, branch `main`, **public** visibility, and that only `submissions/` is ever written.
   - The app reuses `<login>/<repo>` if it is a fork of the course. It refuses a same-named repository that isn't, explaining what to do. Otherwise it creates the fork with `default_branch_only` and waits until GitHub reports it.

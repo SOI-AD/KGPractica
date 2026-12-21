@@ -28,6 +28,7 @@ import type { StudentProfileView } from "./bindings/StudentProfileView";
 import type { CourseList } from "./bindings/CourseList";
 import type { CourseOutline } from "./bindings/CourseOutline";
 import type { CoursePreview } from "./bindings/CoursePreview";
+import type { CourseVerification } from "./bindings/CourseVerification";
 import type { ErrorCode } from "./bindings/ErrorCode";
 import type { GitCheck } from "./bindings/GitCheck";
 import type { InstallResult } from "./bindings/InstallResult";
@@ -71,6 +72,8 @@ export const COMMAND_NAMES = [
   "get_app_info",
   "check_git",
   "preview_course_source",
+  "check_course_source",
+  "get_course_verification",
   "install_course",
   "list_courses",
   "select_course",
@@ -206,6 +209,16 @@ export function checkGit(): Promise<GitCheck> {
 
 export function previewCourseSource(url: string): Promise<CoursePreview> {
   return call<CoursePreview>("preview_course_source", { url });
+}
+
+/** Whether the version about to be downloaded is verified by SOI-AD (ADR-0038). */
+export function checkCourseSource(url: string, refName: string): Promise<CourseVerification> {
+  return call<CourseVerification>("check_course_source", { url, refName });
+}
+
+/** The verification label of an installed course; offline, the last known answer. */
+export function getCourseVerification(contentId: string): Promise<CourseVerification> {
+  return call<CourseVerification>("get_course_verification", { contentId });
 }
 
 export function installCourse(

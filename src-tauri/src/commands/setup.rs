@@ -6,9 +6,11 @@ use tauri::ipc::Channel;
 
 use super::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::services::catalogue::{self, CourseVerification};
 use crate::services::courses::{
     self, CourseList, CoursePreview, GitCheck, InstallResult, InstallStage,
 };
+use crate::services::github::HttpGitHub;
 use crate::state::AppState;
 
 const MAX_URL_LEN: usize = 300;
@@ -35,6 +37,51 @@ pub async fn preview_course_source(
     check_len(&url, "the address", MAX_URL_LEN)?;
     let state = state.inner().clone();
     blocking(move || courses::preview(&state.git, &url)).await
+}
+
+/// Whether the version about to be downloaded is verified by SOI-AD (ADR-0038).
+#[tauri::command]
+pub async fn check_course_source(
+    state: State<'_, AppState>,
+    url: String,
+    ref_name: String,
+) -> AppResult<CourseVerification> {
+    check_len(&url, "the address", MAX_URL_LEN)?;
+    check_len(&ref_name, "the branch or release", 200)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        // The catalogue is public; signing in only raises GitHub's request limit.
+        let token = state.github.token().ok().flatten();
+        let http = || Ok(Box::new(HttpGitHub::new()?) as _);
+        catalogue::source(
+            state.store_mutex()?,
+            &http,
+            token.as_deref(),
+            &url,
+            &ref_name,
+        )
+    })
+    .await
+}
+
+/// The verification label of an installed course. Offline, the last known answer.
+#[tauri::command]
+pub async fn get_course_verification(
+    state: State<'_, AppState>,
+    content_id: String,
+) -> AppResult<CourseVerification> {
+    check_len(&content_id, "the course id", 64)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        let course = state
+            .store()?
+            .installed_course(&content_id)?
+            .ok_or_else(|| AppError::new(ErrorCode::NotFound, "Course not installed"))?;
+        let token = state.github.token().ok().flatten();
+        let http = || Ok(Box::new(HttpGitHub::new()?) as _);
+        catalogue::installed(state.store_mutex()?, &http, token.as_deref(), &course)
+    })
+    .await
 }
 
 #[tauri::command]
