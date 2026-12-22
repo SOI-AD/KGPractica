@@ -101,10 +101,12 @@ pub struct Heard<'a> {
 /// An AI service that answers one request with text.
 pub trait Ai {
     /// `progress` runs for each piece that arrives; `false` stops the request.
+    /// `light` asks a thinking model to think less, for steps that mostly write prose.
     fn ask(
         &self,
         system: &str,
         prompt: &str,
+        light: bool,
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError>;
 
@@ -545,6 +547,8 @@ struct Req {
     step: AiStepKind,
     module: Option<String>,
     attempt: u32,
+    /// Asked with less thinking.
+    light: bool,
 }
 
 struct Job<'a> {
@@ -675,6 +679,9 @@ impl Job<'_> {
                 step: kind(step),
                 module: title(step, plan),
                 attempt: u32::try_from(attempt).unwrap_or(1),
+                // The lesson and its cards are mostly prose: the first try thinks less. A try
+                // after mistakes thinks fully, so the saving never costs quality.
+                light: attempt == 1 && matches!(step, Step::Lesson(_) | Step::Cards(_)),
             };
             self.writer.update(|p| {
                 p.attempt = req.attempt;
@@ -730,6 +737,7 @@ impl Job<'_> {
             step: req.step,
             module: req.module.clone(),
             attempt: req.attempt,
+            light: req.light,
             outcome,
             usage: used,
         };
@@ -751,7 +759,7 @@ impl Job<'_> {
                 return Err(AiError::Stopped);
             }
             let mut used = None;
-            let answer = self.ai.ask(system, prompt, &mut |heard| {
+            let answer = self.ai.ask(system, prompt, req.light, &mut |heard| {
                 if heard.usage.is_some() {
                     used = heard.usage;
                 }

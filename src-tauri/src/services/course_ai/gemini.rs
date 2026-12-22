@@ -284,6 +284,8 @@ pub struct Gemini {
     model: Model,
     /// Whether to ask for thought summaries. Off for good once Google refuses them.
     thoughts: Cell<bool>,
+    /// Whether light steps may ask for less thinking. Off for good once Google refuses it.
+    light: Cell<bool>,
 }
 
 fn client() -> Result<reqwest::blocking::Client, AiError> {
@@ -341,16 +343,36 @@ pub fn models(key: &str) -> Result<Vec<Model>, AiError> {
 impl Gemini {
     pub fn new(key: String, model: Model) -> Result<Self, AiError> {
         let thoughts = Cell::new(model.thinking);
+        let light = Cell::new(model.thinking && less_thinking(&model.name).is_some());
         Ok(Self {
             client: client()?,
             key,
             model,
             thoughts,
+            light,
         })
     }
 }
 
-fn request_body(system: &str, prompt: &str, max_output: u64, thoughts: bool) -> Value {
+/// The setting that makes a thinking model think less, for the model families known to take
+/// it. Gemini 3 takes a level, Gemini 2.5 a budget of thinking tokens.
+fn less_thinking(name: &str) -> Option<(&'static str, Value)> {
+    if name.starts_with("gemini-3") {
+        Some(("thinkingLevel", json!("low")))
+    } else if name.starts_with("gemini-2.5") {
+        Some(("thinkingBudget", json!(1024)))
+    } else {
+        None
+    }
+}
+
+fn request_body(
+    system: &str,
+    prompt: &str,
+    max_output: u64,
+    thoughts: bool,
+    less: Option<(&str, Value)>,
+) -> Value {
     let mut body = json!({
         "systemInstruction": { "parts": [{ "text": system }] },
         "contents": [{ "role": "user", "parts": [{ "text": prompt }] }],
@@ -380,7 +402,10 @@ fn request_body(system: &str, prompt: &str, max_output: u64, thoughts: bool) -> 
     // Short summaries of the thinking show the teacher that the model is working. They do not
     // change the answer.
     if thoughts {
-        body["generationConfig"]["thinkingConfig"] = json!({ "includeThoughts": true });
+        body["generationConfig"]["thinkingConfig"]["includeThoughts"] = json!(true);
+    }
+    if let Some((setting, value)) = less {
+        body["generationConfig"]["thinkingConfig"][setting] = value;
     }
     body
 }
@@ -394,26 +419,42 @@ impl Ai for Gemini {
         &self,
         system: &str,
         prompt: &str,
+        light: bool,
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         let url = format!(
             "{BASE}/models/{}:streamGenerateContent?alt=sse",
             self.model.name
         );
-        let request = |thoughts: bool| {
+        let request = |thoughts: bool, light: bool| {
+            let less = if light {
+                less_thinking(&self.model.name)
+            } else {
+                None
+            };
+            let body = request_body(system, prompt, self.model.max_output, thoughts, less);
             self.client
                 .post(&url)
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(request_body(system, prompt, self.model.max_output, thoughts).to_string())
+                .body(body.to_string())
         };
-        let thoughts = self.thoughts.get();
-        let response = match send(request(thoughts), &self.key) {
-            // A model that does not take the setting: ask again without it.
-            Err(AiError::Other) if thoughts => {
-                self.thoughts.set(false);
-                send(request(false), &self.key)?
+        let mut thoughts = self.thoughts.get();
+        let mut light = light && self.light.get();
+        let response = loop {
+            match send(request(thoughts, light), &self.key) {
+                Ok(response) => break response,
+                // A model that does not take a setting: ask again without it. A refused request
+                // uses no tokens. Without less thinking the answer is only dearer, never worse.
+                Err(AiError::Other) if light => {
+                    self.light.set(false);
+                    light = false;
+                }
+                Err(AiError::Other) if thoughts => {
+                    self.thoughts.set(false);
+                    thoughts = false;
+                }
+                Err(e) => return Err(e),
             }
-            other => other?,
         };
         read_stream(BufReader::new(response.take(MAX_ANSWER_BYTES)), progress)
     }
@@ -528,8 +569,34 @@ mod tests {
     }
 
     #[test]
+    fn light_steps_ask_known_thinking_models_to_think_less() {
+        assert_eq!(
+            less_thinking("gemini-3-flash-preview"),
+            Some(("thinkingLevel", json!("low")))
+        );
+        assert_eq!(
+            less_thinking("gemini-2.5-flash"),
+            Some(("thinkingBudget", json!(1024)))
+        );
+        assert_eq!(less_thinking("gemini-2.0-flash"), None);
+        let config = request_body("s", "p", 100, true, less_thinking("gemini-3-pro"))
+            ["generationConfig"]["thinkingConfig"]
+            .clone();
+        assert_eq!(
+            config,
+            json!({"includeThoughts": true, "thinkingLevel": "low"})
+        );
+        let config =
+            request_body("s", "p", 100, false, less_thinking("gemini-2.5-pro"))["generationConfig"]
+                ["thinkingConfig"]
+                .clone();
+        assert_eq!(config, json!({"thinkingBudget": 1024}));
+    }
+
+    #[test]
     fn thought_summaries_are_asked_for_only_from_thinking_models() {
-        let config = |thoughts| request_body("s", "p", 100, thoughts)["generationConfig"].clone();
+        let config =
+            |thoughts| request_body("s", "p", 100, thoughts, None)["generationConfig"].clone();
         assert_eq!(
             config(true)["thinkingConfig"],
             json!({"includeThoughts": true})

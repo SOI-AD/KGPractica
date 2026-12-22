@@ -33,6 +33,8 @@ A failed job says in one sentence what happened, with "Try again" (the same requ
 - The progress card counts the job's tokens; the page shows the course's tokens by part, today's, the share spent on answers with mistakes or lost answers, and how much Google read from its cache.
 - Every request begins with the same instructions and then the same guides for the same kind of part, so Google can serve that beginning from its cache. A retry repeats the first request and adds the answer and its mistakes at the end, for the same reason.
 - The record shows which parts need corrections most often. Those instructions are improved first, because a correction costs a whole extra request; cutting instructions or thinking would save less and lower the quality.
+- Thinking is set per part. The outline, the tasks, corrections and changes think fully. The first try of a lesson and of its cards, which are mostly prose, asks for less thinking: `thinkingLevel: low` for Gemini 3, a budget of 1024 thinking tokens for Gemini 2.5, and nothing for other models. A try after mistakes thinks fully again, so the saving cannot lower what is saved. If Google refuses the setting, the request is sent again without it; a refused request uses no tokens. The record marks the light tries (`light`), so the saving can be compared with the number of corrections.
+- Not done, because they would lower quality: sending only a summary of the outline to a module step, a smaller model for some parts, and repairing broken answers locally (the answer schema already makes Google return valid JSON).
 
 ## An answer is checked before it is saved
 

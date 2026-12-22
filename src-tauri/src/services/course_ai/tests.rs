@@ -13,6 +13,8 @@ use super::*;
 struct Fake<F> {
     reply: F,
     asked: RefCell<Vec<String>>,
+    /// For each request, whether it asked for less thinking.
+    light: RefCell<Vec<bool>>,
 }
 
 impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
@@ -20,11 +22,13 @@ impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
         &self,
         system: &str,
         prompt: &str,
+        light: bool,
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         assert!(system.starts_with("# KGPractica course template"));
         let n = self.asked.borrow().len();
         self.asked.borrow_mut().push(prompt.to_owned());
+        self.light.borrow_mut().push(light);
         let thinking = Heard {
             letters: 0,
             thought: Some("**Planning the *answer***\n\nI am reading the outline."),
@@ -57,6 +61,7 @@ fn fake<F: Fn(&str, usize) -> Result<String, AiError>>(reply: F) -> Fake<F> {
     Fake {
         reply,
         asked: RefCell::default(),
+        light: RefCell::default(),
     }
 }
 
@@ -305,6 +310,11 @@ fn a_whole_course_is_written_step_by_step_and_opens() {
     assert_eq!((p.state, p.saved), (AiJobState::Done, 4), "{p:?}");
     assert_eq!(p.step, AiStepKind::Assemble);
     assert_eq!(ai.asked.borrow().len(), 7);
+    // The outline and the tasks think fully; the lessons and their cards think less.
+    assert_eq!(
+        *ai.light.borrow(),
+        [false, false, true, true, false, true, true]
+    );
 
     let outcome = load_course(&w.folder().join("course"), &app_version());
     assert!(
@@ -375,6 +385,30 @@ fn a_wrong_answer_is_corrected_before_anything_is_saved() {
     let p = w.run(&ai, AiWork::NextModule);
     assert_eq!((p.state, p.saved), (AiJobState::Done, 3), "{p:?}");
     assert!(w.has("authoring/solutions/m1-a/m1-code.py"));
+}
+
+#[test]
+fn a_light_try_with_mistakes_is_tried_again_with_full_thinking() {
+    let w = World::with_outline();
+    let ai = fake(|p, n| {
+        if n == 1 {
+            Ok("{\"files\": [], \"notes\": \"\"}".to_owned())
+        } else {
+            Ok(good(p))
+        }
+    });
+    let p = w.run(&ai, AiWork::NextModule);
+    assert_eq!((p.state, p.saved), (AiJobState::Done, 3), "{p:?}");
+    assert_eq!(*ai.light.borrow(), [false, true, false, true]);
+    // The record says which tries thought less, so the saving can be checked.
+    let record: Value = serde_json::from_str(&w.get("authoring/usage.json")).unwrap();
+    let light: Vec<bool> = record["requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["light"] == true)
+        .collect();
+    assert_eq!(light, [false, true, false, true]);
 }
 
 #[test]

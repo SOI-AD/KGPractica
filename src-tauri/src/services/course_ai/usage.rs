@@ -65,6 +65,9 @@ pub struct Entry {
     pub step: AiStepKind,
     pub module: Option<String>,
     pub attempt: u32,
+    /// Asked with less thinking. Older records do not say.
+    #[serde(default)]
+    pub light: bool,
     pub outcome: Outcome,
     pub usage: Usage,
 }
@@ -174,6 +177,7 @@ mod tests {
             step,
             module: None,
             attempt: 1,
+            light: false,
             outcome,
             usage: Usage {
                 input: 100,
