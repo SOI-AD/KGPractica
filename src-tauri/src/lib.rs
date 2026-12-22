@@ -170,6 +170,7 @@ pub fn run() {
             commands::course_ai::get_brief,
             commands::course_ai::save_brief,
             commands::course_ai::get_outline,
+            commands::course_ai::get_ai_usage,
             commands::course_ai::start_ai,
             commands::course_ai::get_ai_progress,
             commands::course_ai::stop_ai,

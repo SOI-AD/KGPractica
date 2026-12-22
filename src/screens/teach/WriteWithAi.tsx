@@ -6,10 +6,12 @@ import type { AiWork } from "../../ipc/bindings/AiWork";
 import type { AppError } from "../../ipc/bindings/AppError";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
+import type { UsageView } from "../../ipc/bindings/UsageView";
 import {
   connectAi,
   disconnectAi,
   getAiProgress,
+  getAiUsage,
   getAiSetup,
   getBrief,
   getOutline,
@@ -24,12 +26,15 @@ import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
 import {
   QUIET_MS,
+  count,
   duration,
   jobSize,
   limitText,
   liveText,
   partLabel,
   progressText,
+  stepName,
+  tokens,
 } from "./drafts";
 
 const SETUP_KEY = ["ai-setup"] as const;
@@ -295,6 +300,7 @@ export function AiJob({
           <p className="muted ai-times">
             <span>{duration(now - progress.part_started)} on this part</span>
             {total > 1 && <span>{duration(now - progress.job_started)} in all</span>}
+            {progress.requests > 0 && <span>{count(tokens(progress.usage))} tokens so far</span>}
           </p>
           <p className="visually-hidden" role="status">
             {minutes > 0 && `Still writing, ${String(minutes)} minutes so far.`}
@@ -327,6 +333,12 @@ export function AiJob({
             Stop now throws away the part being written. Finished parts stay saved.
           </p>
         </>
+      )}
+      {!running && progress.requests > 0 && (
+        <p className="muted ai-job-more">
+          This used {count(tokens(progress.usage))} tokens in {progress.requests}{" "}
+          {progress.requests === 1 ? "request" : "requests"}.
+        </p>
       )}
       {progress.state === "failed" && (
         <>
@@ -428,7 +440,74 @@ export function WriteWithAi({
         <AiJob key={running ? "running" : "ended"} progress={mine} busy={busy} onRetry={begin} />
       )}
       {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
+      <AiUsage id={draft.id} refresh={`${String(mine?.requests)} ${String(mine?.state)}`} />
     </div>
+  );
+}
+
+/** What the AI has used for this course, read from the course's own record. */
+function AiUsage({ id, refresh }: { id: string; refresh: string }) {
+  const used = useQuery<UsageView, AppError>({
+    queryKey: ["ai-usage", id, refresh],
+    queryFn: () => getAiUsage(id),
+    networkMode: "always",
+    retry: false,
+    placeholderData: (old) => old,
+  });
+  const u = used.data;
+  if (!u || u.requests === 0) return null;
+  const all = tokens(u.usage);
+  const wasted = tokens(u.wasted);
+  return (
+    <details className="ai-usage">
+      <summary>
+        Tokens used for this course: {count(all)} in {u.requests}{" "}
+        {u.requests === 1 ? "request" : "requests"}
+      </summary>
+      <p className="muted">
+        Google counts text in tokens, about 4 letters each: what KGPractica sends, what the AI
+        thinks, and what it writes. Free keys have a limit per minute and per day.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Part</th>
+            <th scope="col">Requests</th>
+            <th scope="col">Sent</th>
+            <th scope="col">Thinking</th>
+            <th scope="col">Written</th>
+          </tr>
+        </thead>
+        <tbody>
+          {u.by_part.map((p) => (
+            <tr key={p.step}>
+              <th scope="row">{stepName(p.step)}</th>
+              <td>{p.requests}</td>
+              <td>{count(p.usage.input)}</td>
+              <td>{count(p.usage.thinking)}</td>
+              <td>{count(p.usage.output)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Today: {u.today_requests} {u.today_requests === 1 ? "request" : "requests"},{" "}
+        {count(tokens(u.today))} tokens.
+      </p>
+      {wasted > 0 && (
+        <p>
+          {count(wasted)} tokens ({Math.round((wasted / all) * 100)}%) went into answers with
+          mistakes or answers that were lost. A model that makes fewer mistakes can cost less in the
+          end.
+        </p>
+      )}
+      {u.usage.cached > 0 && (
+        <p className="muted">
+          Google read {count(u.usage.cached)} of the sent tokens from its cache, because requests
+          begin with the same instructions.
+        </p>
+      )}
+    </details>
   );
 }
 

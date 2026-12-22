@@ -53,6 +53,14 @@ function open(handlers: Record<string, Handler>) {
   mockCommands({
     get_ai_setup: () => ({ connected: false, model: null }),
     get_ai_progress: () => null,
+    get_ai_usage: () => ({
+      requests: 0,
+      usage: { input: 0, cached: 0, output: 0, thinking: 0 },
+      wasted: { input: 0, cached: 0, output: 0, thinking: 0 },
+      by_part: [],
+      today_requests: 0,
+      today: { input: 0, cached: 0, output: 0, thinking: 0 },
+    }),
     ...handlers,
   });
   render(

@@ -105,6 +105,7 @@ const APP_COMMANDS: &[&str] = &[
     "get_brief",
     "save_brief",
     "get_outline",
+    "get_ai_usage",
     "start_ai",
     "get_ai_progress",
     "stop_ai",

@@ -7,6 +7,7 @@ pub mod gemini;
 mod steps;
 #[cfg(test)]
 mod tests;
+pub mod usage;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +21,7 @@ use ts_rs::TS;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::authoring::template;
 use steps::{Course, Files, Step};
+use usage::{Outcome, Usage};
 
 /// The first answer and two corrections. More rarely helps and uses up a free plan.
 const ATTEMPTS: usize = 3;
@@ -92,6 +94,8 @@ pub struct Heard<'a> {
     /// Files the answer has begun so far, and the latest one's path.
     pub files: usize,
     pub file: Option<&'a str>,
+    /// The tokens of the request so far, when the service says.
+    pub usage: Option<Usage>,
 }
 
 /// An AI service that answers one request with text.
@@ -103,6 +107,11 @@ pub trait Ai {
         prompt: &str,
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError>;
+
+    /// The model's name, for the record of tokens.
+    fn model(&self) -> &str {
+        ""
+    }
 }
 
 /// What the teacher asked for.
@@ -118,7 +127,7 @@ pub enum AiWork {
     Fix,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum AiStepKind {
@@ -210,6 +219,9 @@ pub struct AiProgress {
     pub problems: u32,
     /// The teacher asked to stop once this part is saved.
     pub stop_after_part: bool,
+    /// Tokens and requests of this job so far.
+    pub usage: Usage,
+    pub requests: u32,
     /// The attempt at this step: from 2 on, the AI is correcting its mistakes.
     pub attempt: u32,
     /// Seconds until the next request, while the per-minute limit is used up.
@@ -320,6 +332,8 @@ impl Writer {
             last_heard: now_ms(),
             problems: 0,
             stop_after_part: false,
+            usage: Usage::default(),
+            requests: 0,
             attempt: 1,
             waiting: None,
             saved: 0,
@@ -526,6 +540,13 @@ fn stamp() -> String {
         .collect()
 }
 
+/// Which request, for the record of tokens.
+struct Req {
+    step: AiStepKind,
+    module: Option<String>,
+    attempt: u32,
+}
+
 struct Job<'a> {
     writer: &'a Writer,
     ai: &'a dyn Ai,
@@ -650,18 +671,35 @@ impl Job<'_> {
         let mut problems = Vec::new();
         for attempt in 1..=ATTEMPTS {
             let count = u32::try_from(problems.len()).unwrap_or(u32::MAX);
+            let req = Req {
+                step: kind(step),
+                module: title(step, plan),
+                attempt: u32::try_from(attempt).unwrap_or(1),
+            };
             self.writer.update(|p| {
-                p.attempt = u32::try_from(attempt).unwrap_or(1);
+                p.attempt = req.attempt;
                 p.problems = count;
             });
-            let text = if attempt == 1 {
-                self.ask(&system, &prompt)?
+            let (text, used) = if attempt == 1 {
+                self.ask(&system, &prompt, &req)?
             } else {
-                self.ask(&system, &steps::retry(&prompt, &files, &problems))?
+                self.ask(&system, &steps::retry(&prompt, &files, &problems), &req)?
             };
             let refused;
             (*notes, refused) = steps::read_answer(step, plan, &text, &mut files);
-            problems = self.course.problems(step, plan, &files)?;
+            problems = match self.course.problems(step, plan, &files) {
+                Ok(problems) => problems,
+                Err(e) => {
+                    self.record(&req, Outcome::Lost, used);
+                    return Err(e.into());
+                }
+            };
+            let outcome = if problems.is_empty() {
+                Outcome::Saved
+            } else {
+                Outcome::Mistakes
+            };
+            self.record(&req, outcome, used);
             // A file in a forbidden place is dropped. That alone is no reason to ask again.
             if problems.is_empty() {
                 return Ok(files);
@@ -677,13 +715,46 @@ impl Job<'_> {
     }
 
     /// One request. Waits when the per-minute limit is used up.
-    fn ask(&self, system: &str, prompt: &str) -> Result<String, AiError> {
+    /// Adds a request's tokens to the job and to the course's record.
+    fn record(&self, req: &Req, outcome: Outcome, used: Option<Usage>) {
+        let Some(used) = used else {
+            return;
+        };
+        self.writer.update(|p| {
+            p.usage.add(used);
+            p.requests = p.requests.saturating_add(1);
+        });
+        let entry = usage::Entry {
+            at: crate::clock::now_rfc3339(),
+            model: self.ai.model().to_owned(),
+            step: req.step,
+            module: req.module.clone(),
+            attempt: req.attempt,
+            outcome,
+            usage: used,
+        };
+        // The record helps to save tokens; it must not stop the writing.
+        if usage::append(self.course.folder, entry).is_err() {
+            crate::logging::info("course_ai", "the token record could not be saved");
+        }
+    }
+
+    fn ask(
+        &self,
+        system: &str,
+        prompt: &str,
+        req: &Req,
+    ) -> Result<(String, Option<Usage>), AiError> {
         let mut waits = 0;
         loop {
             if self.writer.stopped() {
                 return Err(AiError::Stopped);
             }
+            let mut used = None;
             let answer = self.ai.ask(system, prompt, &mut |heard| {
+                if heard.usage.is_some() {
+                    used = heard.usage;
+                }
                 let line = heard.thought.and_then(headline);
                 let name = heard.file.and_then(file_name);
                 self.writer.update(|p| {
@@ -701,12 +772,17 @@ impl Job<'_> {
                 !self.writer.stopped()
             });
             match answer {
+                Ok(text) => return Ok((text, used)),
                 // A wait of many minutes is not a per-minute limit; the teacher should know.
                 Err(AiError::Busy(seconds)) if waits < MAX_WAITS && seconds <= 300 => {
+                    self.record(req, Outcome::Lost, used);
                     waits += 1;
                     self.wait(seconds)?;
                 }
-                other => return other,
+                Err(e) => {
+                    self.record(req, Outcome::Lost, used);
+                    return Err(e);
+                }
             }
         }
     }
@@ -794,6 +870,12 @@ pub fn outline_view(folder: &Path) -> AppResult<Option<OutlineView>> {
 }
 
 /// The brief, or the empty form when the folder has none.
+/// The tokens a course has used so far.
+pub fn usage_view(folder: &Path) -> usage::UsageView {
+    let today: String = crate::clock::now_rfc3339().chars().take(10).collect();
+    usage::view(folder, &today)
+}
+
 pub fn read_brief(folder: &Path) -> AppResult<String> {
     if folder.join(steps::BRIEF).is_file() {
         let course = Course {

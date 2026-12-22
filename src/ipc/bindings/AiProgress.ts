@@ -4,6 +4,7 @@ import type { AiJobState } from "./AiJobState";
 import type { AiPart } from "./AiPart";
 import type { AiStepKind } from "./AiStepKind";
 import type { AiWork } from "./AiWork";
+import type { Usage } from "./Usage";
 
 export type AiProgress = { draft: string, state: AiJobState, step: AiStepKind, 
 /**
@@ -43,6 +44,10 @@ problems: number,
  * The teacher asked to stop once this part is saved.
  */
 stop_after_part: boolean, 
+/**
+ * Tokens and requests of this job so far.
+ */
+usage: Usage, requests: number, 
 /**
  * The attempt at this step: from 2 on, the AI is correcting its mistakes.
  */

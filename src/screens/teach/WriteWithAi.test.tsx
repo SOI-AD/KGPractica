@@ -51,6 +51,8 @@ const progress = (over: Partial<AiProgress> = {}): AiProgress => ({
   last_heard: Date.now(),
   problems: 0,
   stop_after_part: false,
+  usage: { input: 0, cached: 0, output: 0, thinking: 0 },
+  requests: 0,
   attempt: 1,
   waiting: null,
   saved: 0,
@@ -88,6 +90,14 @@ function open(handlers: Record<string, Handler>, list: DraftSummary[] = [draft()
     get_ai_progress: () => null,
     get_brief: () => "- **Subject:**",
     get_outline: () => null,
+    get_ai_usage: () => ({
+      requests: 0,
+      usage: { input: 0, cached: 0, output: 0, thinking: 0 },
+      wasted: { input: 0, cached: 0, output: 0, thinking: 0 },
+      by_part: [],
+      today_requests: 0,
+      today: { input: 0, cached: 0, output: 0, thinking: 0 },
+    }),
     ...handlers,
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -360,6 +370,39 @@ describe("writing with AI", () => {
     expect(await screen.findByText(/Model: gemini-3.5-flash-lite/)).toBeVisible();
     await user.click(within(box).getByRole("button", { name: "Try again" }));
     expect(work).toEqual([{ kind: "rest" }]);
+  });
+
+  it("counts the tokens of the job and of the whole course", async () => {
+    const user = userEvent.setup();
+    const u = (input: number, output: number, thinking: number, cached = 0) => ({
+      input,
+      cached,
+      output,
+      thinking,
+    });
+    open({
+      get_outline: () => outline([true, false]),
+      get_ai_progress: () => progress({ requests: 2, usage: u(20_000, 3_000, 9_000) }),
+      get_ai_usage: () => ({
+        requests: 5,
+        usage: u(60_000, 10_000, 30_000, 24_000),
+        wasted: u(15_000, 2_000, 8_000),
+        by_part: [
+          { step: "outline", requests: 1, usage: u(10_000, 4_000, 6_000) },
+          { step: "tasks", requests: 4, usage: u(50_000, 6_000, 24_000, 24_000) },
+        ],
+        today_requests: 2,
+        today: u(20_000, 3_000, 9_000),
+      }),
+    });
+    const box = await screen.findByRole("region", { name: "AI progress" });
+    expect(within(box).getByText("32,000 tokens so far")).toBeVisible();
+    await user.click(await screen.findByText("Tokens used for this course: 100,000 in 5 requests"));
+    const rows = screen.getAllByRole("row").map((r) => r.textContent);
+    expect(rows).toContain("Tasks450,00024,0006,000");
+    expect(screen.getByText(/25,000 tokens \(25%\) went into answers with mistakes/)).toBeVisible();
+    expect(screen.getByText("Today: 2 requests, 32,000 tokens.")).toBeVisible();
+    expect(screen.getByText(/read 24,000 of the sent tokens from its cache/)).toBeVisible();
   });
 
   it("says when today's limit starts again", () => {

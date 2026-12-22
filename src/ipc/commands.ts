@@ -5,6 +5,7 @@ import type { AiProgress } from "./bindings/AiProgress";
 import type { AiSetup } from "./bindings/AiSetup";
 import type { AiWork } from "./bindings/AiWork";
 import type { OutlineView } from "./bindings/OutlineView";
+import type { UsageView } from "./bindings/UsageView";
 import type { ApprovalState } from "./bindings/ApprovalState";
 import type { SubmitPlan } from "./bindings/SubmitPlan";
 import type { Submitted } from "./bindings/Submitted";
@@ -184,6 +185,7 @@ export const COMMAND_NAMES = [
   "get_brief",
   "save_brief",
   "get_outline",
+  "get_ai_usage",
   "start_ai",
   "get_ai_progress",
   "stop_ai",
@@ -821,6 +823,11 @@ export function saveBrief(id: string, text: string) {
 
 export function getOutline(id: string) {
   return call<OutlineView | null>("get_outline", { id });
+}
+
+/** The tokens the AI has used for a course, from its own record. */
+export function getAiUsage(id: string) {
+  return call<UsageView>("get_ai_usage", { id });
 }
 
 /** Starts writing in the background; `getAiProgress` tells how far it is. */

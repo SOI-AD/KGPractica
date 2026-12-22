@@ -1197,6 +1197,28 @@ table.gradebook {
 .ai-models {
   margin-top: var(--space-3);
 }
+.ai-usage {
+  margin: var(--space-4) 0;
+}
+.ai-usage table {
+  border-collapse: collapse;
+  margin: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+.ai-usage th,
+.ai-usage td {
+  padding: var(--space-1) var(--space-3);
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+.ai-usage th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+.ai-usage thead th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
 /* The outline's modules while the AI writes: a mark and a word for each state. */
 .ai-modules-now {
   display: grid;

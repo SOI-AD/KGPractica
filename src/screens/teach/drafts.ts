@@ -1,5 +1,6 @@
 import type { AiPart } from "../../ipc/bindings/AiPart";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
+import type { Usage } from "../../ipc/bindings/Usage";
 import type { AiStepKind } from "../../ipc/bindings/AiStepKind";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
@@ -110,6 +111,19 @@ const PART: Record<AiStepKind, string> = {
   fix: "Fixes",
   change: "Your change",
 };
+
+export function stepName(step: AiStepKind): string {
+  return PART[step];
+}
+
+/** All tokens of a request or a sum: what Google counts against limits and bills. */
+export function tokens(u: Usage): number {
+  return u.input + u.output + u.thinking;
+}
+
+export function count(n: number): string {
+  return n.toLocaleString("en");
+}
 
 /** A part of the job in a few words, for the list of parts. */
 export function partLabel(part: AiPart): string {

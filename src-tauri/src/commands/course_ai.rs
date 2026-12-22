@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::authoring;
+use crate::services::course_ai::usage::UsageView;
 use crate::services::course_ai::{self, AiError, AiProgress, AiWork, OutlineView, Signal, gemini};
 use crate::state::{AppState, Services};
 
@@ -137,6 +138,12 @@ pub fn get_brief(state: State<'_, AppState>, id: String) -> AppResult<String> {
 #[tauri::command]
 pub fn save_brief(state: State<'_, AppState>, id: String, text: String) -> AppResult<()> {
     course_ai::save_brief(&folder(&state, &id)?, &text)
+}
+
+/// What the AI has used for this course so far.
+#[tauri::command]
+pub fn get_ai_usage(state: State<'_, AppState>, id: String) -> AppResult<UsageView> {
+    Ok(course_ai::usage_view(&folder(&state, &id)?))
 }
 
 /// `None` before there is an outline.

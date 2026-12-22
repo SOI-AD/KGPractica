@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use super::usage::Usage;
 use super::{Ai, AiError, Heard};
 use crate::error::{AppError, AppResult, ErrorCode};
 
@@ -191,6 +192,8 @@ struct Answer {
     files: Vec<String>,
     /// Where the search for the next file path goes on.
     scanned: usize,
+    /// Google's count of tokens, sent with the pieces; the last one is the whole request's.
+    usage: Option<Usage>,
 }
 
 impl Answer {
@@ -201,6 +204,16 @@ impl Answer {
         }
         if event["promptFeedback"]["blockReason"].is_string() {
             self.blocked = true;
+        }
+        let meta = &event["usageMetadata"];
+        if meta.is_object() {
+            let n = |key: &str| u32::try_from(meta[key].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
+            self.usage = Some(Usage {
+                input: n("promptTokenCount"),
+                cached: n("cachedContentTokenCount"),
+                output: n("candidatesTokenCount"),
+                thinking: n("thoughtsTokenCount"),
+            });
         }
         let candidate = &event["candidates"][0];
         for part in candidate["content"]["parts"]
@@ -373,6 +386,10 @@ fn request_body(system: &str, prompt: &str, max_output: u64, thoughts: bool) -> 
 }
 
 impl Ai for Gemini {
+    fn model(&self) -> &str {
+        &self.model.name
+    }
+
     fn ask(
         &self,
         system: &str,
@@ -422,6 +439,7 @@ fn read_stream(
             thought: thought.as_deref(),
             files: answer.files.len(),
             file: answer.files.last().map(String::as_str),
+            usage: answer.usage,
         };
         if !progress(heard) {
             return Err(AiError::Stopped);
@@ -439,14 +457,25 @@ mod tests {
         let stream = concat!(
             "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"hmm\",\"thought\":true}]}}]}\r\n\r\n",
             "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"files\\\"\"}]}}]}\n\n",
-            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\":[]}\"}]},\"finishReason\":\"STOP\"}]}\n\n",
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\":[]}\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":900,\"cachedContentTokenCount\":600,\"candidatesTokenCount\":5,\"thoughtsTokenCount\":70,\"totalTokenCount\":975}}\n\n",
         );
         let mut seen = Vec::new();
+        let mut used = None;
         let text = read_stream(stream.as_bytes(), &mut |h| {
             seen.push((h.letters, h.thought.map(str::to_owned)));
+            used = h.usage;
             true
         })
         .unwrap();
+        assert_eq!(
+            used,
+            Some(Usage {
+                input: 900,
+                cached: 600,
+                output: 5,
+                thinking: 70
+            })
+        );
         assert_eq!(text, "{\"files\":[]}");
         // The thought is passed on to show progress, but is not part of the answer.
         assert_eq!(

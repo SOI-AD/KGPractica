@@ -27,6 +27,13 @@ The job is also shown on the taskbar button of the main window, and the button a
 
 A failed job says in one sentence what happened, with "Try again" (the same request) and "Choose another model". The AI's remaining mistakes are folded under "What was wrong". After the day's limit the teacher sees when it starts again in their own time.
 
+## Tokens
+
+- Each request's tokens come from Google's `usageMetadata`: sent, read from Google's cache, thinking, and written. They go into `authoring/usage.json` in the course's folder with the time, model, part, try and outcome (saved, had mistakes, or lost). `authoring/` is never published (ADR-0044). Nothing of the text itself is kept there.
+- The progress card counts the job's tokens; the page shows the course's tokens by part, today's, the share spent on answers with mistakes or lost answers, and how much Google read from its cache.
+- Every request begins with the same instructions and then the same guides for the same kind of part, so Google can serve that beginning from its cache. A retry repeats the first request and adds the answer and its mistakes at the end, for the same reason.
+- The record shows which parts need corrections most often. Those instructions are improved first, because a correction costs a whole extra request; cutting instructions or thinking would save less and lower the quality.
+
 ## An answer is checked before it is saved
 
 - The answer is JSON with files. Each step has a fixed list of places and file types it may write; everything else is dropped. Links in the folder are refused.

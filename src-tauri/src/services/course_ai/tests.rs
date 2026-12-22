@@ -38,6 +38,12 @@ impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
             letters: text.len(),
             files: text.matches("\"path\"").count(),
             file: Some("course/modules/m1/lesson.md"),
+            usage: Some(usage::Usage {
+                input: 1000,
+                cached: 0,
+                output: 200,
+                thinking: 300,
+            }),
             ..Heard::default()
         }) {
             Ok(text)
@@ -285,6 +291,11 @@ fn a_whole_course_is_written_step_by_step_and_opens() {
     assert_eq!(p.file.as_deref(), Some("lesson.md"));
     assert!(p.files > 0 && p.heard >= 2);
     assert!(p.job_started <= p.part_started && p.part_started <= p.last_heard);
+    // Three requests, all saved; the outline's one is in the course's record as well.
+    assert_eq!((p.requests, p.usage.thinking), (3, 900));
+    let used = usage_view(&w.folder());
+    assert_eq!((used.requests, used.wasted.total()), (4, 0));
+    assert_eq!(used.today_requests, 4);
     assert!(w.has(&at(1, "module.json")) && !w.has(&at(2, "activities.json")));
     assert!(!w.has("course/manifest.json"));
     assert!(outline_view(&w.folder()).unwrap().unwrap().modules[0].written);
@@ -379,6 +390,11 @@ fn a_model_that_keeps_failing_saves_nothing() {
     assert_eq!(p.work, AiWork::Rest);
     assert_eq!(ai.asked.borrow().len(), ATTEMPTS);
     assert!(!w.has("course/modules"));
+    // Every try is counted, and all of it was spent on answers with mistakes.
+    let used = usage_view(&w.folder());
+    assert_eq!((used.requests, used.usage.total()), (3, 4500));
+    assert_eq!(used.wasted, used.usage);
+    assert_eq!((p.requests, p.usage.total()), (3, 4500));
 }
 
 #[test]
