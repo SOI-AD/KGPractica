@@ -59,6 +59,9 @@ pub fn run() {
                 Some(id) => state::Services::open_preview(&data_dir, id, home.as_deref())?,
                 None => state::Services::initialize(&data_dir, home.as_deref())?,
             };
+            services
+                .writer
+                .on_signal(commands::course_ai::taskbar(app.handle().clone()));
             app.manage::<state::AppState>(Arc::new(services));
             Ok(())
         })

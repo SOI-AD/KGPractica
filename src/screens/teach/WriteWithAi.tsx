@@ -22,7 +22,15 @@ import {
 } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
-import { QUIET_MS, duration, liveText, partLabel, progressText } from "./drafts";
+import {
+  QUIET_MS,
+  duration,
+  jobSize,
+  limitText,
+  liveText,
+  partLabel,
+  progressText,
+} from "./drafts";
 
 const SETUP_KEY = ["ai-setup"] as const;
 const PROGRESS_KEY = ["ai-progress"] as const;
@@ -97,21 +105,6 @@ export function AiKey() {
     networkMode: "always",
     onSuccess: update,
   });
-  const models = useQuery<string[], AppError>({
-    queryKey: ["ai-models"],
-    queryFn: listAiModels,
-    enabled: choosing,
-    networkMode: "always",
-    retry: false,
-  });
-  const choose = useMutation<null, AppError, string>({
-    mutationFn: setAiModel,
-    networkMode: "always",
-    onSuccess: (_, model) => {
-      update({ connected: true, model });
-      setChoosing(false);
-    },
-  });
   if (!setup.data) return setup.isError ? <p role="alert">{setup.error.message}</p> : null;
 
   if (setup.data.connected)
@@ -120,29 +113,7 @@ export function AiKey() {
         <p>
           <strong>Gemini is connected.</strong> Model: {setup.data.model ?? "not chosen"}
         </p>
-        {choosing && (
-          <>
-            {models.isPending && <p role="status">Reading the models your key can use…</p>}
-            {models.isError && <p role="alert">{models.error.message}</p>}
-            {models.data && (
-              <label>
-                Model{" "}
-                <select
-                  value={setup.data.model ?? ""}
-                  onChange={(e) => choose.mutate(e.target.value)}
-                >
-                  {models.data.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <p className="muted">
-              Google counts the daily limit for each model separately. Free keys cannot use every
-              model in this list.
-            </p>
-          </>
-        )}
+        {choosing && <ModelChoice onChosen={() => setChoosing(false)} />}
         <div className="btn-row">
           <Button aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
             {choosing ? "Close" : "Change model"}
@@ -155,9 +126,7 @@ export function AiKey() {
             Remove the key
           </Button>
         </div>
-        {(disconnect.error ?? choose.error) && (
-          <p role="alert">{(disconnect.error ?? choose.error)?.message}</p>
-        )}
+        {disconnect.isError && <p role="alert">{disconnect.error.message}</p>}
       </section>
     );
 
@@ -213,6 +182,47 @@ export function AiKey() {
   );
 }
 
+/** The models the key can use. Choosing one closes it. */
+function ModelChoice({ onChosen }: { onChosen: () => void }) {
+  const client = useQueryClient();
+  const setup = useAiSetup();
+  const models = useQuery<string[], AppError>({
+    queryKey: ["ai-models"],
+    queryFn: listAiModels,
+    networkMode: "always",
+    retry: false,
+  });
+  const choose = useMutation<null, AppError, string>({
+    mutationFn: setAiModel,
+    networkMode: "always",
+    onSuccess: (_, model) => {
+      client.setQueryData<AiSetup>(SETUP_KEY, { connected: true, model });
+      onChosen();
+    },
+  });
+  return (
+    <div className="ai-models">
+      {models.isPending && <p role="status">Reading the models your key can use…</p>}
+      {models.isError && <p role="alert">{models.error.message}</p>}
+      {models.data && (
+        <label>
+          Model{" "}
+          <select value={setup.data?.model ?? ""} onChange={(e) => choose.mutate(e.target.value)}>
+            {models.data.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="muted">
+        Google counts the daily limit for each model separately. Free keys cannot use every model in
+        this list.
+      </p>
+      {choose.isError && <p role="alert">{choose.error.message}</p>}
+    </div>
+  );
+}
+
 /** The time now, once a second while `on`. */
 function useNow(on: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -225,9 +235,19 @@ function useNow(on: boolean): number {
 }
 
 /** What the AI is doing now, or how the last job for this course ended. */
-export function AiJob({ progress }: { progress: AiProgress }) {
+export function AiJob({
+  progress,
+  busy = false,
+  onRetry,
+}: {
+  progress: AiProgress;
+  /** The AI is writing something else. */
+  busy?: boolean;
+  onRetry?: (work: AiWork) => void;
+}) {
   const client = useQueryClient();
   const [stopping, setStopping] = useState(false);
+  const [picking, setPicking] = useState(false);
   const running = progress.state === "running";
   const now = useNow(running);
   const stop = (afterPart: boolean) => {
@@ -308,6 +328,43 @@ export function AiJob({ progress }: { progress: AiProgress }) {
           </p>
         </>
       )}
+      {progress.state === "failed" && (
+        <>
+          {progress.failure === "day_limit" && <p className="ai-job-more">{limitText(now)}</p>}
+          {progress.failure === "key" && (
+            <p className="ai-job-more">
+              Remove the key above, then connect a new one from Google AI Studio.
+            </p>
+          )}
+          {progress.details.length > 0 && (
+            <details>
+              <summary>What was wrong</summary>
+              <ul>
+                {progress.details.map((d, i) => (
+                  <li key={i}>{d}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {progress.failure !== "key" && (
+            <div className="btn-row">
+              {onRetry && (
+                <Button
+                  variant={progress.failure === "day_limit" ? "secondary" : "primary"}
+                  disabled={busy}
+                  onClick={() => onRetry(progress.work)}
+                >
+                  Try again
+                </Button>
+              )}
+              <Button aria-expanded={picking} onClick={() => setPicking((v) => !v)}>
+                {picking ? "Close" : "Choose another model"}
+              </Button>
+            </div>
+          )}
+          {picking && <ModelChoice onChosen={() => setPicking(false)} />}
+        </>
+      )}
       {!running && progress.notes.length > 0 && (
         <details open>
           <summary>
@@ -364,9 +421,38 @@ export function WriteWithAi({
         </>
       ) : null}
       {start.isError && <p role="alert">{start.error.message}</p>}
-      {mine && <AiJob key={running ? "running" : "ended"} progress={mine} />}
+      {running && outline.data && mine.step !== "outline" && (
+        <ModuleProgress outline={outline.data} progress={mine} />
+      )}
+      {mine && (
+        <AiJob key={running ? "running" : "ended"} progress={mine} busy={busy} onRetry={begin} />
+      )}
       {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
     </div>
+  );
+}
+
+/** Each module of the outline, and where the job is, while the AI writes. */
+function ModuleProgress({ outline, progress }: { outline: OutlineView; progress: AiProgress }) {
+  return (
+    <ol className="ai-modules-now" aria-label="Modules">
+      {outline.modules.map((m) => {
+        const [state, label] =
+          progress.module === m.title
+            ? ["now", "Writing now"]
+            : m.written
+              ? ["done", "Written"]
+              : progress.parts.some((p) => p.module === m.title)
+                ? ["next", "Later in this job"]
+                : ["later", "Not yet"];
+        return (
+          <li key={m.id} className={state}>
+            <span>{m.title}</span>
+            <span className="ai-module-state">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -546,7 +632,7 @@ function Continue({
             )}
           </div>
           <p className="muted">
-            Each module takes at least 3 requests of your daily limit. If the limit is reached,
+            {jobSize(outline.modules.filter((m) => !m.written).length)} If the limit is reached,
             everything written so far is kept and you can go on later.
           </p>
         </>

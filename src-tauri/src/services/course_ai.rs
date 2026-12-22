@@ -10,7 +10,7 @@ mod tests;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use kgpractica_content::blueprint::Blueprint;
@@ -55,7 +55,7 @@ impl AiError {
             Self::NoModel => "This key cannot use the chosen model. Choose another model.",
             Self::NoCredit => "This key has no credit left. Add credit, or choose another key.",
             Self::DayLimit => {
-                "Today’s limit for this model is used up. It starts again at midnight Pacific time, which is 12:30 pm or 1:30 pm in India. Continue then, or choose another model."
+                "Today’s limit for this model is used up. It starts again at midnight Pacific time."
             }
             Self::Busy(_) => "Gemini is too busy at the moment. Try again in a few minutes.",
             Self::TooLong => {
@@ -106,7 +106,7 @@ pub trait Ai {
 }
 
 /// What the teacher asked for.
-#[derive(Debug, Clone, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
 pub enum AiWork {
@@ -129,6 +129,34 @@ pub enum AiStepKind {
     Assemble,
     Fix,
     Change,
+}
+
+/// What the teacher can do about a failed job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AiFailure {
+    /// Wait for the day's limit to start again, or choose another model.
+    DayLimit,
+    /// Choose another model.
+    Model,
+    /// Fix the key.
+    Key,
+    /// The AI made mistakes it could not correct: try again, or choose another model.
+    Mistakes,
+    /// Try again.
+    Other,
+}
+
+/// What the main window shows on the taskbar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Signal {
+    /// `done` of `total` parts are finished.
+    Part { done: u32, total: u32 },
+    /// Waiting for the limit per minute.
+    Paused,
+    /// The job ended; `notice` when the teacher should look.
+    Ended { notice: bool },
 }
 
 /// One part of a job.
@@ -192,6 +220,12 @@ pub struct AiProgress {
     pub message: Option<String>,
     /// What the AI wants the teacher to check.
     pub notes: Vec<String>,
+    /// What was asked, so that it can be tried again.
+    pub work: AiWork,
+    /// Set when the job failed.
+    pub failure: Option<AiFailure>,
+    /// The first mistakes the AI could not correct, for those who want to read them.
+    pub details: Vec<String>,
 }
 
 /// The one running or last job. Lives as long as the app; the files hold all lasting state.
@@ -201,6 +235,8 @@ pub struct Writer {
     stop: AtomicBool,
     /// Stop before the next part begins.
     stop_after: AtomicBool,
+    /// Shows the job on the taskbar; set once when the app starts.
+    signal: OnceLock<Box<dyn Fn(Signal) + Send + Sync>>,
 }
 
 fn now_ms() -> u64 {
@@ -224,12 +260,34 @@ impl Writer {
         self.update(|p| p.stop_after_part = true);
     }
 
+    /// Where the job's progress goes outside the window.
+    pub fn on_signal(&self, show: Box<dyn Fn(Signal) + Send + Sync>) {
+        let _ = self.signal.set(show);
+    }
+
+    fn signal(&self, signal: Signal) {
+        if let Some(show) = self.signal.get() {
+            show(signal);
+        }
+    }
+
+    /// Signals the part being written.
+    fn signal_part(&self) {
+        if let Some(p) = self.progress() {
+            let total = u32::try_from(p.parts.len()).unwrap_or(u32::MAX);
+            self.signal(Signal::Part {
+                done: p.part,
+                total,
+            });
+        }
+    }
+
     pub fn is_running(&self) -> bool {
         self.progress()
             .is_some_and(|p| p.state == AiJobState::Running)
     }
 
-    fn begin(&self, draft: &str) -> AppResult<()> {
+    fn begin(&self, draft: &str, work: &AiWork) -> AppResult<()> {
         let mut progress = self
             .progress
             .lock()
@@ -267,6 +325,9 @@ impl Writer {
             saved: 0,
             message: None,
             notes: Vec::new(),
+            work: work.clone(),
+            failure: None,
+            details: Vec::new(),
         });
         Ok(())
     }
@@ -288,6 +349,8 @@ impl Writer {
 enum End {
     Ai(AiError),
     App(AppError),
+    /// The AI's answer still had these mistakes after every correction.
+    Mistakes(Vec<String>),
 }
 
 impl From<AiError> for End {
@@ -322,7 +385,7 @@ pub fn start(
             "Say what to change, in at most 8,000 letters.",
         ));
     }
-    writer.begin(draft)?;
+    writer.begin(draft, &work)?;
     let (writer, folder, staging) = (Arc::clone(writer), folder.to_owned(), staging.to_owned());
     std::thread::spawn(move || {
         // Even a bug must not leave the job "running" for ever.
@@ -341,17 +404,39 @@ pub fn start(
 }
 
 fn finish(writer: &Writer, ended: Result<(), End>) {
-    let (state, message) = match ended {
-        Ok(()) => (AiJobState::Done, None),
-        Err(End::Ai(AiError::Stopped)) => (AiJobState::Stopped, None),
-        Err(End::Ai(e)) => (AiJobState::Failed, Some(e.message().to_owned())),
-        Err(End::App(e)) => (AiJobState::Failed, Some(e.message)),
+    let failed = |failure, message: String| (AiJobState::Failed, Some(failure), Some(message));
+    let mut details = Vec::new();
+    let (state, failure, message) = match ended {
+        Ok(()) => (AiJobState::Done, None, None),
+        Err(End::Ai(AiError::Stopped)) => (AiJobState::Stopped, None, None),
+        Err(End::Ai(e)) => {
+            let failure = match e {
+                AiError::DayLimit => AiFailure::DayLimit,
+                AiError::NoModel | AiError::TooLong | AiError::NoCredit => AiFailure::Model,
+                AiError::BadKey | AiError::Refused => AiFailure::Key,
+                _ => AiFailure::Other,
+            };
+            failed(failure, e.message().to_owned())
+        }
+        Err(End::App(e)) => failed(AiFailure::Other, e.message),
+        Err(End::Mistakes(shown)) => {
+            details = shown;
+            failed(
+                AiFailure::Mistakes,
+                "The AI made mistakes in this part that it could not correct, so this part was not saved.".to_owned(),
+            )
+        }
     };
     crate::logging::info("course_ai", &format!("a writing job ended: {state:?}"));
     writer.update(|p| {
         p.state = state;
+        p.failure = failure;
         p.message = message;
+        p.details = details;
         p.waiting = None;
+    });
+    writer.signal(Signal::Ended {
+        notice: state != AiJobState::Stopped,
     });
 }
 
@@ -510,6 +595,7 @@ impl Job<'_> {
                 p.part = u32::try_from(i).unwrap_or(u32::MAX);
                 p.part_started = now_ms();
             });
+            self.writer.signal_part();
             self.step(step, plan)?;
         }
         Ok(())
@@ -582,16 +668,12 @@ impl Job<'_> {
             }
             problems.extend(refused);
         }
-        let shown: Vec<String> = problems
+        let shown = problems
             .iter()
-            .take(3)
-            .map(|p| p.chars().take(200).collect())
+            .take(5)
+            .map(|p| p.chars().take(300).collect())
             .collect();
-        Err(refuse(&format!(
-            "The AI made mistakes in this part that it could not correct, so this part was not saved. Try again, or choose another model. What was wrong: {}",
-            shown.join(" ")
-        ))
-        .into())
+        Err(End::Mistakes(shown))
     }
 
     /// One request. Waits when the per-minute limit is used up.
@@ -630,6 +712,7 @@ impl Job<'_> {
     }
 
     fn wait(&self, seconds: u64) -> Result<(), AiError> {
+        self.writer.signal(Signal::Paused);
         for left in (1..=seconds).rev() {
             self.writer
                 .update(|p| p.waiting = Some(u32::try_from(left).unwrap_or(u32::MAX)));
@@ -639,6 +722,7 @@ impl Job<'_> {
             }
         }
         self.writer.update(|p| p.waiting = None);
+        self.writer.signal_part();
         Ok(())
     }
 }

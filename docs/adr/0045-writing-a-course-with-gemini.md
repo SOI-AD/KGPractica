@@ -21,6 +21,12 @@ A free model can think for minutes before it sends the first word, and a still s
 
 "Stop after this part" saves the part being written first. "Stop now" throws it away. Screen readers hear the step and once a minute that the AI is still writing.
 
+While modules are written, the outline's modules stay listed as written, being written now, later in this job, or not yet. Before "Write everything that is left" the teacher sees how many modules, requests and minutes that is.
+
+The job is also shown on the taskbar button of the main window, and the button asks for attention when the job ends while the teacher is in another program. Rust drives this, so the webview gets no window permission.
+
+A failed job says in one sentence what happened, with "Try again" (the same request) and "Choose another model". The AI's remaining mistakes are folded under "What was wrong". After the day's limit the teacher sees when it starts again in their own time.
+
 ## An answer is checked before it is saved
 
 - The answer is JSON with files. Each step has a fixed list of places and file types it may write; everything else is dropped. Links in the folder are refused.

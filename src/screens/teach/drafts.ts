@@ -145,6 +145,43 @@ export function liveText(p: AiProgress, now: number): string {
     : "Waiting for Gemini to start";
 }
 
+/** How big "write everything that is left" is, before it starts. */
+export function jobSize(modules: number): string {
+  if (modules <= 1) return "A module needs at least 3 requests to Google, often 3 to 15 minutes.";
+  const n = String(modules);
+  return `Everything that is left is ${n} modules: at least ${String(modules * 3)} requests to Google, often ${String(modules * 3)} to ${String(modules * 15)} minutes. A free key may need more than one day for it.`;
+}
+
+const PACIFIC = "America/Los_Angeles";
+
+/** When Gemini's daily limits start again: the next midnight in Pacific time. */
+export function limitResetsAt(now: number): Date {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: PACIFIC,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(new Date(now));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const hour = new Intl.DateTimeFormat("en-US", {
+    timeZone: PACIFIC,
+    hour: "numeric",
+    hourCycle: "h23",
+  });
+  // Midnight Pacific is 07:00 UTC in summer and 08:00 UTC in winter.
+  const candidates = [7, 8].map((h) => Date.UTC(get("year"), get("month") - 1, get("day") + 1, h));
+  const at = candidates.find((t) => Number(hour.format(new Date(t))) === 0) ?? candidates[1];
+  return new Date(at ?? now);
+}
+
+/** When the teacher can go on after today's limit, in their own time. */
+export function limitText(now: number): string {
+  const at = limitResetsAt(now);
+  const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const hours = Math.max(1, Math.round((at.getTime() - now) / 3_600_000));
+  return `That is ${time} your time, in about ${String(hours)} ${hours === 1 ? "hour" : "hours"}. Continue then, or choose another model now.`;
+}
+
 /** What the AI is doing, or how it ended. */
 export function progressText(p: AiProgress): string {
   switch (p.state) {

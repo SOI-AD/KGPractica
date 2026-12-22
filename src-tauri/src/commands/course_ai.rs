@@ -10,7 +10,7 @@ use ts_rs::TS;
 use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::authoring;
-use crate::services::course_ai::{self, AiError, AiProgress, AiWork, OutlineView, gemini};
+use crate::services::course_ai::{self, AiError, AiProgress, AiWork, OutlineView, Signal, gemini};
 use crate::state::{AppState, Services};
 
 const MODEL: &str = "ai_gemini_model";
@@ -179,4 +179,34 @@ pub fn stop_ai(state: State<'_, AppState>, after_part: bool) {
     } else {
         state.writer.stop();
     }
+}
+
+/// Shows the writing job on the main window's taskbar button, and asks for attention when it
+/// ends while the teacher is in another program. Driven from Rust, so the webview needs no window
+/// permission.
+pub fn taskbar(app: tauri::AppHandle) -> Box<dyn Fn(Signal) + Send + Sync> {
+    use tauri::Manager;
+    use tauri::window::{ProgressBarState, ProgressBarStatus};
+    Box::new(move |signal| {
+        let Some(window) = app.get_webview_window("main") else {
+            return;
+        };
+        let (status, progress) = match signal {
+            Signal::Part { done, total } if total > 1 => (
+                ProgressBarStatus::Normal,
+                Some(u64::from(done) * 100 / u64::from(total)),
+            ),
+            Signal::Part { .. } => (ProgressBarStatus::Indeterminate, None),
+            Signal::Paused => (ProgressBarStatus::Paused, None),
+            Signal::Ended { .. } => (ProgressBarStatus::None, None),
+        };
+        // Linux desktops without a taskbar progress simply ignore it.
+        let _ = window.set_progress_bar(ProgressBarState {
+            status: Some(status),
+            progress,
+        });
+        if signal == (Signal::Ended { notice: true }) && !window.is_focused().unwrap_or(true) {
+            let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+        }
+    })
 }

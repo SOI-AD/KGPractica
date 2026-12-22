@@ -9,7 +9,15 @@ import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
 import { mockCommands, type Handler } from "../../test/ipc";
 import { DraftsPage } from "./DraftsPage";
-import { duration, liveText, partLabel, progressText } from "./drafts";
+import {
+  duration,
+  jobSize,
+  limitResetsAt,
+  limitText,
+  liveText,
+  partLabel,
+  progressText,
+} from "./drafts";
 
 const draft = (over: Partial<DraftSummary> = {}): DraftSummary => ({
   id: "d1",
@@ -48,6 +56,9 @@ const progress = (over: Partial<AiProgress> = {}): AiProgress => ({
   saved: 0,
   message: null,
   notes: [],
+  work: { kind: "next_module" },
+  failure: null,
+  details: [],
   ...over,
 });
 
@@ -290,6 +301,73 @@ describe("writing with AI", () => {
     expect(
       await within(box).findByText(/Nothing has come from Google for 3 min/, {}, { timeout: 4000 }),
     ).toBeVisible();
+  });
+
+  it("shows each module while it writes, and how big a long job is", async () => {
+    open(
+      {
+        get_outline: () => outline([true, false, false]),
+        get_ai_progress: () =>
+          progress({
+            module: "Module 2",
+            parts: [
+              { step: "tasks", module: "Module 2" },
+              { step: "cards", module: "Module 3" },
+            ],
+          }),
+      },
+      [draft({ stage: "modules", modules_written: 1, modules_planned: 3 })],
+    );
+    const list = await screen.findByRole("list", { name: "Modules" });
+    const rows = within(list)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(rows).toEqual(["Module 1Written", "Module 2Writing now", "Module 3Later in this job"]);
+    expect(jobSize(3)).toBe(
+      "Everything that is left is 3 modules: at least 9 requests to Google, often 9 to 45 minutes. A free key may need more than one day for it.",
+    );
+  });
+
+  it("says why it failed, and can try again or use another model", async () => {
+    const user = userEvent.setup();
+    const work: unknown[] = [];
+    let job = progress({
+      state: "failed",
+      failure: "mistakes",
+      message:
+        "The AI made mistakes in this part that it could not correct, so this part was not saved.",
+      details: ["lesson.md: a diagram has no description."],
+      work: { kind: "rest" },
+    });
+    open({
+      get_outline: () => outline([true, false]),
+      get_ai_progress: () => job,
+      list_ai_models: () => ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+      set_ai_model: () => null,
+      start_ai: (args) => {
+        work.push(args.work);
+        job = progress();
+        return null;
+      },
+    });
+    const box = await screen.findByRole("region", { name: "AI progress" });
+    expect(within(box).getByRole("alert")).toHaveTextContent("could not correct");
+    expect(within(box).getByText("lesson.md: a diagram has no description.")).not.toBeVisible();
+    await user.click(within(box).getByText("What was wrong"));
+    expect(within(box).getByText("lesson.md: a diagram has no description.")).toBeVisible();
+    await user.click(within(box).getByRole("button", { name: "Choose another model" }));
+    await user.selectOptions(await within(box).findByLabelText("Model"), "gemini-3.5-flash-lite");
+    expect(await screen.findByText(/Model: gemini-3.5-flash-lite/)).toBeVisible();
+    await user.click(within(box).getByRole("button", { name: "Try again" }));
+    expect(work).toEqual([{ kind: "rest" }]);
+  });
+
+  it("says when today's limit starts again", () => {
+    // 7 pm in California on 21 December: midnight there is 08:00 UTC.
+    expect(limitResetsAt(Date.UTC(2026, 11, 22, 3)).toISOString()).toBe("2026-12-22T08:00:00.000Z");
+    // In summer it is 07:00 UTC.
+    expect(limitResetsAt(Date.UTC(2026, 6, 1, 12)).toISOString()).toBe("2026-07-02T07:00:00.000Z");
+    expect(limitText(Date.UTC(2026, 11, 22, 3))).toContain("in about 5 hours");
   });
 
   it("says in plain words what is happening", () => {

@@ -95,7 +95,7 @@ impl World {
     }
     /// Runs a job to its end and returns what the teacher sees.
     fn run(&self, ai: &dyn Ai, work: AiWork) -> AiProgress {
-        self.writer.begin("d1").unwrap();
+        self.writer.begin("d1", &work).unwrap();
         let folder = self.folder();
         let staging = self.dir.path().join("staging");
         let course = Course {
@@ -373,6 +373,10 @@ fn a_model_that_keeps_failing_saves_nothing() {
     let p = w.run(&ai, AiWork::Rest);
     assert_eq!((p.state, p.saved), (AiJobState::Failed, 0));
     assert!(p.message.unwrap().contains("not saved"));
+    // The mistakes are kept apart from the message, and the job can be tried again.
+    assert_eq!(p.failure, Some(AiFailure::Mistakes));
+    assert!(!p.details.is_empty() && p.details.len() <= 5);
+    assert_eq!(p.work, AiWork::Rest);
     assert_eq!(ai.asked.borrow().len(), ATTEMPTS);
     assert!(!w.has("course/modules"));
 }
@@ -439,6 +443,7 @@ fn limits_pause_or_end_the_work_and_it_continues_later() {
     assert_eq!((p.state, p.saved), (AiJobState::Failed, 1));
     assert_eq!(p.waiting, None);
     assert!(p.message.unwrap().contains("Today’s limit"));
+    assert_eq!(p.failure, Some(AiFailure::DayLimit));
 
     // The next day it goes on with the lesson; the tasks are not written again.
     let ai = fake(|p, _| Ok(good(p)));
@@ -469,9 +474,9 @@ fn stop_ends_the_job_and_only_one_runs_at_a_time() {
     assert_eq!((p.state, p.saved), (AiJobState::Stopped, 1));
     assert!(w.has(&at(1, "activities.json")) && !w.has(&at(1, "lesson.md")));
 
-    w.writer.begin("d1").unwrap();
+    w.writer.begin("d1", &AiWork::Rest).unwrap();
     assert!(w.writer.is_running());
-    assert!(w.writer.begin("d2").is_err());
+    assert!(w.writer.begin("d2", &AiWork::Rest).is_err());
 }
 
 #[test]
@@ -490,6 +495,35 @@ fn stop_after_this_part_saves_the_part_being_written() {
     assert_eq!(ai.asked.borrow().len(), 1);
     // The next job starts afresh.
     assert!(!w.run(&ai, AiWork::NextModule).stop_after_part);
+}
+
+#[test]
+fn the_taskbar_follows_the_job() {
+    let w = World::with_outline();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&seen);
+    w.writer
+        .on_signal(Box::new(move |s| log.lock().unwrap().push(s)));
+    let ai = fake(|p, n| {
+        if n == 0 {
+            Err(AiError::Busy(1))
+        } else {
+            Ok(good(p))
+        }
+    });
+    assert_eq!(w.run(&ai, AiWork::NextModule).state, AiJobState::Done);
+    let part = |done| Signal::Part { done, total: 3 };
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            part(0),
+            Signal::Paused,
+            part(0),
+            part(1),
+            part(2),
+            Signal::Ended { notice: true }
+        ]
+    );
 }
 
 #[test]
