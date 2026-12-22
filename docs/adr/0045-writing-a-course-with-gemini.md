@@ -10,6 +10,17 @@ Accepted. Builds the first provider of ADR-0037 into Teach → Create (ADR-0043)
 - KGPractica writes `course.json`, `manifest.json`, the README and the changelog itself. They follow from the outline and the modules, so asking an AI would only cost requests and add mistakes.
 - One job runs at a time. A limit per minute is waited out; a limit per day ends the job with an explanation.
 
+## Showing that it works
+
+A free model can think for minutes before it sends the first word, and a still screen looks broken. So the progress card shows:
+
+- every part of the job as a bar, the part being written, and the time spent on it and on the whole job;
+- what is happening now: the request is sent, the model thinks, or it writes file 2 and its name. For models that say they think, KGPractica asks Gemini for short thought summaries (`includeThoughts`). These are not part of the answer. Only their first line is shown, as plain text of at most 80 characters, because it comes from the AI. If Google refuses the setting, the request is sent again without it;
+- a beating dot while answers arrive, which rests and gets a note when nothing has come for 2 minutes;
+- how many mistakes the AI is correcting on a second or third try.
+
+"Stop after this part" saves the part being written first. "Stop now" throws it away. Screen readers hear the step and once a minute that the AI is still writing.
+
 ## An answer is checked before it is saved
 
 - The answer is JSON with files. Each step has a fixed list of places and file types it may write; everything else is dropped. Links in the folder are refused.

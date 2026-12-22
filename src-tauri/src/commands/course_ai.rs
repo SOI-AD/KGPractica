@@ -173,6 +173,10 @@ pub fn get_ai_progress(state: State<'_, AppState>) -> Option<AiProgress> {
 }
 
 #[tauri::command]
-pub fn stop_ai(state: State<'_, AppState>) {
-    state.writer.stop();
+pub fn stop_ai(state: State<'_, AppState>, after_part: bool) {
+    if after_part {
+        state.writer.stop_after_part();
+    } else {
+        state.writer.stop();
+    }
 }

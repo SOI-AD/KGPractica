@@ -20,13 +20,26 @@ impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
         &self,
         system: &str,
         prompt: &str,
-        progress: &mut dyn FnMut(usize) -> bool,
+        progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         assert!(system.starts_with("# KGPractica course template"));
         let n = self.asked.borrow().len();
         self.asked.borrow_mut().push(prompt.to_owned());
+        let thinking = Heard {
+            letters: 0,
+            thought: Some("**Planning the *answer***\n\nI am reading the outline."),
+            ..Heard::default()
+        };
+        if !progress(thinking) {
+            return Err(AiError::Stopped);
+        }
         let text = (self.reply)(prompt, n)?;
-        if progress(text.len()) {
+        if progress(Heard {
+            letters: text.len(),
+            files: text.matches("\"path\"").count(),
+            file: Some("course/modules/m1/lesson.md"),
+            ..Heard::default()
+        }) {
             Ok(text)
         } else {
             Err(AiError::Stopped)
@@ -258,6 +271,20 @@ fn a_whole_course_is_written_step_by_step_and_opens() {
 
     let p = w.run(&ai, AiWork::NextModule);
     assert_eq!((p.state, p.saved), (AiJobState::Done, 3), "{p:?}");
+    // The teacher sees every part of the job, which one is written, and what is happening in it.
+    let module_1 = Some("Module 1".to_owned());
+    assert_eq!(
+        p.parts,
+        [AiStepKind::Tasks, AiStepKind::Lesson, AiStepKind::Cards].map(|step| AiPart {
+            step,
+            module: module_1.clone()
+        })
+    );
+    assert_eq!(p.part, 2);
+    assert_eq!(p.thought.as_deref(), Some("Planning the answer"));
+    assert_eq!(p.file.as_deref(), Some("lesson.md"));
+    assert!(p.files > 0 && p.heard >= 2);
+    assert!(p.job_started <= p.part_started && p.part_started <= p.last_heard);
     assert!(w.has(&at(1, "module.json")) && !w.has(&at(2, "activities.json")));
     assert!(!w.has("course/manifest.json"));
     assert!(outline_view(&w.folder()).unwrap().unwrap().modules[0].written);
@@ -445,6 +472,39 @@ fn stop_ends_the_job_and_only_one_runs_at_a_time() {
     w.writer.begin("d1").unwrap();
     assert!(w.writer.is_running());
     assert!(w.writer.begin("d2").is_err());
+}
+
+#[test]
+fn stop_after_this_part_saves_the_part_being_written() {
+    let w = World::with_outline();
+    let ai = fake(|p, n| {
+        if n == 0 {
+            w.writer.stop_after_part();
+        }
+        Ok(good(p))
+    });
+    let p = w.run(&ai, AiWork::Rest);
+    assert_eq!((p.state, p.saved), (AiJobState::Stopped, 1), "{p:?}");
+    assert!(p.stop_after_part);
+    assert!(w.has(&at(1, "activities.json")) && !w.has(&at(1, "lesson.md")));
+    assert_eq!(ai.asked.borrow().len(), 1);
+    // The next job starts afresh.
+    assert!(!w.run(&ai, AiWork::NextModule).stop_after_part);
+}
+
+#[test]
+fn a_thought_shows_as_one_short_plain_line() {
+    assert_eq!(
+        headline("\n**Planning the `lesson`**\n\nMore."),
+        Some("Planning the lesson".to_owned())
+    );
+    assert_eq!(headline("  \n "), None);
+    assert_eq!(headline(&"a".repeat(200)).map(|l| l.len()), Some(80));
+    assert_eq!(
+        file_name("course/modules/m1/lesson.md").as_deref(),
+        Some("lesson.md")
+    );
+    assert_eq!(file_name("course/<b>x</b>"), None);
 }
 
 #[test]

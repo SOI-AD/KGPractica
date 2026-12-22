@@ -1117,11 +1117,111 @@ table.gradebook {
 .ai-job > p {
   margin: 0;
 }
-.ai-job progress {
-  accent-color: var(--color-primary);
-  display: block;
-  width: 100%;
-  margin: var(--space-3) 0;
+.ai-job-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.ai-job-head > p {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+.ai-job-count {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* A dot that beats while Gemini answers, and rests when nothing has come for a while. */
+.ai-pulse {
+  flex: none;
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+.ai-pulse-quiet {
+  background: var(--color-text-muted);
+}
+/* One bar per part: finished, being written, still to come. */
+.ai-parts {
+  display: flex;
+  gap: 3px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-parts li {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-surface-sunken);
+}
+.ai-parts li.done {
+  background: var(--color-primary);
+}
+.ai-parts li.now {
+  background: linear-gradient(
+    90deg,
+    var(--color-primary-soft) 0%,
+    var(--color-accent) 50%,
+    var(--color-primary-soft) 100%
+  );
+  background-size: 200% 100%;
+}
+.ai-job > .ai-live {
+  margin-top: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.ai-job > .ai-job-note {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.ai-job > .muted {
+  margin-top: var(--space-2);
+}
+.ai-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-pulse:not(.ai-pulse-quiet) {
+    animation: ai-pulse 1.6s ease-out infinite;
+  }
+  .ai-parts li.now {
+    animation: ai-sweep 2.4s linear infinite;
+  }
+  .ai-live {
+    animation: ai-arrive 0.4s ease-out;
+  }
+}
+@keyframes ai-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@keyframes ai-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes ai-arrive {
+  from {
+    opacity: 0.4;
+  }
 }
 .ai-job .btn-row,
 .ai-job details {

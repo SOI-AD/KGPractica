@@ -22,7 +22,7 @@ import {
 } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
-import { progressText } from "./drafts";
+import { QUIET_MS, duration, liveText, partLabel, progressText } from "./drafts";
 
 const SETUP_KEY = ["ai-setup"] as const;
 const PROGRESS_KEY = ["ai-progress"] as const;
@@ -213,43 +213,107 @@ export function AiKey() {
   );
 }
 
+/** The time now, once a second while `on`. */
+function useNow(on: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [on]);
+  return now;
+}
+
 /** What the AI is doing now, or how the last job for this course ended. */
 export function AiJob({ progress }: { progress: AiProgress }) {
   const client = useQueryClient();
   const [stopping, setStopping] = useState(false);
   const running = progress.state === "running";
+  const now = useNow(running);
+  const stop = (afterPart: boolean) => {
+    if (!afterPart) setStopping(true);
+    void stopAi(afterPart).finally(() => void client.invalidateQueries({ queryKey: PROGRESS_KEY }));
+  };
+  const total = progress.parts.length;
+  const quiet = running && progress.waiting === null && now - progress.last_heard >= QUIET_MS;
+  const minutes = Math.floor((now - progress.job_started) / 60_000);
   return (
-    <section className="ai-job" aria-label="AI progress">
-      {/* The changing letter count is not announced, or a screen reader would never stop. */}
-      <p role={progress.state === "failed" ? "alert" : "status"}>{progressText(progress)}</p>
+    <section className="ai-job" aria-label="AI progress" aria-busy={running}>
+      <div className="ai-job-head">
+        {running && <span className={quiet ? "ai-pulse ai-pulse-quiet" : "ai-pulse"} />}
+        <p role={progress.state === "failed" ? "alert" : "status"}>{progressText(progress)}</p>
+        {running && total > 1 && (
+          <span className="ai-job-count">
+            Part {progress.part + 1} of {total}
+          </span>
+        )}
+      </div>
       {running && (
         <>
-          <progress aria-label="The AI is writing" />
+          {total > 0 && (
+            <ol className="ai-parts" aria-hidden="true">
+              {progress.parts.map((part, i) => (
+                <li
+                  key={i}
+                  title={partLabel(part)}
+                  className={i < progress.part ? "done" : i === progress.part ? "now" : undefined}
+                />
+              ))}
+            </ol>
+          )}
+          {/* Changes every second, so it is not announced; the minute line below is. */}
+          <p className="ai-live" key={`${String(progress.part)}-${String(progress.attempt)}`}>
+            {liveText(progress, now)}
+          </p>
+          {progress.attempt > 1 && (
+            <p className="ai-job-note">
+              Try {progress.attempt} of 3: the check found{" "}
+              {progress.problems === 1 ? "1 mistake" : `${String(progress.problems)} mistakes`}, and
+              the AI is correcting {progress.problems === 1 ? "it" : "them"}.
+            </p>
+          )}
+          <p className="muted ai-times">
+            <span>{duration(now - progress.part_started)} on this part</span>
+            {total > 1 && <span>{duration(now - progress.job_started)} in all</span>}
+          </p>
+          <p className="visually-hidden" role="status">
+            {minutes > 0 && `Still writing, ${String(minutes)} minutes so far.`}
+          </p>
+          {quiet && (
+            <p className="ai-job-note">
+              Nothing has come from Google for {duration(now - progress.last_heard)}. Big parts can
+              take this long. Keep waiting, or stop and continue later.
+            </p>
+          )}
           <p className="muted">
-            {progress.waiting !== null
-              ? `Goes on in ${String(progress.waiting)} seconds.`
-              : progress.received > 0
-                ? `${progress.received.toLocaleString("en")} letters received`
-                : "The AI thinks first. This can take a few minutes."}
+            A part often takes 1 to 5 minutes. You can use other programs meanwhile, but keep
+            KGPractica open.
           </p>
           <div className="btn-row">
+            {total > 1 && (
+              <Button disabled={stopping || progress.stop_after_part} onClick={() => stop(true)}>
+                Stop after this part
+              </Button>
+            )}
             <Button
+              variant={total > 1 ? "ghost" : "secondary"}
               disabled={stopping}
-              onClick={() => {
-                setStopping(true);
-                void stopAi().finally(
-                  () => void client.invalidateQueries({ queryKey: PROGRESS_KEY }),
-                );
-              }}
+              onClick={() => stop(false)}
             >
-              {stopping ? "Stopping…" : "Stop"}
+              {stopping ? "Stopping…" : "Stop now"}
             </Button>
           </div>
+          <p className="muted">
+            Stop now throws away the part being written. Finished parts stay saved.
+          </p>
         </>
       )}
       {!running && progress.notes.length > 0 && (
-        <details>
-          <summary>What the AI asks you to check</summary>
+        <details open>
+          <summary>
+            The AI asks you to check{" "}
+            {progress.notes.length === 1 ? "1 thing" : `${String(progress.notes.length)} things`}
+          </summary>
           <ul>
             {progress.notes.map((note, i) => (
               <li key={i}>{note}</li>

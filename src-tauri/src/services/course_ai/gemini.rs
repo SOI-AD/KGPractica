@@ -1,12 +1,13 @@
 //! The Gemini API (ADR-0037, ADR-0045). The teacher's own key is read from the OS credential store
 //! for each job and only ever sent to Google's address, in a header.
 
+use std::cell::Cell;
 use std::io::{BufRead, BufReader, Read};
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{Ai, AiError};
+use super::{Ai, AiError, Heard};
 use crate::error::{AppError, AppResult, ErrorCode};
 
 const BASE: &str = "https://generativelanguage.googleapis.com/v1beta";
@@ -71,6 +72,8 @@ pub fn is_model(name: &str) -> bool {
 pub struct Model {
     pub name: String,
     pub max_output: u64,
+    /// The model thinks before it answers, and can send short summaries of its thinking.
+    pub thinking: bool,
 }
 
 /// Models for other jobs. They cannot write a course.
@@ -123,6 +126,7 @@ fn read_models(body: &Value) -> Vec<Model> {
             (is_model(name) && !NOT_FOR_TEXT.iter().any(|w| name.contains(w))).then(|| Model {
                 name: name.to_owned(),
                 max_output: m["outputTokenLimit"].as_u64().unwrap_or(8192),
+                thinking: m["thinking"] == true,
             })
         })
         .collect();
@@ -181,6 +185,12 @@ struct Answer {
     text: String,
     end: Option<String>,
     blocked: bool,
+    /// The newest thought summary, until it is passed on.
+    thought: Option<String>,
+    /// Paths of the files begun so far.
+    files: Vec<String>,
+    /// Where the search for the next file path goes on.
+    scanned: usize,
 }
 
 impl Answer {
@@ -198,14 +208,44 @@ impl Answer {
             .into_iter()
             .flatten()
         {
-            if part["thought"] != true {
-                self.text += part["text"].as_str().unwrap_or_default();
+            let text = part["text"].as_str().unwrap_or_default();
+            if part["thought"] == true {
+                if !text.trim().is_empty() {
+                    self.thought = Some(text.to_owned());
+                }
+            } else {
+                self.text += text;
             }
         }
         if let Some(reason) = candidate["finishReason"].as_str() {
             self.end = Some(reason.to_owned());
         }
+        self.find_files();
         Ok(())
+    }
+
+    /// Finds each complete `"path": "..."` in the answer so far. Only for showing progress: the
+    /// answer itself is read as JSON when it is whole.
+    fn find_files(&mut self) {
+        const KEY: &str = "\"path\"";
+        while let Some(at) = self.text[self.scanned..].find(KEY) {
+            let start = self.scanned + at;
+            let rest = &self.text[start + KEY.len()..];
+            let Some(open) = rest.find('"') else { return };
+            if !rest[..open]
+                .trim()
+                .trim_start_matches(':')
+                .trim()
+                .is_empty()
+            {
+                self.scanned = start + KEY.len();
+                continue;
+            }
+            let value = &rest[open + 1..];
+            let Some(close) = value.find('"') else { return };
+            self.files.push(value[..close].to_owned());
+            self.scanned = start + KEY.len() + open + 1 + close + 1;
+        }
     }
 
     fn finish(self) -> Result<String, AiError> {
@@ -229,6 +269,8 @@ pub struct Gemini {
     client: reqwest::blocking::Client,
     key: String,
     model: Model,
+    /// Whether to ask for thought summaries. Off for good once Google refuses them.
+    thoughts: Cell<bool>,
 }
 
 fn client() -> Result<reqwest::blocking::Client, AiError> {
@@ -285,16 +327,18 @@ pub fn models(key: &str) -> Result<Vec<Model>, AiError> {
 
 impl Gemini {
     pub fn new(key: String, model: Model) -> Result<Self, AiError> {
+        let thoughts = Cell::new(model.thinking);
         Ok(Self {
             client: client()?,
             key,
             model,
+            thoughts,
         })
     }
 }
 
-fn request_body(system: &str, prompt: &str, max_output: u64) -> Value {
-    json!({
+fn request_body(system: &str, prompt: &str, max_output: u64, thoughts: bool) -> Value {
+    let mut body = json!({
         "systemInstruction": { "parts": [{ "text": system }] },
         "contents": [{ "role": "user", "parts": [{ "text": prompt }] }],
         "generationConfig": {
@@ -319,7 +363,13 @@ fn request_body(system: &str, prompt: &str, max_output: u64) -> Value {
                 "required": ["files", "notes"]
             }
         }
-    })
+    });
+    // Short summaries of the thinking show the teacher that the model is working. They do not
+    // change the answer.
+    if thoughts {
+        body["generationConfig"]["thinkingConfig"] = json!({ "includeThoughts": true });
+    }
+    body
 }
 
 impl Ai for Gemini {
@@ -327,33 +377,53 @@ impl Ai for Gemini {
         &self,
         system: &str,
         prompt: &str,
-        progress: &mut dyn FnMut(usize) -> bool,
+        progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         let url = format!(
             "{BASE}/models/{}:streamGenerateContent?alt=sse",
             self.model.name
         );
-        let request = self
-            .client
-            .post(url)
-            .header(reqwest::header::CONTENT_TYPE, "application/json")
-            .body(request_body(system, prompt, self.model.max_output).to_string());
-        let response = send(request, &self.key)?;
+        let request = |thoughts: bool| {
+            self.client
+                .post(&url)
+                .header(reqwest::header::CONTENT_TYPE, "application/json")
+                .body(request_body(system, prompt, self.model.max_output, thoughts).to_string())
+        };
+        let thoughts = self.thoughts.get();
+        let response = match send(request(thoughts), &self.key) {
+            // A model that does not take the setting: ask again without it.
+            Err(AiError::Other) if thoughts => {
+                self.thoughts.set(false);
+                send(request(false), &self.key)?
+            }
+            other => other?,
+        };
         read_stream(BufReader::new(response.take(MAX_ANSWER_BYTES)), progress)
     }
 }
 
 fn read_stream(
     lines: impl BufRead,
-    progress: &mut dyn FnMut(usize) -> bool,
+    progress: &mut dyn FnMut(Heard<'_>) -> bool,
 ) -> Result<String, AiError> {
     let mut answer = Answer::default();
+    let mut letters = 0;
     for line in lines.lines() {
         let line = line.map_err(|_| AiError::Network)?;
-        if let Some(event) = line.strip_prefix("data:") {
-            answer.add(&serde_json::from_str(event).map_err(|_| AiError::Network)?)?;
-        }
-        if !progress(answer.text.chars().count()) {
+        let Some(event) = line.strip_prefix("data:") else {
+            continue;
+        };
+        let before = answer.text.len();
+        answer.add(&serde_json::from_str(event).map_err(|_| AiError::Network)?)?;
+        letters += answer.text[before..].chars().count();
+        let thought = answer.thought.take();
+        let heard = Heard {
+            letters,
+            thought: thought.as_deref(),
+            files: answer.files.len(),
+            file: answer.files.last().map(String::as_str),
+        };
+        if !progress(heard) {
             return Err(AiError::Stopped);
         }
     }
@@ -371,8 +441,18 @@ mod tests {
             "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{\\\"files\\\"\"}]}}]}\n\n",
             "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\":[]}\"}]},\"finishReason\":\"STOP\"}]}\n\n",
         );
-        let text = read_stream(stream.as_bytes(), &mut |_| true).unwrap();
+        let mut seen = Vec::new();
+        let text = read_stream(stream.as_bytes(), &mut |h| {
+            seen.push((h.letters, h.thought.map(str::to_owned)));
+            true
+        })
+        .unwrap();
         assert_eq!(text, "{\"files\":[]}");
+        // The thought is passed on to show progress, but is not part of the answer.
+        assert_eq!(
+            seen,
+            [(0, Some("hmm".to_owned())), (8, None), (text.len(), None)]
+        );
         assert_eq!(
             read_stream(stream.as_bytes(), &mut |_| false),
             Err(AiError::Stopped)
@@ -396,6 +476,42 @@ mod tests {
             read_stream(blocked.as_bytes(), &mut |_| true),
             Err(AiError::Blocked)
         );
+    }
+
+    #[test]
+    fn the_files_of_a_half_written_answer_are_counted() {
+        let mut answer = Answer::default();
+        let mut feed = |piece: &str| {
+            let event = json!({"candidates": [{"content": {"parts": [{"text": piece}]}}]});
+            answer.add(&event).unwrap();
+            (answer.files.len(), answer.files.last().cloned())
+        };
+        assert_eq!(feed("{\"files\":[{\"pa"), (0, None));
+        assert_eq!(feed("th\": \"course/a/lesso"), (0, None));
+        assert_eq!(
+            feed("n.md\",\"content\":\"no \\\"path\\\" here\"},"),
+            (1, Some("course/a/lesson.md".to_owned()))
+        );
+        assert_eq!(
+            feed("{\"path\":\"course/a/tasks.json\",\"content\":\"\"}]}"),
+            (2, Some("course/a/tasks.json".to_owned()))
+        );
+    }
+
+    #[test]
+    fn thought_summaries_are_asked_for_only_from_thinking_models() {
+        let config = |thoughts| request_body("s", "p", 100, thoughts)["generationConfig"].clone();
+        assert_eq!(
+            config(true)["thinkingConfig"],
+            json!({"includeThoughts": true})
+        );
+        assert!(config(false).get("thinkingConfig").is_none());
+        let body = json!({"models": [
+            {"name": "models/gemini-3-flash", "supportedGenerationMethods": ["generateContent"], "thinking": true},
+            {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
+        ]});
+        let thinking: Vec<bool> = read_models(&body).iter().map(|m| m.thinking).collect();
+        assert_eq!(thinking, [true, false]);
     }
 
     #[test]

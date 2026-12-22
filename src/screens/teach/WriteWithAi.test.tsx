@@ -9,7 +9,7 @@ import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
 import { mockCommands, type Handler } from "../../test/ipc";
 import { DraftsPage } from "./DraftsPage";
-import { progressText } from "./drafts";
+import { duration, liveText, partLabel, progressText } from "./drafts";
 
 const draft = (over: Partial<DraftSummary> = {}): DraftSummary => ({
   id: "d1",
@@ -28,6 +28,21 @@ const progress = (over: Partial<AiProgress> = {}): AiProgress => ({
   step: "tasks",
   module: "Read the meter",
   received: 0,
+  heard: 0,
+  thought: null,
+  files: 0,
+  file: null,
+  parts: [
+    { step: "tasks", module: "Read the meter" },
+    { step: "lesson", module: "Read the meter" },
+    { step: "cards", module: "Read the meter" },
+  ],
+  part: 0,
+  job_started: Date.now() - 200_000,
+  part_started: Date.now() - 70_000,
+  last_heard: Date.now(),
+  problems: 0,
+  stop_after_part: false,
   attempt: 1,
   waiting: null,
   saved: 0,
@@ -219,12 +234,14 @@ describe("writing with AI", () => {
 
   it("can be stopped, and hides Submit while it writes", async () => {
     const user = userEvent.setup();
-    let job = progress({ received: 1200 });
+    let job = progress({ received: 1200, files: 2, file: "lesson.md", part: 1 });
+    const stops: unknown[] = [];
     open(
       {
         get_outline: () => outline([true, false]),
         get_ai_progress: () => job,
-        stop_ai: () => {
+        stop_ai: (args) => {
+          stops.push(args);
           job = progress({ state: "stopped", saved: 1, notes: ["Check the sums."] });
           return null;
         },
@@ -232,19 +249,61 @@ describe("writing with AI", () => {
       [draft({ stage: "course" }), draft({ id: "d2", title: "Other", stage: "outline" })],
     );
     const box = await screen.findByRole("region", { name: "AI progress" });
-    expect(within(box).getByText("1,200 letters received")).toBeVisible();
+    expect(within(box).getByText("Writing file 2: lesson.md")).toBeVisible();
+    expect(within(box).getByText("Part 2 of 3")).toBeVisible();
+    expect(within(box).getByText(/^1 min 1[0-2] s on this part$/)).toBeVisible();
+    expect(within(box).getByText(/^3 min 2[0-2] s in all$/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Submit…" })).toBeNull();
     expect(screen.getByText("The AI is writing another course now.")).toBeVisible();
-    await user.click(within(box).getByRole("button", { name: "Stop" }));
+    await user.click(within(box).getByRole("button", { name: "Stop now" }));
+    expect(stops).toEqual([{ afterPart: false }]);
     expect(await screen.findByText("Stopped. Finished parts are saved.")).toBeVisible();
-    expect(screen.getByText("What the AI asks you to check")).toBeVisible();
+    expect(screen.getByText("Check the sums.")).toBeVisible();
     expect(await button("Submit…")).toBeVisible();
+  });
+
+  it("shows that Gemini is still working, and when nothing has come for a while", async () => {
+    const user = userEvent.setup();
+    let job = progress({ thought: "Planning the lesson", heard: 4, attempt: 2, problems: 3 });
+    const stops: unknown[] = [];
+    open({
+      get_outline: () => outline([false, false]),
+      get_ai_progress: () => job,
+      stop_ai: (args) => {
+        stops.push(args);
+        job = { ...job, stop_after_part: true };
+        return null;
+      },
+    });
+    const box = await screen.findByRole("region", { name: "AI progress" });
+    expect(within(box).getByText("Thinking: Planning the lesson")).toBeVisible();
+    expect(within(box).getByText(/Try 2 of 3: the check found 3 mistakes/)).toBeVisible();
+    expect(within(box).queryByText(/Nothing has come from Google/)).toBeNull();
+    await user.click(within(box).getByRole("button", { name: "Stop after this part" }));
+    expect(stops).toEqual([{ afterPart: true }]);
+    expect(
+      await within(box).findByText("Stops when this part is saved.", {}, { timeout: 4000 }),
+    ).toBeVisible();
+    expect(within(box).getByRole("button", { name: "Stop after this part" })).toBeDisabled();
+    // The progress is read again once a second.
+    job = { ...job, stop_after_part: false, last_heard: Date.now() - 180_000 };
+    expect(
+      await within(box).findByText(/Nothing has come from Google for 3 min/, {}, { timeout: 4000 }),
+    ).toBeVisible();
   });
 
   it("says in plain words what is happening", () => {
     expect(progressText(progress())).toBe("Writing the tasks in “Read the meter”…");
     expect(progressText(progress({ waiting: 9 }))).toContain("Waiting for Google’s limit");
-    expect(progressText(progress({ attempt: 2 }))).toContain("correcting its mistakes");
+    const at = Date.now();
+    expect(liveText(progress({ part_started: at }), at)).toBe("Sending the request to Google");
+    expect(liveText(progress(), at)).toBe("Waiting for Gemini to start");
+    expect(liveText(progress({ heard: 3 }), at)).toBe("Thinking");
+    expect(liveText(progress({ received: 40 }), at)).toBe("Writing");
+    expect(liveText(progress({ waiting: 9 }), at)).toContain("Goes on in 9 seconds");
+    expect(duration(45_000)).toBe("45 seconds");
+    expect(duration(3_725_000)).toBe("1 h 2 min");
+    expect(partLabel({ step: "cards", module: "Loops" })).toBe("Learn cards, “Loops”");
     expect(progressText(progress({ state: "failed", message: "Limit.", saved: 2 }))).toBe(
       "Limit. Finished parts are saved.",
     );

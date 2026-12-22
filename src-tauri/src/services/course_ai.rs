@@ -82,14 +82,26 @@ impl From<AiError> for AppError {
     }
 }
 
+/// What has come back from the AI so far, for the progress shown to the teacher.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Heard<'a> {
+    /// Characters of the answer so far.
+    pub letters: usize,
+    /// A summary of the model's thinking, when the service sends one with this piece.
+    pub thought: Option<&'a str>,
+    /// Files the answer has begun so far, and the latest one's path.
+    pub files: usize,
+    pub file: Option<&'a str>,
+}
+
 /// An AI service that answers one request with text.
 pub trait Ai {
-    /// `progress` gets the number of characters so far; `false` stops the request.
+    /// `progress` runs for each piece that arrives; `false` stops the request.
     fn ask(
         &self,
         system: &str,
         prompt: &str,
-        progress: &mut dyn FnMut(usize) -> bool,
+        progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError>;
 }
 
@@ -119,6 +131,15 @@ pub enum AiStepKind {
     Change,
 }
 
+/// One part of a job.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct AiPart {
+    pub step: AiStepKind,
+    /// The title of its module.
+    pub module: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -139,6 +160,28 @@ pub struct AiProgress {
     pub module: Option<String>,
     /// Letters received for this step so far.
     pub received: u32,
+    /// Pieces of any kind received for this step so far. It grows while the AI still thinks, so
+    /// the teacher can see that it is working.
+    pub heard: u32,
+    /// The heading of the AI's latest thinking, as plain text: untrusted, never markup.
+    pub thought: Option<String>,
+    /// Files the answer has begun in this step, and the name of the latest one.
+    pub files: u32,
+    pub file: Option<String>,
+    /// Every part of this job in order, and the one being written (0-based).
+    pub parts: Vec<AiPart>,
+    pub part: u32,
+    /// Milliseconds since 1970 when the job and this part began, and when anything last arrived.
+    #[ts(type = "number")]
+    pub job_started: u64,
+    #[ts(type = "number")]
+    pub part_started: u64,
+    #[ts(type = "number")]
+    pub last_heard: u64,
+    /// Problems the check found in the AI's last try; the next try corrects them.
+    pub problems: u32,
+    /// The teacher asked to stop once this part is saved.
+    pub stop_after_part: bool,
     /// The attempt at this step: from 2 on, the AI is correcting its mistakes.
     pub attempt: u32,
     /// Seconds until the next request, while the per-minute limit is used up.
@@ -156,6 +199,14 @@ pub struct AiProgress {
 pub struct Writer {
     progress: Mutex<Option<AiProgress>>,
     stop: AtomicBool,
+    /// Stop before the next part begins.
+    stop_after: AtomicBool,
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 impl Writer {
@@ -165,6 +216,12 @@ impl Writer {
 
     pub fn stop(&self) {
         self.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// Lets the part being written finish and be saved, then stops.
+    pub fn stop_after_part(&self) {
+        self.stop_after.store(true, Ordering::SeqCst);
+        self.update(|p| p.stop_after_part = true);
     }
 
     pub fn is_running(&self) -> bool {
@@ -187,12 +244,24 @@ impl Writer {
             ));
         }
         self.stop.store(false, Ordering::SeqCst);
+        self.stop_after.store(false, Ordering::SeqCst);
         *progress = Some(AiProgress {
             draft: draft.to_owned(),
             state: AiJobState::Running,
             step: AiStepKind::Outline,
             module: None,
             received: 0,
+            heard: 0,
+            thought: None,
+            files: 0,
+            file: None,
+            parts: Vec::new(),
+            part: 0,
+            job_started: now_ms(),
+            part_started: now_ms(),
+            last_heard: now_ms(),
+            problems: 0,
+            stop_after_part: false,
             attempt: 1,
             waiting: None,
             saved: 0,
@@ -304,7 +373,7 @@ fn run(
         if outline.is_ok_and(|o| o.is_some()) {
             return Err(refuse("There is already an outline. Ask for a change instead.").into());
         }
-        return job.step(&Step::Outline, None);
+        return job.all(&[Step::Outline], None);
     }
     let plan = outline?.ok_or_else(|| refuse("Write the outline first."))?;
     let remaining = course.remaining(&plan);
@@ -318,21 +387,24 @@ fn run(
                 )
                 .into());
             }
-            job.step(&Step::ChangeOutline(request.trim().to_owned()), Some(&plan))
+            job.all(
+                &[Step::ChangeOutline(request.trim().to_owned())],
+                Some(&plan),
+            )
         }
         AiWork::NextModule | AiWork::Rest => {
             let next = remaining.first().and_then(Step::module);
             let last = plan.modules.len().checked_sub(1);
-            for step in &remaining {
-                let wanted = matches!(work, AiWork::Rest)
-                    || step.module() == next
-                    // The last module completes the course.
-                    || (step.module().is_none() && next == last);
-                if wanted {
-                    job.step(step, Some(&plan))?;
-                }
-            }
-            Ok(())
+            let wanted: Vec<Step> = remaining
+                .into_iter()
+                .filter(|step| {
+                    matches!(work, AiWork::Rest)
+                        || step.module() == next
+                        // The last module completes the course.
+                        || (step.module().is_none() && next == last)
+                })
+                .collect();
+            job.all(&wanted, Some(&plan))
         }
         AiWork::ChangeModule { module, request } => {
             let i = plan
@@ -343,7 +415,7 @@ fn run(
             if remaining.iter().any(|s| s.module() == Some(i)) {
                 return Err(refuse("That module is not finished yet.").into());
             }
-            job.step(&Step::Change(i, request.trim().to_owned()), Some(&plan))
+            job.all(&[Step::Change(i, request.trim().to_owned())], Some(&plan))
         }
         AiWork::Fix => {
             if !remaining.is_empty() {
@@ -351,10 +423,7 @@ fn run(
             }
             // Often this alone repairs what an edit left behind.
             course.save(&course.refresh_features()?, &stamp())?;
-            for step in course.to_fix(&plan) {
-                job.step(&step, Some(&plan))?;
-            }
-            Ok(())
+            job.all(&course.to_fix(&plan), Some(&plan))
         }
     }
 }
@@ -380,27 +449,86 @@ struct Job<'a> {
     second: Duration,
 }
 
+fn kind(step: &Step) -> AiStepKind {
+    match step {
+        Step::Outline | Step::ChangeOutline(_) => AiStepKind::Outline,
+        Step::Tasks(_) => AiStepKind::Tasks,
+        Step::Lesson(_) => AiStepKind::Lesson,
+        Step::Cards(_) => AiStepKind::Cards,
+        Step::Assemble => AiStepKind::Assemble,
+        Step::Fix(..) => AiStepKind::Fix,
+        Step::Change(..) => AiStepKind::Change,
+    }
+}
+
+fn title(step: &Step, plan: Option<&Blueprint>) -> Option<String> {
+    step.module()
+        .and_then(|i| plan?.modules.get(i))
+        .map(|m| m.title.clone())
+}
+
+/// The last part of a path the AI is writing, if it looks like a plain file name.
+fn file_name(path: &str) -> Option<String> {
+    let name = path.rsplit('/').next()?.trim();
+    let plain = !name.is_empty()
+        && name.len() <= 80
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    plain.then(|| name.to_owned())
+}
+
+/// The first line of a thought summary, without Markdown, short enough for one line.
+fn headline(thought: &str) -> Option<String> {
+    let line = thought.lines().map(str::trim).find(|l| !l.is_empty())?;
+    let plain: String = line
+        .chars()
+        .filter(|c| !matches!(c, '*' | '#' | '_' | '`') && !c.is_control())
+        .collect();
+    let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    let short: String = plain.chars().take(80).collect();
+    (!short.is_empty()).then_some(short)
+}
+
 impl Job<'_> {
+    /// Writes the steps in order, and shows the teacher the whole list.
+    fn all(&self, steps: &[Step], plan: Option<&Blueprint>) -> Result<(), End> {
+        self.writer.update(|p| {
+            p.parts = steps
+                .iter()
+                .map(|s| AiPart {
+                    step: kind(s),
+                    module: title(s, plan),
+                })
+                .collect();
+        });
+        for (i, step) in steps.iter().enumerate() {
+            if i > 0 && self.writer.stop_after.load(Ordering::SeqCst) {
+                return Err(AiError::Stopped.into());
+            }
+            self.writer.update(|p| {
+                p.part = u32::try_from(i).unwrap_or(u32::MAX);
+                p.part_started = now_ms();
+            });
+            self.step(step, plan)?;
+        }
+        Ok(())
+    }
+
     /// Writes one step. Nothing is saved until the whole answer is right.
     fn step(&self, step: &Step, plan: Option<&Blueprint>) -> Result<(), End> {
         if self.writer.stopped() {
             return Err(AiError::Stopped.into());
         }
         self.writer.update(|p| {
-            p.step = match step {
-                Step::Outline | Step::ChangeOutline(_) => AiStepKind::Outline,
-                Step::Tasks(_) => AiStepKind::Tasks,
-                Step::Lesson(_) => AiStepKind::Lesson,
-                Step::Cards(_) => AiStepKind::Cards,
-                Step::Assemble => AiStepKind::Assemble,
-                Step::Fix(..) => AiStepKind::Fix,
-                Step::Change(..) => AiStepKind::Change,
-            };
-            p.module = step
-                .module()
-                .and_then(|i| plan?.modules.get(i))
-                .map(|m| m.title.clone());
+            p.step = kind(step);
+            p.module = title(step, plan);
             p.received = 0;
+            p.heard = 0;
+            p.thought = None;
+            p.files = 0;
+            p.file = None;
+            p.problems = 0;
         });
         let mut notes = String::new();
         let files = match (step, plan) {
@@ -435,8 +563,11 @@ impl Job<'_> {
         let mut files = Files::new();
         let mut problems = Vec::new();
         for attempt in 1..=ATTEMPTS {
-            self.writer
-                .update(|p| p.attempt = u32::try_from(attempt).unwrap_or(1));
+            let count = u32::try_from(problems.len()).unwrap_or(u32::MAX);
+            self.writer.update(|p| {
+                p.attempt = u32::try_from(attempt).unwrap_or(1);
+                p.problems = count;
+            });
             let text = if attempt == 1 {
                 self.ask(&system, &prompt)?
             } else {
@@ -470,9 +601,21 @@ impl Job<'_> {
             if self.writer.stopped() {
                 return Err(AiError::Stopped);
             }
-            let answer = self.ai.ask(system, prompt, &mut |received| {
-                self.writer
-                    .update(|p| p.received = u32::try_from(received).unwrap_or(u32::MAX));
+            let answer = self.ai.ask(system, prompt, &mut |heard| {
+                let line = heard.thought.and_then(headline);
+                let name = heard.file.and_then(file_name);
+                self.writer.update(|p| {
+                    p.received = u32::try_from(heard.letters).unwrap_or(u32::MAX);
+                    p.heard = p.heard.saturating_add(1);
+                    p.last_heard = now_ms();
+                    p.files = u32::try_from(heard.files).unwrap_or(u32::MAX);
+                    if line.is_some() {
+                        p.thought = line;
+                    }
+                    if name.is_some() {
+                        p.file = name;
+                    }
+                });
                 !self.writer.stopped()
             });
             match answer {

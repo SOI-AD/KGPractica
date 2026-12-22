@@ -832,6 +832,7 @@ export function getAiProgress() {
   return call<AiProgress | null>("get_ai_progress");
 }
 
-export function stopAi() {
-  return call<null>("stop_ai");
+/** `afterPart`: let the part being written be saved first. */
+export function stopAi(afterPart: boolean) {
+  return call<null>("stop_ai", { afterPart });
 }

@@ -1,3 +1,4 @@
+import type { AiPart } from "../../ipc/bindings/AiPart";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { AiStepKind } from "../../ipc/bindings/AiStepKind";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
@@ -100,6 +101,50 @@ const WRITING: Record<AiStepKind, string> = {
   change: "Making your change",
 };
 
+const PART: Record<AiStepKind, string> = {
+  outline: "Outline",
+  tasks: "Tasks",
+  lesson: "Lesson",
+  cards: "Learn cards",
+  assemble: "Putting together",
+  fix: "Fixes",
+  change: "Your change",
+};
+
+/** A part of the job in a few words, for the list of parts. */
+export function partLabel(part: AiPart): string {
+  return part.module ? `${PART[part.step]}, “${part.module}”` : PART[part.step];
+}
+
+/** "45 seconds", "3 min 10 s", "1 h 5 min". */
+export function duration(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${String(s)} seconds`;
+  const min = Math.floor(s / 60);
+  if (min < 60) return `${String(min)} min ${String(s % 60)} s`;
+  return `${String(Math.floor(min / 60))} h ${String(min % 60)} min`;
+}
+
+/** After this long without any news from Google, the teacher is told so. */
+export const QUIET_MS = 120_000;
+
+/** What is happening inside the part right now, changing while the AI works. */
+export function liveText(p: AiProgress, now: number): string {
+  if (p.waiting !== null)
+    return `Google’s limit per minute is used up. Goes on in ${String(p.waiting)} seconds.`;
+  if (p.stop_after_part) return "Stops when this part is saved.";
+  if (p.files > 0)
+    return p.file
+      ? `Writing file ${String(p.files)}: ${p.file}`
+      : `Writing file ${String(p.files)}`;
+  if (p.received > 0) return "Writing";
+  if (p.thought) return `Thinking: ${p.thought}`;
+  if (p.heard > 0) return "Thinking";
+  return now - p.part_started < 15_000
+    ? "Sending the request to Google"
+    : "Waiting for Gemini to start";
+}
+
 /** What the AI is doing, or how it ended. */
 export function progressText(p: AiProgress): string {
   switch (p.state) {
@@ -107,7 +152,7 @@ export function progressText(p: AiProgress): string {
       const place = p.module ? ` in “${p.module}”` : "";
       const now = `${WRITING[p.step]}${place}`;
       if (p.waiting !== null) return `${now}. Waiting for Google’s limit per minute.`;
-      return p.attempt > 1 ? `${now}. The AI is correcting its mistakes.` : `${now}…`;
+      return `${now}…`;
     }
     case "done":
       return p.saved
