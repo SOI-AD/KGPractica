@@ -39,6 +39,14 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.7.0** (upgrade from 0.6.1). A new look only (ADR-0047): no migrations, no native changes.
+
+- [ ] The app opens in the new look: navy top bar, Anek Latin text (titles wide, numbers narrow). If the text falls back to a plain system font, the bundled font did not load.
+- [ ] Home, Course, a level, a lesson and a checkpoint show the same progress, XP and answers as before the update.
+- [ ] Settings → Display: Dark, and then High contrast, keep every screen readable. The red "current" marks and the marigold goal block are visible in both.
+- [ ] Tab through Home and a level: every focused control shows a clear outline.
+- [ ] Teach: the navy bar runs the full window width, with the red-keyline "Teach" label.
+
 **New in 0.6.0** (upgrade from 0.5.0, the last published release; 0.5.1 was never published). Migrations 0008–0010 run on first start.
 
 - [ ] A course lesson that was half read before the update opens one section at a time, with Mark as complete (ADR-0039); earlier progress and XP are unchanged.
