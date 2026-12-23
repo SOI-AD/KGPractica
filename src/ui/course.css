@@ -196,7 +196,7 @@
   padding: 0.55rem 0.95rem;
   border: var(--rule) solid var(--color-rule);
   border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
+  background: var(--color-surface);
   color: var(--color-accent);
   text-decoration: none;
 }

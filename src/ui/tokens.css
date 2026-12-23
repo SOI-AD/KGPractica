@@ -63,6 +63,8 @@
   --color-ink-red: #da2a28;
   --color-ink-red-soft: #fcebea;
   --color-on-ink-red: #ffffff;
+  /* Red as small text (a "Next" or "New" tag): the print red already passes 4.5:1 on stock. */
+  --color-ink-red-text: var(--color-ink-red);
 
   /* Ink 3: marigold, for one goal or reward block per screen. */
   --color-marigold: #f2a900;
@@ -83,8 +85,8 @@
   --color-warning-soft: #fff4e0;
   --color-danger: #a3161b;
   --color-danger-soft: #fbe9e9;
-  --color-info: #0b6fa4;
-  --color-info-soft: #e5f3fb;
+  --color-info: var(--color-accent);
+  --color-info-soft: var(--color-surface);
   --color-focus: #3d35a0;
 
   --color-code-bg: #f6f5fa;
@@ -156,7 +158,7 @@
   --color-ink-red: #ff6a66;
   --color-ink-red-soft: rgb(255 106 102 / 0.14);
   --color-on-ink-red: #14112e;
-  --color-marigold: #f5b82e;
+  --color-marigold: #d6981c; /* deeper on navy, so the goal block does not glare */
   --color-marigold-soft: rgb(245 184 46 / 0.14);
   --color-on-marigold: #14112e;
   --color-shell: #221d58;
@@ -170,8 +172,8 @@
   --color-warning-soft: rgb(251 191 36 / 0.12);
   --color-danger: #ff9b9b;
   --color-danger-soft: rgb(255 155 155 / 0.12);
-  --color-info: #38bdf8;
-  --color-info-soft: rgb(56 189 248 / 0.12);
+  --color-info: var(--color-accent);
+  --color-info-soft: var(--color-surface);
   --color-focus: #b5afff;
   --color-code-bg: #0b0a1a;
   --color-code-text: #eeedf7;
@@ -200,7 +202,7 @@
     --color-ink-red: #ff6a66;
     --color-ink-red-soft: rgb(255 106 102 / 0.14);
     --color-on-ink-red: #14112e;
-    --color-marigold: #f5b82e;
+    --color-marigold: #d6981c; /* deeper on navy, so the goal block does not glare */
     --color-marigold-soft: rgb(245 184 46 / 0.14);
     --color-on-marigold: #14112e;
     --color-shell: #221d58;
@@ -214,8 +216,8 @@
     --color-warning-soft: rgb(251 191 36 / 0.12);
     --color-danger: #ff9b9b;
     --color-danger-soft: rgb(255 155 155 / 0.12);
-    --color-info: #38bdf8;
-    --color-info-soft: rgb(56 189 248 / 0.12);
+    --color-info: var(--color-accent);
+    --color-info-soft: var(--color-surface);
     --color-focus: #b5afff;
     --color-code-bg: #0b0a1a;
     --color-code-text: #eeedf7;

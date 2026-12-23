@@ -32,7 +32,7 @@ function Status({ done, locked }: { done: boolean; locked: boolean }) {
     );
   if (done)
     return (
-      <span className="side-status tone-success">
+      <span className="side-status is-done">
         <CheckCircleIcon />
         <span className="visually-hidden">, done</span>
       </span>

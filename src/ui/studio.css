@@ -138,11 +138,11 @@ a:hover {
   color: var(--color-text);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: var(--color-primary-soft);
+  background: var(--color-surface-raised);
   border-color: var(--color-rule);
 }
 .btn-ghost:hover:not(:disabled) {
-  background: var(--color-primary-soft);
+  background: var(--color-surface-raised);
 }
 .btn:disabled {
   opacity: 1;
@@ -183,7 +183,16 @@ textarea.input:focus-visible {
 /* Badges are small printed tags: square-cut, a tint and a rule in their own colour. */
 .badge {
   border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+}
+.badge.tone-success {
+  border-color: var(--color-primary);
+}
+.badge.tone-info {
+  border-color: var(--color-rule);
+}
+.badge.tone-neutral {
+  border-color: var(--color-border-strong);
   padding: 1px var(--space-2);
 }
 
@@ -282,10 +291,10 @@ textarea.input:focus-visible {
 
 .notice-focus {
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+  border: var(--rule) solid var(--color-rule);
   padding: 0.85rem 1rem;
-  background: var(--color-primary-soft);
-  color: var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-text);
   margin: 1rem 0;
   flex-wrap: wrap;
   font-size: 0.95rem;
@@ -420,4 +429,12 @@ textarea.input:focus-visible {
   background: var(--color-surface);
   border: 2px solid var(--color-ink-red);
   color: var(--color-text);
+}
+.is-current > .side-module .side-number.is-done {
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: var(--color-on-primary);
+}
+.side-status.is-done {
+  color: var(--color-accent);
 }

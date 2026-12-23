@@ -71,7 +71,8 @@
 .signup-note {
   flex-basis: 100%;
   padding: 1rem;
-  background: var(--color-primary-soft);
+  background: var(--color-surface);
+  border: var(--rule-thin) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   margin-bottom: 0.75rem;
 }
@@ -159,8 +160,8 @@
 }
 .pref-layout > nav [aria-current="page"],
 .library-filter [aria-pressed="true"] {
-  color: var(--color-accent);
-  background: var(--color-primary-soft);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 650;
 }
 .pref-layout > nav svg {
@@ -194,8 +195,9 @@
   border-radius: var(--radius-md);
 }
 .pref-panel .choices-inline .choice:has(input:checked) {
-  border-color: var(--color-accent);
-  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--rule-thin) var(--color-primary);
 }
 .library-browser {
   margin-top: 1.25rem;
@@ -396,7 +398,8 @@
 }
 .version-option.is-selected {
   border-color: var(--color-primary);
-  background: var(--color-primary-soft);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--rule-thin) var(--color-primary);
 }
 .version-option:has(input:focus-visible) {
   outline: 3px solid var(--color-focus);
@@ -422,8 +425,9 @@
 .version-badge {
   padding: 0.2rem 0.65rem;
   border-radius: var(--radius-sm);
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--rule-thin) var(--color-ink-red);
+  color: var(--color-ink-red-text);
   font-size: 0.76rem;
   font-weight: 700;
 }

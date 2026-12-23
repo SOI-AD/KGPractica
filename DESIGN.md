@@ -19,8 +19,16 @@ KGPractica looks like a printed label: flat spot inks on white paper, ruled line
 **Inks.** There are three spot colours, each with one job:
 - **KiTE navy** (`#2e276c`, `--color-primary`, `--color-shell`): the app bar, the primary action, and done work. Done is always solid navy.
 - **KiTE red** (`#da2a28`, `--color-ink-red`): keylines, the current item and the "Next" tag. It frames things and is never the fill of a whole region. On navy it is drawn lighter (`--color-shell-mark`, `#ff6a66`), because plain red on navy is only 2.68:1.
-- **Marigold** (`#f2a900`, `--color-marigold`): one goal block per screen at most (the course goal, the My skills summary, earned-badge medals). It is also the text-selection colour.
-- Positive feedback is green, caution amber, and errors a deep red (`--color-danger`, `#a3161b`). Red is an accent and may appear on controls, so an error never relies on colour: it always carries an icon and words.
+- **Marigold** (`#f2a900`, `--color-marigold`; deeper `#d6981c` in dark, so it does not glare on navy): one goal block per screen at most (the course goal, the My skills summary, earned-badge medals). It is also the text-selection colour.
+- Green, amber and deep red (`--color-danger`, `#a3161b`) are for answer feedback, warnings and errors only. Red is an accent and may appear on controls, so an error never relies on colour: it always carries an icon and words. There is no fourth "info" blue: `--color-info` is navy ink.
+
+**What each state looks like.** There are no tinted washes. A state is shown with ink on white stock:
+- **Hover:** a pale stock shade (`--color-surface-raised`).
+- **Where you are** (the current lesson section, sidebar item, AI module, what a step changed): a red keyline.
+- **Chosen** (a selected answer, version, file or option card): a heavier navy rule on white.
+- **Pressed, answered or done** (a filter that is on, an answered question, a finished module): solid navy.
+- **Notes and offers** (callouts, notices, the practice offer): white, parted by a rule in their own ink.
+- **Tags** (`StatusBadge`): done is solid navy with a tick, under way a navy keyline, anything else a grey keyline. Warnings and errors are ruled in their own ink. Only "Up next" and "Next" are red.
 
 **Paper and rules.**
 - The page is white (dark: `#100e24`). There are no gradients and no page shadows: `--shadow-1` and `--shadow-2` are `none`, and `--shadow-3` is kept only for overlays (dialogs, menus).
