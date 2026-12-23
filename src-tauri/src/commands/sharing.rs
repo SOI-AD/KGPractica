@@ -31,6 +31,9 @@ use ts_rs::TS;
 /// The public repository each trainer publishes their keys to.
 pub const KEYS_REPO: &str = "kgpractica-keys";
 const KEYS_FILE: &str = "teaching.pub";
+/// The teacher's name and department (ADR-0048), so course owners know who they share with.
+/// Never the employee ID.
+const TEACHER_FILE: &str = "teacher.json";
 /// Maps the course's recipients to GitHub accounts. Public: logins and public keys only.
 pub const TRAINERS_FILE: &str = "trainers.json";
 const TRAINERS_FORMAT: &str = "kgpractica-trainers-v1";
@@ -68,6 +71,8 @@ pub struct TrainerLookup {
     pub person: Person,
     /// The trainer's published public keys; empty when they have not published any yet.
     pub recipients: Vec<String>,
+    /// The name and department the teacher published with their keys, if any (ADR-0048).
+    pub teacher: Option<crate::services::sender::Sender>,
 }
 
 #[derive(Serialize, TS, Debug, Clone)]
@@ -336,25 +341,61 @@ pub fn parse_keys(text: &str) -> Vec<String> {
 
 /// The keys `person` published, after checking the keys repository is theirs and not a fork.
 fn published_keys(rest: &Rest<'_>, person: &Person) -> AppResult<Vec<String>> {
+    Ok(published(rest, person)?.0)
+}
+
+/// A person's published keys and teacher details, from their own public, non-fork repository.
+fn published(
+    rest: &Rest<'_>,
+    person: &Person,
+) -> AppResult<(Vec<String>, Option<crate::services::sender::Sender>)> {
     let repo = format!("{}/{KEYS_REPO}", person.login);
     let Some(meta) = rest.get(&format!("/repos/{repo}"))? else {
-        return Ok(vec![]);
+        return Ok((vec![], None));
     };
     if meta["owner"]["id"].as_u64() != Some(person.github_id)
         || meta["fork"] != false
         || meta["private"] != false
     {
-        return Ok(vec![]);
+        return Ok((vec![], None));
     }
     let branch = meta["default_branch"].as_str().unwrap_or("main");
     if !valid_branch(branch) {
-        return Ok(vec![]);
+        return Ok((vec![], None));
     }
     let head = rest.head(&repo, branch)?;
-    Ok(rest
+    let keys = rest
         .file(&repo, KEYS_FILE, &head)?
         .map(|t| parse_keys(&t))
-        .unwrap_or_default())
+        .unwrap_or_default();
+    let teacher = rest
+        .file(&repo, TEACHER_FILE, &head)?
+        .and_then(|t| teacher_of(&t));
+    Ok((keys, teacher))
+}
+
+/// The teacher details in a published `teacher.json`, checked like anything else from GitHub.
+fn teacher_of(text: &str) -> Option<crate::services::sender::Sender> {
+    if text.len() > 4096 {
+        return None;
+    }
+    let value: Value = serde_json::from_str(text).ok()?;
+    let name = crate::services::profile::normalize_name(value["name"].as_str()?).ok()?;
+    let department = match value["department"].as_str() {
+        Some(d) if !d.is_empty() => crate::services::profile::normalize_department(d).ok()?,
+        _ => String::new(),
+    };
+    Some(crate::services::sender::Sender { name, department })
+}
+
+fn teacher_file(teacher: &crate::services::sender::Sender) -> String {
+    serde_json::to_string_pretty(&json!({
+        "schema": 1,
+        "name": teacher.name,
+        "department": teacher.department,
+    }))
+    .unwrap_or_default()
+        + "\n"
 }
 
 fn valid_branch(b: &str) -> bool {
@@ -809,6 +850,7 @@ pub fn publish_key_with(
     token: &str,
     me: &github::Account,
     recipient: &str,
+    teacher: Option<&crate::services::sender::Sender>,
 ) -> AppResult<KeyPublication> {
     if !valid_recipient(recipient) {
         return Err(invalid("teaching key"));
@@ -866,20 +908,32 @@ pub fn publish_key_with(
         .file(&repo, KEYS_FILE, &head)?
         .map(|t| parse_keys(&t))
         .unwrap_or_default();
-    if !keys.iter().any(|k| k == recipient) {
-        keys.push(recipient.to_owned());
+    let new_key = !keys.iter().any(|k| k == recipient);
+    let details = teacher.map(teacher_file);
+    let new_details = match &details {
+        Some(text) => rest.file(&repo, TEACHER_FILE, &head)?.as_deref() != Some(text.as_str()),
+        None => false,
+    };
+    if new_key || new_details {
+        if new_key {
+            keys.push(recipient.to_owned());
+        }
         // Keep the newest keys: an old device's key is dropped first.
         let skip = keys.len().saturating_sub(MAX_KEYS_PER_TRAINER);
         keys.drain(..skip);
         let readme = format!(
-            "# KGPractica teaching keys\n\n`{KEYS_FILE}` lists the public keys of {}'s KGPractica Teach devices, one per line. Course owners add them to a course's `trainer_recipients` (Teach → Share), so students' apps encrypt work that {} can read.\n\nThese are public keys and safe to share. The private keys never leave each device. Removing a line stops future sharing with that device.\n",
+            "# KGPractica teaching keys\n\n`{KEYS_FILE}` lists the public keys of {}'s KGPractica Teach devices, one per line. Course owners add them to a course's `trainer_recipients` (Teach → Share), so students' apps encrypt work that {} can read.\n\nThese are public keys and safe to share. The private keys never leave each device. Removing a line stops future sharing with that device.\n\n`{TEACHER_FILE}`, when present, gives the teacher's name and department, so course owners know who they share with.\n",
             me.login, me.login
         );
+        let mut files = vec![(KEYS_FILE, keys.join("\n") + "\n"), ("README.md", readme)];
+        if let Some(text) = details {
+            files.push((TEACHER_FILE, text));
+        }
         rest.commit(
             &repo,
             &branch,
             &head,
-            &[(KEYS_FILE, keys.join("\n") + "\n"), ("README.md", readme)],
+            &files,
             "Publish a KGPractica teaching key",
         )?;
     }
@@ -919,8 +973,12 @@ pub fn find_trainer_with(
 ) -> AppResult<TrainerLookup> {
     let rest = Rest { http, token };
     let person = person(&rest, login)?;
-    let recipients = published_keys(&rest, &person)?;
-    Ok(TrainerLookup { person, recipients })
+    let (recipients, teacher) = published(&rest, &person)?;
+    Ok(TrainerLookup {
+        person,
+        recipients,
+        teacher,
+    })
 }
 
 pub fn sharing_with(
@@ -1097,13 +1155,16 @@ pub async fn teaching_key_status(state: State<'_, AppState>) -> AppResult<KeyPub
 /// Publishes this device's public teaching key to the trainer's `kgpractica-keys` repository.
 #[tauri::command]
 pub async fn publish_teaching_key(state: State<'_, AppState>) -> AppResult<KeyPublication> {
-    run(&state, |http, token, me, mine| {
+    let state_profile = state.store()?.student_profile()?;
+    run(&state, move |http, token, me, mine| {
         let mine = mine.ok_or_else(|| {
             refused(
                 "Your key is not available. Unlock this device's password store, then try again.",
             )
         })?;
-        publish_key_with(http, token, me, &mine)
+        // Teachers publish their name and department with the key (ADR-0048).
+        let teacher = crate::services::sender::of(state_profile.as_ref());
+        publish_key_with(http, token, me, &mine, teacher.as_ref())
     })
     .await
 }

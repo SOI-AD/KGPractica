@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-teacher-profile"
+description = "Enables the set_teacher_profile command without any pre-configured scope."
+commands.allow = ["set_teacher_profile"]
+
+[[permission]]
+identifier = "deny-set-teacher-profile"
+description = "Denies the set_teacher_profile command without any pre-configured scope."
+commands.deny = ["set_teacher_profile"]

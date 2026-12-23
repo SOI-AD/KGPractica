@@ -401,6 +401,34 @@ fn student_details_are_submitted_with_every_correction() {
     assert_eq!(student["register_number"], "711726UCS123");
     assert_eq!(student["history"].as_array().unwrap().len(), 2);
     assert_eq!(student["history"][0]["name"], "Asha R");
+    assert_eq!(student["role"], "student");
+
+    // A student who becomes a teacher (ADR-0048): the employee ID and department go with the
+    // next submission, and the student rows stay in the history.
+    pc.store
+        .lock()
+        .unwrap()
+        .record_profile(
+            kgpractica_store::profile::Role::Teacher,
+            "Asha Ramesh",
+            "902209",
+            Some("Information Technology"),
+            "2026-12-16T09:00:00Z",
+        )
+        .unwrap();
+    submit(&world, &pc);
+    let student: Value =
+        serde_json::from_str(&world.remote_file("submissions/student.json")).unwrap();
+    let errors: Vec<String> = schema_validator("student.schema.json")
+        .iter_errors(&student)
+        .map(|e| e.to_string())
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(student["role"], "teacher");
+    assert_eq!(student["register_number"], "902209");
+    assert_eq!(student["department"], "Information Technology");
+    assert_eq!(student["history"].as_array().unwrap().len(), 3);
+    assert_eq!(student["history"][1]["role"], "student");
 }
 
 #[test]

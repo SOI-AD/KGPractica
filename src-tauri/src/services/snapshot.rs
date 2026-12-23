@@ -187,7 +187,7 @@ pub fn build(store: &Store, request: &SnapshotRequest<'_>) -> AppResult<Snapshot
             bytes: attempts,
         },
     ];
-    // Who this is (ADR-0021): name and register number, with every earlier version, so the
+    // Who this is (ADR-0021, ADR-0048): name, register number or employee ID, with every earlier version, so the
     // trainer sees corrections. Public, like the rest of the fork; nothing else personal.
     let history = store.student_profile_history()?;
     if let Some(current) = history.last() {
@@ -195,6 +195,9 @@ pub fn build(store: &Store, request: &SnapshotRequest<'_>) -> AppResult<Snapshot
             "name": current.name,
             "register_number": current.register_number,
             "recorded_at": current.recorded_at,
+            // A teacher who learns a course (ADR-0048): the number is their employee ID.
+            "role": current.role,
+            "department": current.department,
             "history": history,
         }))
         .map_err(|_| {

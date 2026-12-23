@@ -3,6 +3,22 @@ import type { InstalledCourse } from "../ipc/bindings/InstalledCourse";
 
 export type Handler = (args: Record<string, unknown>) => unknown;
 
+const DEPARTMENTS = ["Computer Science and Engineering", "Information Technology"];
+
+/** A teacher's details (ADR-0048): Teach is shown only to teachers. */
+export const TEACHER_PROFILE = () => ({
+  profile: {
+    name: "Lakshmi K",
+    register_number: "902209",
+    recorded_at: "2026-01-01T00:00:00Z",
+    role: "teacher",
+    department: "Information Technology",
+  },
+  register_example: "711726UCS123",
+  employee_id_example: "902209",
+  departments: DEPARTMENTS,
+});
+
 const DEFAULTS: Record<string, Handler> = {
   learning_view: () => ({ enabled: true, insights: [], plan: [] }),
   check_integrity: () => [],
@@ -25,8 +41,12 @@ const DEFAULTS: Record<string, Handler> = {
       name: "Asha R",
       register_number: "711726UCS123",
       recorded_at: "2026-01-01T00:00:00Z",
+      role: "student",
+      department: null,
     },
     register_example: "711726UCS123",
+    employee_id_example: "902209",
+    departments: DEPARTMENTS,
   }),
   // Every installed course has its fork unless a test says otherwise (ADR-0019 gate).
   get_fork: (args) => ({

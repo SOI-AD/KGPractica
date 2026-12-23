@@ -163,7 +163,10 @@ function Waiting({ course, onDone }: { course: WaitingCourse; onDone: (text: str
             {course.title} <span className="review-version">{course.version}</span>
           </h2>
           <p className="muted">
-            {course.update ? "Update" : "New course"} · sent by @{course.author}
+            {course.update ? "Update" : "New course"} · sent by{" "}
+            {course.sender
+              ? `${course.sender.name}${course.sender.department ? ` (${course.sender.department})` : ""}, @${course.author}`
+              : `@${course.author}`}
             {sentOn(course.sent_at) && ` on ${sentOn(course.sent_at)}`} · {course.repository}
           </p>
         </div>

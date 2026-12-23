@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { routes } from "../../app/routes";
-import { githubSignInStart, githubStatus } from "../../ipc/commands";
+import { getStudentProfile, githubSignInStart, githubStatus } from "../../ipc/commands";
+import { STUDENT_PROFILE_KEY } from "../welcome/AboutYouStep";
 import { GitHubCard } from "../github/GitHubCard";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
 import { ApprovalsPage } from "../teach/ApprovalsPage";
@@ -20,6 +21,9 @@ export { PublicKey } from "../teach/PublicKey";
 export function TeachScreen() {
   const account = useQuery({ queryKey: GITHUB_STATUS_KEY, queryFn: githubStatus });
   const user = account.data?.account;
+  const details = useQuery({ queryKey: STUDENT_PROFILE_KEY, queryFn: getStudentProfile });
+  const me = details.data?.profile;
+  const teacher = me?.role === "teacher" ? me : null;
   const services = useGitHubServices();
   const location = useLocation();
   const creating =
@@ -40,6 +44,12 @@ export function TeachScreen() {
             <span className="teach-tag">Teach</span>
           </span>
           <span className="teach-bar-end">
+            {teacher && (
+              <span className="teach-who">
+                {teacher.name}
+                {teacher.department && <span className="muted"> · {teacher.department}</span>}
+              </span>
+            )}
             {user && <span className="muted">@{user.login}</span>}
             <Link to={routes.home} className="mode-switch">
               <ArrowLeftIcon />

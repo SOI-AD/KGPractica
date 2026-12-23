@@ -731,6 +731,14 @@ pub async fn submit_draft(state: State<'_, AppState>, id: String) -> AppResult<S
         // Owners see what the AI used; only totals leave this computer (ADR-0045).
         let ai_note =
             usage::request_note(&course_ai::usage_view(&authoring::require_folder(&draft)?));
+        // Owners also see which teacher sent it: name and department only (ADR-0048).
+        let sender = crate::services::sender::of(app.store()?.student_profile()?.as_ref());
+        let sender_note = crate::services::sender::request_note(sender.as_ref());
+        let ai_note = if sender_note.is_empty() {
+            ai_note
+        } else {
+            format!("{sender_note}\n\n{ai_note}")
+        };
         let sent = submit(
             &rest(http, token),
             &app.git,

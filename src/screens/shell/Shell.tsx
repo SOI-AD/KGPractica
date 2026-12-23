@@ -11,7 +11,9 @@ import { PlacementScreen } from "../placement/PlacementScreen";
 import { HomeScreen } from "./HomeScreen";
 import { GITHUB_SERVICES } from "../github/services";
 import { useRetryWaitingSend } from "../submissions/autoSubmit";
-import { checkIntegrity } from "../../ipc/commands";
+import { useQuery } from "@tanstack/react-query";
+import { checkIntegrity, getStudentProfile } from "../../ipc/commands";
+import { STUDENT_PROFILE_KEY } from "../welcome/AboutYouStep";
 
 import { AchievementsScreen } from "../progress/AchievementsScreen";
 import { SkillsScreen } from "../progress/SkillsScreen";
@@ -72,6 +74,14 @@ export function Shell({
 }) {
   const id = course.content_id;
   const sections = SECTIONS;
+  // Teach is shown to teachers only (ADR-0048); Settings → Your details turns it on.
+  const profile = useQuery({
+    queryKey: STUDENT_PROFILE_KEY,
+    queryFn: getStudentProfile,
+    retry: false,
+    enabled: !preview,
+  });
+  const teacher = profile.data?.profile?.role === "teacher";
   return (
     <div className={preview ? "app is-preview" : "app"}>
       <header className="topbar">
@@ -91,14 +101,16 @@ export function Shell({
           </nav>
           {!preview && (
             <div className="topbar-end">
-              <NavLink
-                to={routes.teach}
-                className="mode-switch"
-                title="Open the teaching workspace"
-              >
-                <TeachIcon />
-                Teach
-              </NavLink>
+              {teacher && (
+                <NavLink
+                  to={routes.teach}
+                  className="mode-switch"
+                  title="Open the teaching workspace"
+                >
+                  <TeachIcon />
+                  Teach
+                </NavLink>
+              )}
               <NavLink
                 to={routes.settings}
                 className="topbar-settings"

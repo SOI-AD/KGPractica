@@ -37,6 +37,8 @@ struct Fake {
     commits: Mutex<Vec<Vec<(String, String)>>>,
     refs: Mutex<Vec<String>>,
     keys_repo: Mutex<Option<String>>,
+    /// `teacher.json` in the signed-in trainer's keys repository (ADR-0048).
+    teacher: Mutex<Option<String>>,
 }
 
 fn fake() -> Fake {
@@ -57,6 +59,7 @@ fn fake() -> Fake {
         commits: Mutex::new(vec![]),
         refs: Mutex::new(vec![]),
         keys_repo: Mutex::new(None),
+        teacher: Mutex::new(None),
     }
 }
 
@@ -213,7 +216,22 @@ impl GitHubHttp for Fake {
                     .1
                     .clone();
                 *self.keys_repo.lock().unwrap() = Some(keys);
+                if let Some((_, t)) = files.iter().find(|(p, _)| p == "teacher.json") {
+                    *self.teacher.lock().unwrap() = Some(t.clone());
+                }
                 ok(200, Value::Null)
+            }
+            (Method::Get, p)
+                if p.starts_with("/repos/asha/kgpractica-keys/contents/teacher.json") =>
+            {
+                match self.teacher.lock().unwrap().as_deref() {
+                    Some(t) => ok(200, file(t)),
+                    None => ok(404, Value::Null),
+                }
+            }
+            // Other people have published no teacher details.
+            (Method::Get, p) if p.contains("/kgpractica-keys/contents/teacher.json") => {
+                ok(404, Value::Null)
             }
             (Method::Get, p) if p.starts_with("/repos/SOI-AD/KGPractica/contents/config.json") => {
                 ok(404, Value::Null)
@@ -361,19 +379,50 @@ fn publishing_my_key_creates_the_keys_repository_once() {
             .unwrap()
             .published
     );
-    publish_key_with(&f, "t", &me(), &mine).unwrap();
+    publish_key_with(&f, "t", &me(), &mine, None).unwrap();
     assert!(
         key_status_with(&f, "t", &me(), Some(&mine))
             .unwrap()
             .published
     );
-    publish_key_with(&f, "t", &me(), &mine).unwrap();
+    publish_key_with(&f, "t", &me(), &mine, None).unwrap();
     assert_eq!(
         f.commits.lock().unwrap().len(),
         1,
         "an existing key is not committed again"
     );
-    assert!(publish_key_with(&f, "t", &me(), "AGE-SECRET-KEY-1ABC").is_err());
+    assert!(publish_key_with(&f, "t", &me(), "AGE-SECRET-KEY-1ABC", None).is_err());
+}
+
+#[test]
+fn a_teacher_publishes_name_and_department_but_not_the_employee_id() {
+    let f = fake();
+    let mine = key();
+    let teacher = crate::services::sender::Sender {
+        name: "Lakshmi K".into(),
+        department: "Information Technology".into(),
+    };
+    publish_key_with(&f, "t", &me(), &mine, Some(&teacher)).unwrap();
+    publish_key_with(&f, "t", &me(), &mine, Some(&teacher)).unwrap();
+    assert_eq!(
+        f.commits.lock().unwrap().len(),
+        1,
+        "unchanged details are not committed again"
+    );
+    let moved = crate::services::sender::Sender {
+        department: "Computer Science and Engineering".into(),
+        ..teacher.clone()
+    };
+    publish_key_with(&f, "t", &me(), &mine, Some(&moved)).unwrap();
+    assert_eq!(f.commits.lock().unwrap().len(), 2, "a change is published");
+    assert_eq!(teacher_of("{\"name\":\"<b>\",\"department\":\"IT\"}"), None);
+    assert_eq!(
+        teacher_of("{\"name\":\"Lakshmi K\",\"department\":\"IT\"}"),
+        Some(crate::services::sender::Sender {
+            name: "Lakshmi K".into(),
+            department: "IT".into(),
+        })
+    );
 }
 
 #[test]

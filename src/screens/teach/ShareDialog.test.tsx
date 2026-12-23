@@ -63,6 +63,8 @@ describe("ShareDialog", () => {
       find_trainer: (args) => ({
         person: { login: "Bala", github_id: 7, name: "Bala K" },
         recipients: args.login === "bala" ? [KEY("z")] : [],
+        // Published with the key (ADR-0048): the owner sees who they share with.
+        teacher: { name: "Bala Krishnan", department: "Information Technology" },
       }),
       share_course: share,
     });
@@ -74,7 +76,8 @@ describe("ShareDialog", () => {
     ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Add a co-trainer by GitHub username"), "@bala{Enter}");
-    expect(await screen.findByText("Bala K")).toBeInTheDocument();
+    expect(await screen.findByText("Bala Krishnan")).toBeInTheDocument();
+    expect(screen.getByText(/Information Technology · @/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Share" }));
     expect(share).toHaveBeenCalledOnce();
     expect(await screen.findByText(/Published version 1\.2\.1 \(v1\.2\.1\)/)).toBeInTheDocument();
@@ -89,6 +92,7 @@ describe("ShareDialog", () => {
       find_trainer: () => ({
         person: { login: "priya", github_id: 9, name: null },
         recipients: [],
+        teacher: null,
       }),
     });
     show();

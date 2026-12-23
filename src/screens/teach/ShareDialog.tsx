@@ -160,8 +160,11 @@ export function ShareDialog({
               <div className="share-candidate">
                 <Avatar login={found.person.login} name={found.person.name} />
                 <div className="share-who">
-                  <strong>{found.person.name ?? found.person.login}</strong>
-                  <span className="muted">@{found.person.login}</span>
+                  <strong>{found.teacher?.name ?? found.person.name ?? found.person.login}</strong>
+                  <span className="muted">
+                    {found.teacher?.department ? `${found.teacher.department} · ` : ""}@
+                    {found.person.login}
+                  </span>
                 </div>
                 {already ? (
                   <span className="muted">Already has access</span>

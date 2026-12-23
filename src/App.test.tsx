@@ -5,7 +5,7 @@ import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
 import type { CourseList } from "./ipc/bindings/CourseList";
-import { APP_INFO, course, mockCommands } from "./test/ipc";
+import { APP_INFO, course, mockCommands, TEACHER_PROFILE } from "./test/ipc";
 import { chooseOption } from "./test/select";
 
 function renderApp() {
@@ -388,6 +388,81 @@ describe("About you (ADR-0021)", () => {
     expect(saved).toEqual({ name: "Asha R", register_number: "711726UCS123" });
   });
 
+  it("lets a teacher give an employee ID and department, then shows Teach", async () => {
+    let saved: Record<string, unknown> | null = null;
+    mockCommands({
+      list_courses: () => ({ archived: [], courses: [], active: null }),
+      get_app_info: () => APP_INFO,
+      check_git: () => READY,
+      github_status: SIGNED_IN,
+      get_student_profile: () =>
+        saved
+          ? { ...TEACHER_PROFILE(), profile: { ...saved, recorded_at: "2026-12-23T10:00:00Z" } }
+          : { ...TEACHER_PROFILE(), profile: null },
+      set_teacher_profile: (args) => {
+        saved = {
+          name: String(args.name),
+          register_number: String(args.employeeId),
+          role: "teacher",
+          department: String(args.department),
+        };
+        return { ...saved, recorded_at: "2026-12-23T10:00:00Z" };
+      },
+    });
+    const { container } = renderApp();
+    const group = await screen.findByRole("group", { name: "Who is using this computer?" });
+    expect(within(group).getByRole("radio", { name: /A student/ })).toBeChecked();
+    // Students never see a way into Teach during setup.
+    expect(screen.queryByRole("link", { name: /Teach/ })).toBeNull();
+    await userEvent.click(within(group).getByRole("radio", { name: /A teacher/ }));
+    expect(screen.queryByLabelText("Register number")).toBeNull();
+    expect((await axe(container)).violations).toEqual([]);
+    await userEvent.type(screen.getByLabelText("Your name"), "Lakshmi K");
+    await userEvent.type(screen.getByLabelText("Employee ID"), "902 209");
+    await chooseOption("Department", "Information Technology");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("group", { name: "Check your details" })).toHaveTextContent("902209");
+    await userEvent.click(screen.getByRole("button", { name: "Yes, these are right" }));
+    expect(
+      await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+    ).toBeInTheDocument();
+    // Teachers can learn too: the course address is still offered.
+    expect(screen.getByLabelText("Course address")).toBeInTheDocument();
+    expect(saved).toEqual({
+      name: "Lakshmi K",
+      register_number: "902209",
+      role: "teacher",
+      department: "Information Technology",
+    });
+  });
+
+  it("shows students no way into Teach", async () => {
+    mockCommands({
+      list_courses: () => ({ archived: [], courses: [course()], active: "python-basics" }),
+      get_app_info: () => APP_INFO,
+      github_status: SIGNED_IN,
+      get_fork: () => FORK,
+    });
+    renderApp();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Python Basics" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Teach" })).toBeNull();
+  });
+
+  it("shows teachers Teach in the top bar", async () => {
+    mockCommands({
+      list_courses: () => ({ archived: [], courses: [course()], active: "python-basics" }),
+      get_app_info: () => APP_INFO,
+      github_status: SIGNED_IN,
+      get_fork: () => FORK,
+      get_student_profile: TEACHER_PROFILE,
+    });
+    renderApp();
+    expect(await screen.findByRole("link", { name: "Teach" })).toBeInTheDocument();
+  });
+
   it("asks a learner from an earlier version for details, then renames their copy", async () => {
     let saved = false;
     const links: string[] = [];
@@ -593,6 +668,7 @@ it("opens one settings section at a time", async () => {
 it("opens Teach with no courses and returns to learning", async () => {
   let requests = 0;
   mockCommands({
+    get_student_profile: TEACHER_PROFILE,
     list_courses: () => ({ archived: [], courses: [], active: null }),
     get_app_info: () => APP_INFO,
     github_status: SIGNED_IN,
@@ -604,7 +680,9 @@ it("opens Teach with no courses and returns to learning", async () => {
     },
   });
   renderApp();
-  await userEvent.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  await userEvent.click(
+    await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+  );
   expect(await screen.findByText("No courses found")).toBeInTheDocument();
   expect(requests).toBe(1);
   await userEvent.click(screen.getByRole("link", { name: "Back to learning" }));
@@ -615,6 +693,7 @@ it("asks for one sign-in, with organization access, when the GitHub sign-in ende
   const user = userEvent.setup();
   const starts: unknown[] = [];
   mockCommands({
+    get_student_profile: TEACHER_PROFILE,
     list_courses: () => ({ archived: [], courses: [], active: null }),
     get_app_info: () => APP_INFO,
     github_status: SIGNED_IN,
@@ -633,7 +712,9 @@ it("asks for one sign-in, with organization access, when the GitHub sign-in ende
     },
   });
   renderApp();
-  await user.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+  );
   expect(await screen.findByText("Sign in to GitHub again")).toBeInTheDocument();
   expect(screen.queryByText("Missing an organization?")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Connect GitHub/ }));
@@ -657,6 +738,7 @@ it("shows SOI-AD owners the courses waiting for their approval", async () => {
     ai: null,
   });
   mockCommands({
+    get_student_profile: TEACHER_PROFILE,
     list_courses: () => ({ archived: [], courses: [], active: null }),
     get_app_info: () => APP_INFO,
     github_status: SIGNED_IN,
@@ -672,7 +754,9 @@ it("shows SOI-AD owners the courses waiting for their approval", async () => {
     list_reviews: () => ({ owner: true, courses: [waiting(1, false), waiting(2, true)] }),
   });
   renderApp();
-  await user.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+  );
   await user.click(await screen.findByRole("link", { name: "Approvals 1 waiting" }));
   expect(await screen.findByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
   expect(screen.getByRole("article", { name: /Course 1/ })).toBeVisible();
@@ -681,6 +765,7 @@ it("shows SOI-AD owners the courses waiting for their approval", async () => {
 it("switches to an organization and opens a course gradebook", async () => {
   const user = userEvent.setup();
   mockCommands({
+    get_student_profile: TEACHER_PROFILE,
     list_courses: () => ({ archived: [], courses: [], active: null }),
     get_app_info: () => APP_INFO,
     github_status: SIGNED_IN,
@@ -717,7 +802,9 @@ it("switches to an organization and opens a course gradebook", async () => {
     },
   });
   renderApp();
-  await user.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  await user.click(
+    await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+  );
   expect(await screen.findByText("Personal course")).toBeInTheDocument();
   await chooseOption("Courses from", "Organization · College", user);
   expect(await screen.findByText("College course")).toBeInTheDocument();

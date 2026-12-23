@@ -7,7 +7,11 @@ export type StudentRow = {
 /**
  * `owner/name` of the student's fork.
  */
-fork: string, login: string, name: string | null, register_number: string | null, data: DataLevel, 
+fork: string, login: string, name: string | null, register_number: string | null, 
+/**
+ * The fork belongs to a teacher taking the course (ADR-0048); the number is an employee ID.
+ */
+teacher: boolean, data: DataLevel, 
 /**
  * The course version the last submission was made with.
  */

@@ -70,6 +70,7 @@
     "allow-github-disconnect",
     "allow-get-student-profile",
     "allow-set-student-profile",
+    "allow-set-teacher-profile",
     "allow-get-fork",
     "allow-link-fork",
     "allow-submission-status",

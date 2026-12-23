@@ -147,6 +147,7 @@ export const COMMAND_NAMES = [
   "github_disconnect",
   "get_student_profile",
   "set_student_profile",
+  "set_teacher_profile",
   "get_fork",
   "link_fork",
   "submission_status",
@@ -548,7 +549,7 @@ export function getCourseOutcome(contentId: string): Promise<CourseOutcome> {
   return call<CourseOutcome>("get_course_outcome", { contentId });
 }
 
-/** The learner's name and register number from setup (ADR-0021), if recorded. */
+/** Who uses this computer, from setup (ADR-0021, ADR-0048), if recorded. */
 export function getStudentProfile(): Promise<StudentProfileView> {
   return call<StudentProfileView>("get_student_profile");
 }
@@ -556,6 +557,15 @@ export function getStudentProfile(): Promise<StudentProfileView> {
 /** Checks and records the learner's details; a correction keeps the earlier version. */
 export function setStudentProfile(name: string, registerNumber: string): Promise<StudentProfile> {
   return call<StudentProfile>("set_student_profile", { name, registerNumber });
+}
+
+/** Checks and records a teacher's details (ADR-0048); a change of role keeps the earlier rows. */
+export function setTeacherProfile(
+  name: string,
+  employeeId: string,
+  department: string,
+): Promise<StudentProfile> {
+  return call<StudentProfile>("set_teacher_profile", { name, employeeId, department });
 }
 
 export function getFork(contentId: string): Promise<ForkRecord | null> {

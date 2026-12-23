@@ -23,7 +23,8 @@ import { ForkLinker } from "../github/ForkLinker";
 import { errorText, GitHubConnect, GitHubNotConfigured } from "../github/GitHubConnect";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
 import { CourseBrowser } from "../shell/CourseBrowser";
-import { AboutYouForm, STUDENT_PROFILE_KEY } from "./AboutYouStep";
+import type { Role } from "../../ipc/bindings/Role";
+import { AboutYouForm, RoleChoice, STUDENT_PROFILE_KEY, TeacherForm } from "./AboutYouStep";
 import { GitCheckStep } from "./GitCheckStep";
 import { InstallProgress } from "./InstallProgress";
 import { PackagesSetupStep } from "../packages/CoursePackages";
@@ -65,6 +66,7 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
   const services = useGitHubServices();
   const [showSteps, setShowSteps] = useState(false);
+  const [role, setRole] = useState<Role>("student");
   const [step, setStep] = useState<Step>({ kind: "source" });
   const [url, setUrl] = useState("");
   const [stage, setStage] = useState<InstallStage | null>(null);
@@ -154,17 +156,30 @@ export function WelcomeScreen({
       </StateView>
     );
   } else if (!profile.data.profile) {
+    const saved = () => {
+      setShowSteps(true);
+      void profile.refetch();
+    };
     body = (
       <section className="card setup-card" aria-labelledby="about-step-title">
         <h2 id="about-step-title">About you</h2>
-        <p>Use the name and register number your trainer has on file.</p>
-        <AboutYouForm
-          example={profile.data.register_example}
-          onSaved={() => {
-            setShowSteps(true);
-            void profile.refetch();
-          }}
-        />
+        <RoleChoice value={role} onChange={setRole} />
+        {role === "student" ? (
+          <>
+            <p>Use the name and register number your trainer has on file.</p>
+            <AboutYouForm key="student" example={profile.data.register_example} onSaved={saved} />
+          </>
+        ) : (
+          <>
+            <p>Use the name and employee ID your college has on file.</p>
+            <TeacherForm
+              key="teacher"
+              example={profile.data.employee_id_example}
+              departments={profile.data.departments}
+              onSaved={saved}
+            />
+          </>
+        )}
       </section>
     );
   } else if (github.isPending) {
@@ -269,6 +284,8 @@ export function WelcomeScreen({
   }
 
   const ready = signedIn && known && gitReady;
+  // Teach is for teachers (ADR-0048); a student never sees the way in.
+  const teacher = profile.data?.profile?.role === "teacher";
   return (
     <main className="welcome guided-setup">
       <div className="welcome-brand">
@@ -290,10 +307,10 @@ export function WelcomeScreen({
       {ready && <p className="account-caption">GitHub · @{github.data?.account?.login}</p>}
       {selectionFailed && <p role="alert">Could not open that course. Try again.</p>}
       {body}
-      {step.kind === "source" && (
+      {step.kind === "source" && ready && teacher && (
         <Link to={routes.teach} className="mode-switch teach-entry">
           <TeachIcon />
-          Open teaching workspace
+          Go to Teach to make or share a course
         </Link>
       )}
       {step.kind === "source" && installed.length > 0 && (

@@ -98,7 +98,8 @@ export function StudentView({
           <h1>{displayName(s)}</h1>
           <p className="muted">
             {[
-              s.register_number,
+              s.teacher && "Teacher",
+              s.register_number && (s.teacher ? "Employee ID " : "") + s.register_number,
               s.name && "@" + s.login,
               s.last_sent && "Last submission · " + relativeDay(s.last_sent, now),
             ]

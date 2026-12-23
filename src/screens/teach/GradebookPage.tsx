@@ -375,6 +375,7 @@ function StudentTable({ book, now }: { book: Gradebook; now: number }) {
                       {displayName(s)}
                     </Link>
                     {s.register_number && <small className="muted">{s.register_number}</small>}
+                    {s.teacher && <small className="teach-tag">Teacher</small>}
                     <span className="compact-status">
                       <StatusBadge tone={STATUS_TEXT[status].tone}>
                         {STATUS_TEXT[status].text}

@@ -60,6 +60,8 @@ pub struct WaitingCourse {
     pub changes_requested: bool,
     /// As the author's KGPractica reported it; `None` when the request does not say.
     pub ai: Option<AiSummary>,
+    /// The teacher who sent it (ADR-0048), as their KGPractica wrote it; `None` when it does not say.
+    pub sender: Option<crate::services::sender::Sender>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -177,6 +179,9 @@ fn waiting(rest: &Rest<'_>, me: &Account, pull: &Value) -> AppResult<Option<Wait
         check: check(rest, head)?,
         changes_requested: changes_requested(rest, request)?,
         ai: pull["body"].as_str().and_then(usage::read_note),
+        sender: pull["body"]
+            .as_str()
+            .and_then(crate::services::sender::read_note),
     }))
 }
 

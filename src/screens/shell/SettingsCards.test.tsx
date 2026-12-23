@@ -8,6 +8,7 @@ import { applyDisplay, isDarkTheme, prefersReducedMotion } from "../../app/displ
 import type { DisplaySettings } from "../../ipc/bindings/DisplaySettings";
 import { DisplaySetting } from "./DisplaySetting";
 import { mockCommands } from "../../test/ipc";
+import { chooseOption } from "../../test/select";
 import { DataCard, DiagnosticsCard, type SupportServices } from "./SupportCards";
 import { YourDetails } from "./YourDetails";
 
@@ -185,5 +186,98 @@ describe("your details (ADR-0021)", () => {
     expect(await within(card).findByText("Saved. Your trainer will see the change.")).toBeVisible();
     expect(await within(card).findByText("Asha Ramesh")).toBeInTheDocument();
     expect(calls).toEqual([{ name: "Asha Ramesh", registerNumber: "711726UCS123" }]);
+  });
+  it("turns on Teach with an employee ID and department, and back with a register number", async () => {
+    type P = {
+      name: string;
+      register_number: string;
+      recorded_at: string;
+      role: "student" | "teacher";
+      department: string | null;
+    };
+    let profile: P = {
+      name: "Lakshmi K",
+      register_number: "711726UCS123",
+      recorded_at: "t1",
+      role: "student",
+      department: null,
+    };
+    const teacherCalls: unknown[] = [];
+    const studentCalls: unknown[] = [];
+    mockCommands({
+      get_student_profile: () => ({
+        profile,
+        register_example: "711726UCS123",
+        employee_id_example: "902209",
+        departments: ["Computer Science and Engineering", "Information Technology"],
+      }),
+      set_teacher_profile: (args) => {
+        teacherCalls.push(args);
+        profile = {
+          name: String(args.name),
+          register_number: String(args.employeeId),
+          recorded_at: "t2",
+          role: "teacher",
+          department: String(args.department),
+        };
+        return profile;
+      },
+      set_student_profile: (args) => {
+        studentCalls.push(args);
+        profile = {
+          name: String(args.name),
+          register_number: String(args.registerNumber),
+          recorded_at: "t3",
+          role: "student",
+          department: null,
+        };
+        return profile;
+      },
+    });
+    const { container } = wrap(<YourDetails />);
+    const card = (await screen.findByRole("heading", { name: "Your details" })).closest(
+      "section",
+    ) as HTMLElement;
+    const toggle = await within(card).findByRole("checkbox", { name: "I am a teacher" });
+    expect(toggle).not.toBeChecked();
+
+    await userEvent.click(toggle);
+    expect(card).toHaveTextContent("Give your employee ID and department to use Teach.");
+    // A register number is never carried over as an employee ID.
+    expect(within(card).getByLabelText("Employee ID")).toHaveValue("");
+    expect((await axe(container)).violations).toEqual([]);
+    await userEvent.type(within(card).getByLabelText("Employee ID"), "90220");
+    await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
+    expect(within(card).getByText("Your employee ID has 6 digits, like 902209.")).toHaveRole(
+      "alert",
+    );
+    expect(within(card).getByText("Choose your department.")).toHaveRole("alert");
+    expect(within(card).getByLabelText("Employee ID")).toHaveFocus();
+    await userEvent.type(within(card).getByLabelText("Employee ID"), "9");
+    await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
+    expect(within(card).getAllByRole("alert")).toHaveLength(1);
+    await chooseOption("Department", "Other (type it)");
+    await userEvent.type(within(card).getByLabelText("Your department"), "Physics");
+    await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
+    const check = within(card).getByRole("group", { name: "Check your details" });
+    expect(check).toHaveTextContent("902209");
+    expect(check).toHaveTextContent("Physics");
+    await userEvent.click(within(check).getByRole("button", { name: "Save my details" }));
+    expect(await within(card).findByText("Saved. Your trainer will see the change.")).toBeVisible();
+    expect(teacherCalls).toEqual([
+      { name: "Lakshmi K", employeeId: "902209", department: "Physics" },
+    ]);
+    expect(within(card).getByRole("checkbox", { name: "I am a teacher" })).toBeChecked();
+    expect(card).toHaveTextContent("Employee ID902209");
+
+    // Back to student: the register number is asked again, not the employee ID reused.
+    await userEvent.click(within(card).getByRole("checkbox", { name: "I am a teacher" }));
+    expect(card).toHaveTextContent("Give your register number to learn as a student.");
+    expect(within(card).getByLabelText("Register number")).toHaveValue("");
+    await userEvent.type(within(card).getByLabelText("Register number"), "711726UCS123");
+    await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
+    await userEvent.click(within(card).getByRole("button", { name: "Save my details" }));
+    expect(await within(card).findByText("Register number")).toBeInTheDocument();
+    expect(studentCalls).toEqual([{ name: "Lakshmi K", registerNumber: "711726UCS123" }]);
   });
 });

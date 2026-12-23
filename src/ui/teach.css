@@ -54,6 +54,13 @@ main.teaching {
 .teaching .teach-bar .muted {
   color: var(--color-shell-muted);
 }
+.teach-who {
+  color: var(--color-shell-text);
+  font-weight: 600;
+}
+.teach-who .muted {
+  font-weight: 400;
+}
 .teach-bar .mode-switch {
   background: transparent;
   border: var(--rule) solid var(--color-shell-rule);

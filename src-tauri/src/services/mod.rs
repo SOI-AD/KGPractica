@@ -21,6 +21,7 @@ pub mod profile;
 pub mod progression;
 pub mod projects;
 pub mod runtime_packs;
+pub mod sender;
 pub mod settings;
 pub mod snapshot;
 pub mod submission;

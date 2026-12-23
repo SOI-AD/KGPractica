@@ -103,6 +103,7 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "github_disconnect",
     "get_student_profile",
     "set_student_profile",
+    "set_teacher_profile",
     "get_fork",
     "link_fork",
     "submission_status",

@@ -27,6 +27,7 @@ function student(over: Partial<StudentRow> & { fork: string }): StudentRow {
     login: over.fork.split("/")[0] ?? "x",
     name: null,
     register_number: null,
+    teacher: false,
     data: "full",
     content_version: "1.0.0",
     last_sent: daysAgo(1),
@@ -201,7 +202,7 @@ describe("gradebook analytics", () => {
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(6);
     expect(lines[0]).toContain("Checkpoint: Count the parcels");
-    expect(lines[1]).toContain("Asha R,711726UCS123,asha,In progress,50");
+    expect(lines[1]).toContain("Asha R,711726UCS123,Student,asha,In progress,50");
     expect(csv).toContain("'=HYPERLINK(1)");
     expect(csv).not.toMatch(/(^|,)=HYPERLINK/m);
   });

@@ -25,6 +25,7 @@ const course = (over: Partial<WaitingCourse> = {}): WaitingCourse => ({
     wasted: 100_000,
     by_part: [{ step: "lesson", requests: 5, tokens: 210_000 }],
   },
+  sender: null,
   ...over,
 });
 
@@ -81,6 +82,19 @@ describe("Approvals", () => {
     ).toBeVisible();
     expect(decisions).toEqual([{ request: 14, decision: { kind: "approve" } }]);
     expect(await screen.findByText("Nothing waits for approval")).toBeVisible();
+  });
+
+  it("names the teacher who sent a course, but never their employee ID", async () => {
+    open({
+      list_reviews: () => ({
+        owner: true,
+        courses: [course({ sender: { name: "Lakshmi K", department: "Information Technology" } })],
+      }),
+    });
+    const box = await card("Shop totals");
+    expect(
+      within(box).getByText(/sent by Lakshmi K \(Information Technology\), @ada/),
+    ).toBeVisible();
   });
 
   it("never offers approval to the author or before the check has passed", async () => {

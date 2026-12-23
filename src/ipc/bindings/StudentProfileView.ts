@@ -2,6 +2,6 @@
 import type { StudentProfile } from "./StudentProfile";
 
 /**
- * What setup shows: the saved details, if any, and an example register number.
+ * What setup shows: the saved details, if any, and the examples and choices it offers.
  */
-export type StudentProfileView = { profile: StudentProfile | null, register_example: string, };
+export type StudentProfileView = { profile: StudentProfile | null, register_example: string, employee_id_example: string, departments: Array<string>, };

@@ -114,12 +114,66 @@ pub fn normalize_name(input: &str) -> AppResult<String> {
     Ok(name)
 }
 
-/// What setup shows: the saved details, if any, and an example register number.
+/// A teacher's employee ID (ADR-0048): exactly six digits, as in `902209`. Spaces are dropped.
+pub const EMPLOYEE_ID_EXAMPLE: &str = "902209";
+const MAX_DEPARTMENT: usize = 60;
+
+/// Departments offered in setup; a teacher may also type their own. An institution setting,
+/// like the register-number format.
+pub const DEPARTMENTS: &[&str] = &[
+    "Computer Science and Engineering",
+    "Information Technology",
+    "Electronics and Communication Engineering",
+    "Electrical and Electronics Engineering",
+    "Artificial Intelligence and Data Science",
+    "Computer Science and Business Systems",
+    "Mechanical Engineering",
+    "Science and Humanities",
+];
+
+/// The employee ID in one form, or a teacher-facing error.
+pub fn normalize_employee_id(input: &str) -> AppResult<String> {
+    let value: String = input.chars().filter(|c| !c.is_whitespace()).collect();
+    if value.is_empty() {
+        return Err(invalid("Enter your employee ID."));
+    }
+    if value.len() != 6 || !value.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(invalid(&format!(
+            "Your employee ID has 6 digits, like {EMPLOYEE_ID_EXAMPLE}."
+        )));
+    }
+    Ok(value)
+}
+
+/// The department with spaces tidied, or a teacher-facing error. Letters, digits, spaces and
+/// `&`, `.`, `-`, `(`, `)` are allowed.
+pub fn normalize_department(input: &str) -> AppResult<String> {
+    let value = input.split_whitespace().collect::<Vec<_>>().join(" ");
+    if value.is_empty() {
+        return Err(invalid("Choose your department."));
+    }
+    if value.chars().count() > MAX_DEPARTMENT {
+        return Err(invalid(
+            "The department name is too long. Use at most 60 letters.",
+        ));
+    }
+    let allowed = |c: char| c.is_alphanumeric() || matches!(c, ' ' | '&' | '.' | '-' | '(' | ')');
+    if !value.chars().any(char::is_alphabetic) || !value.chars().all(allowed) {
+        return Err(invalid(
+            "Use only letters, numbers, spaces and & . - ( ) in the department name.",
+        ));
+    }
+    Ok(value)
+}
+
+/// What setup shows: the saved details, if any, and the examples and choices it offers.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct StudentProfileView {
     pub profile: Option<StudentProfile>,
     pub register_example: String,
+    pub employee_id_example: String,
+    pub departments: Vec<String>,
 }
 
 /// The fork's repository name: `<register number in small letters>_<project code>`. The code
@@ -202,6 +256,39 @@ mod tests {
         assert!(normalize_name("<script>").is_err());
         assert!(normalize_name("...").is_err());
         assert!(normalize_name(&"a".repeat(101)).is_err());
+    }
+
+    #[test]
+    fn employee_ids_have_six_digits() {
+        assert_eq!(normalize_employee_id("902209").unwrap(), "902209");
+        assert_eq!(normalize_employee_id(" 902 209 ").unwrap(), "902209");
+        for bad in ["90220", "9022091", "90220A", "902-09", "abcdef"] {
+            let err = normalize_employee_id(bad).unwrap_err();
+            assert!(err.message.contains("6 digits, like 902209"), "{bad}");
+        }
+        assert_eq!(
+            normalize_employee_id(" ").unwrap_err().message,
+            "Enter your employee ID."
+        );
+    }
+
+    #[test]
+    fn departments_are_tidied_and_checked() {
+        assert_eq!(
+            normalize_department("  Information   Technology ").unwrap(),
+            "Information Technology"
+        );
+        assert_eq!(
+            normalize_department("AI & DS (2nd shift)").unwrap(),
+            "AI & DS (2nd shift)"
+        );
+        assert!(normalize_department("").is_err());
+        assert!(normalize_department("123").is_err());
+        assert!(normalize_department("<b>CSE</b>").is_err());
+        assert!(normalize_department(&"a".repeat(61)).is_err());
+        for d in DEPARTMENTS {
+            assert_eq!(normalize_department(d).unwrap(), *d);
+        }
     }
 
     #[test]

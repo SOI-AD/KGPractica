@@ -207,6 +207,7 @@ export function gradebookCsv(book: Gradebook, now: number): string {
   const header = [
     "Name",
     "Register number",
+    "Role",
     "GitHub",
     "Status",
     "Progress %",
@@ -236,6 +237,7 @@ export function gradebookCsv(book: Gradebook, now: number): string {
     return [
       s.name,
       s.register_number,
+      s.teacher ? "Teacher" : "Student",
       s.login,
       STATUS_TEXT[studentStatus(s, book.version, now)].text,
       percentDone(s),

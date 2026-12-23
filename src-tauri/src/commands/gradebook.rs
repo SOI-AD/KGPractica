@@ -100,6 +100,8 @@ pub struct StudentRow {
     pub login: String,
     pub name: Option<String>,
     pub register_number: Option<String>,
+    /// The fork belongs to a teacher taking the course (ADR-0048); the number is an employee ID.
+    pub teacher: bool,
     pub data: DataLevel,
     /// The course version the last submission was made with.
     pub content_version: Option<String>,
@@ -721,6 +723,7 @@ fn build_row(course: &Course, data: &ForkData, locked: bool) -> StudentRow {
         login: data.login.clone(),
         name: student.and_then(|s| label(s["name"].as_str()?, 120)),
         register_number: student.and_then(|s| label(s["register_number"].as_str()?, 40)),
+        teacher: student.is_some_and(|s| s["role"] == "teacher"),
         data: data_level,
         content_version: snapshot.and_then(|s| label(s["content_version"].as_str()?, 64)),
         last_sent: snapshot.and_then(|s| label(s["generated_at"].as_str()?, 40)),

@@ -130,6 +130,7 @@ pub fn run() {
             commands::github::github_disconnect,
             commands::profile::get_student_profile,
             commands::profile::set_student_profile,
+            commands::profile::set_teacher_profile,
             commands::github::get_fork,
             commands::github::link_fork,
             commands::submissions::submission_status,

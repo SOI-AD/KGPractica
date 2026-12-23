@@ -53,6 +53,7 @@ not edited in substance; a later ADR supersedes them.
 | [0045](0045-writing-a-course-with-gemini.md) | Writing a course with Gemini in Teach | Accepted |
 | [0046](0046-approving-courses-in-teach.md) | Approving courses in Teach | Accepted |
 | [0047](0047-visual-identity-0-7.md) | Visual identity for 0.7: Sivakasi Press | Accepted |
+| [0048](0048-teacher-setup.md) | Teachers set up the app too | Accepted |
 
 ## Open questions
 

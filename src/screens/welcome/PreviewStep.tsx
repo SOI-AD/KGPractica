@@ -19,7 +19,8 @@ export function repoTitle(repo: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function VersionOption({
+/** One radio card in a setup choice (a course version, or who uses this computer). */
+export function VersionOption({
   name,
   value,
   checked,
