@@ -10,14 +10,15 @@ main.teaching {
 }
 .page.teach-page {
   width: 100%;
-  max-width: 1160px;
-  padding: 0 clamp(1rem, 4vw, 3rem) 3rem;
+  /* The same width and gutters as the learning pages. */
+  max-width: var(--page-max);
+  padding: var(--space-10) var(--page-gutter) var(--space-12);
 }
 /* Teach wears the same navy band as the learning app (ADR-0047), with a
    red-keyline "Teach" label so the workspace is never mistaken for it. */
 .teaching .teach-bar {
   display: block;
-  margin-bottom: var(--space-8);
+  margin-bottom: 0;
   background: var(--color-shell);
   color: var(--color-shell-text);
 }
@@ -27,9 +28,9 @@ main.teaching {
   align-items: center;
   gap: var(--space-4);
   min-height: var(--topbar-height);
-  max-width: 1160px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: var(--space-2) clamp(1rem, 4vw, 3rem);
+  padding: var(--space-2) var(--page-gutter);
 }
 .teach-bar .brand {
   color: var(--color-shell-text);
@@ -262,9 +263,6 @@ main.teaching {
 .teaching h1 {
   font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 1.25;
-}
-.teaching .teach-bar {
-  margin-bottom: 1.5rem;
 }
 .teaching .back-link {
   font-size: 0.88rem;
