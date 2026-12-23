@@ -11,7 +11,8 @@ web
 ## Users
 
 - **Students (primary):** college students, identified by register numbers such as `711726UCS123`. Many start from zero, with no coding experience. English is a second language for many of them. They work self-paced, mostly at home on their own laptops, often without a steady internet connection.
-- **Trainers:** they publish courses as GitHub repositories and follow each student's work through the student's GitHub fork. There is no server. In this deployment, the trainer is also the course publisher.
+- **Trainers:** they publish courses as GitHub repositories and follow each student's work through the student's GitHub fork. There is no server. In this deployment, the trainer is also the course publisher. They see each student of their own courses read-only (ADR-0033) and can share that view with co-trainers by GitHub username (ADR-0034).
+- **Teachers and course owners (primary, in Teach):** teachers make courses in the app's Teach area, by hand from the course template or written with their own Gemini key (ADR-0037, ADR-0042 to ADR-0045). Each course moves through stages on its own page: create, check (the course quality check), preview as a student, then submit for approval. Organization owners approve waiting courses on an Approvals page (ADR-0046); approved courses join the verified course catalogue (ADR-0038).
 - **College management:** they don't use the app. They need a clear, evidenced outcome per student: skills reached, project finished, checkpoints passed.
 
 ## Product Purpose
@@ -27,8 +28,9 @@ Take beginners from zero to a clear, stated outcome (for example, "write, run an
 ## Operating Context
 
 - **First run:** Git check, then "About you" (name and register number), then GitHub sign-in, then choosing a course, then download, the GitHub copy of the course, and the course's Python packages.
-- **Daily use:** a level-by-level path (approved, being built): story, a short Learn card, the task, instant feedback, Next level. Each module ends in a checkpoint. An optional placement test is offered at the start.
-- **Submitting:** always an explicit student action, sent to the student's fork. The trainer reads `submissions/` on GitHub.
+- **Daily use:** a level-by-level path (ADR-0025): story, a short Learn card, the task, instant feedback, Next level. Each module ends in a checkpoint. An optional placement test is offered at the start.
+- **Submitting:** sent to the student's fork automatically after each passed level and finished checkpoint, and retried when offline; otherwise an explicit "Send now" (ADR-0027). The trainer reads `submissions/` on GitHub.
+- **Teaching:** a teacher works on one course at a time in Teach, often over several sessions, and needs to see which stage it is in and what the check found. AI writing shows live progress and token totals.
 
 ## Capabilities and Constraints
 
@@ -40,7 +42,8 @@ Take beginners from zero to a clear, stated outcome (for example, "write, run an
 
 - Product name: **KGPractica**.
 - College brand: **KGiSL Institute of Technology (KiTE)**, tagline "co-Kreate your Genius". Brand colours, sampled from the official logo (`https://www.kgkite.ac.in/wp-content/uploads/2025/12/KiTE.png`): **navy `#2E276C`** (main) and **red `#DA2A28`** (accent, used sparingly). The user confirmed these as the colours to use.
-- The logo file itself is not bundled. Using the college logo in the app is an open decision.
+- The KG Practica app mark (`src-tauri/icons/app-icon.svg`, code brackets around a pass tick) is the product's own logo since 0.6.1.
+- The KiTE logo file is not bundled. Using the college logo in the app stays an open decision (confirmed not yet, December 2026).
 
 ## Evidence on Hand
 
