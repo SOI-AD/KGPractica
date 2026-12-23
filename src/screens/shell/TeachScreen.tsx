@@ -30,44 +30,49 @@ export function TeachScreen() {
       ? new URLSearchParams(location.search).get("id")
       : null;
   return (
-    <main className="page teaching">
+    <main className="teaching">
+      {/* The bar runs the full window width, like the learning app's bar (ADR-0047). */}
       <header className="teach-bar">
-        <span className="brand">
-          <BrandMark />
-          <span className="brand-name">KGPractica</span>
-          <span className="teach-tag">Teach</span>
-        </span>
-        <span className="teach-bar-end">
-          {user && <span className="muted">@{user.login}</span>}
-          <Link to={routes.home} className="mode-switch">
-            <ArrowLeftIcon />
-            Back to learning
-          </Link>
-        </span>
+        <div className="teach-bar-inner">
+          <span className="brand">
+            <BrandMark />
+            <span className="brand-name">KGPractica</span>
+            <span className="teach-tag">Teach</span>
+          </span>
+          <span className="teach-bar-end">
+            {user && <span className="muted">@{user.login}</span>}
+            <Link to={routes.home} className="mode-switch">
+              <ArrowLeftIcon />
+              Back to learning
+            </Link>
+          </span>
+        </div>
       </header>
-      {creating ? (
-        draft ? (
-          <DraftPage key={draft} id={draft} />
+      <div className="page teach-page">
+        {creating ? (
+          draft ? (
+            <DraftPage key={draft} id={draft} />
+          ) : (
+            <DraftsPage />
+          )
+        ) : user ? (
+          <TeachRoutes key={user.id} login={user.login} id={user.id} />
+        ) : account.isPending ? (
+          <StateView kind="loading" title="Checking GitHub…" />
         ) : (
-          <DraftsPage />
-        )
-      ) : user ? (
-        <TeachRoutes key={user.id} login={user.login} id={user.id} />
-      ) : account.isPending ? (
-        <StateView kind="loading" title="Checking GitHub…" />
-      ) : (
-        <section className="teach-signin">
-          <h1>Sign in to teach</h1>
-          <p>
-            Sign in with the GitHub account that owns your courses. KGPractica also asks to read
-            your organization memberships, to find your organization’s courses.
-          </p>
-          <GitHubCard services={{ ...services, start: () => githubSignInStart(true) }} />
-          <p>
-            You can <Link to={routes.teachCreate}>create a course</Link> without signing in.
-          </p>
-        </section>
-      )}
+          <section className="teach-signin">
+            <h1>Sign in to teach</h1>
+            <p>
+              Sign in with the GitHub account that owns your courses. KGPractica also asks to read
+              your organization memberships, to find your organization’s courses.
+            </p>
+            <GitHubCard services={{ ...services, start: () => githubSignInStart(true) }} />
+            <p>
+              You can <Link to={routes.teachCreate}>create a course</Link> without signing in.
+            </p>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

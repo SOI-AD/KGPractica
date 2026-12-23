@@ -1,23 +1,35 @@
 /* Teach: courses, gradebook and student pages (ADR-0033). */
-.page.teaching {
+/* The workspace fills the window; its content sits in the centred page below the bar. */
+main.teaching {
   width: 100%;
-  max-width: 1160px;
-  padding: 1.4rem clamp(1rem, 4vw, 3rem) 3rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.page.teach-page {
+  width: 100%;
+  max-width: 1160px;
+  padding: 0 clamp(1rem, 4vw, 3rem) 3rem;
+}
 /* Teach wears the same navy band as the learning app (ADR-0047), with a
    red-keyline "Teach" label so the workspace is never mistaken for it. */
-.teach-bar {
+.teaching .teach-bar {
+  display: block;
+  margin-bottom: var(--space-8);
+  background: var(--color-shell);
+  color: var(--color-shell-text);
+}
+.teach-bar-inner {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
   min-height: var(--topbar-height);
-  margin-bottom: var(--space-8);
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-shell);
-  color: var(--color-shell-text);
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: var(--space-2) clamp(1rem, 4vw, 3rem);
 }
 .teach-bar .brand {
   color: var(--color-shell-text);
