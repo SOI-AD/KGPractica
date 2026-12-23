@@ -697,7 +697,7 @@ impl Job<'_> {
             problems = match self.course.problems(step, plan, &files) {
                 Ok(problems) => problems,
                 Err(e) => {
-                    self.record(&req, Outcome::Lost, used);
+                    self.record(&req, Outcome::Lost, used, &[]);
                     return Err(e.into());
                 }
             };
@@ -706,12 +706,13 @@ impl Job<'_> {
             } else {
                 Outcome::Mistakes
             };
-            self.record(&req, outcome, used);
             // A file in a forbidden place is dropped. That alone is no reason to ask again.
             if problems.is_empty() {
+                self.record(&req, outcome, used, &[]);
                 return Ok(files);
             }
             problems.extend(refused);
+            self.record(&req, outcome, used, &problems);
         }
         let shown = problems
             .iter()
@@ -723,7 +724,9 @@ impl Job<'_> {
 
     /// One request. Waits when the per-minute limit is used up.
     /// Adds a request's tokens to the job and to the course's record.
-    fn record(&self, req: &Req, outcome: Outcome, used: Option<Usage>) {
+    /// `problems` are the check's mistakes in the answer: the first few are kept, so that the
+    /// instructions behind the most frequent ones can be improved.
+    fn record(&self, req: &Req, outcome: Outcome, used: Option<Usage>, problems: &[String]) {
         let Some(used) = used else {
             return;
         };
@@ -739,6 +742,11 @@ impl Job<'_> {
             attempt: req.attempt,
             light: req.light,
             outcome,
+            problems: problems
+                .iter()
+                .take(usage::KEPT_PROBLEMS)
+                .map(|p| p.chars().take(300).collect())
+                .collect(),
             usage: used,
         };
         // The record helps to save tokens; it must not stop the writing.
@@ -783,12 +791,12 @@ impl Job<'_> {
                 Ok(text) => return Ok((text, used)),
                 // A wait of many minutes is not a per-minute limit; the teacher should know.
                 Err(AiError::Busy(seconds)) if waits < MAX_WAITS && seconds <= 300 => {
-                    self.record(req, Outcome::Lost, used);
+                    self.record(req, Outcome::Lost, used, &[]);
                     waits += 1;
                     self.wait(seconds)?;
                 }
                 Err(e) => {
-                    self.record(req, Outcome::Lost, used);
+                    self.record(req, Outcome::Lost, used, &[]);
                     return Err(e);
                 }
             }

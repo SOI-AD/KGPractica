@@ -57,6 +57,9 @@ pub enum Outcome {
     Lost,
 }
 
+/// How many of an answer's mistakes the record keeps.
+pub const KEPT_PROBLEMS: usize = 5;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     /// RFC 3339, UTC.
@@ -69,6 +72,9 @@ pub struct Entry {
     #[serde(default)]
     pub light: bool,
     pub outcome: Outcome,
+    /// The first mistakes the check found in the answer, shortened. Empty when it was saved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub problems: Vec<String>,
     pub usage: Usage,
 }
 
@@ -179,6 +185,7 @@ mod tests {
             attempt: 1,
             light: false,
             outcome,
+            problems: Vec::new(),
             usage: Usage {
                 input: 100,
                 cached: 40,

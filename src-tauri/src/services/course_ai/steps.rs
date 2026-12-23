@@ -244,7 +244,15 @@ impl Course<'_> {
                         ""
                     }
                 );
-                files.insert(OUTLINE.to_owned(), self.read(OUTLINE)?);
+                let outline = self.read(OUTLINE)?;
+                // A change may rewrite the outline, so it needs all of it.
+                let outline = if matches!(step, Step::Change(..)) {
+                    outline
+                } else {
+                    task += FOCUSED;
+                    focused_outline(&outline, &m.id)
+                };
+                files.insert(OUTLINE.to_owned(), outline);
                 if !matches!(step, Step::Lesson(_) | Step::Cards(_)) {
                     files.extend(self.project_before(plan, i)?);
                     files.extend(self.files_in(&solutions_dir(m))?);
@@ -621,6 +629,36 @@ fn place(d: &Diagnostic) -> String {
         .map(|l| format!(" ({l})"))
         .unwrap_or_default();
     format!("{file}{location}: {}", d.message)
+}
+
+const FOCUSED: &str = "\n\nThe blueprint shows only this module in full. The other modules are shortened to their title and objectives, so that you know what the learners meet before and after it.";
+
+/// The outline for one module's step: that module in full, the others by title and objectives,
+/// and only this module's syllabus topics and placement questions. Most of a request is the
+/// outline otherwise, and a module's step needs nothing more of the others. It is sent without
+/// indentation. An outline that cannot be read is sent as it is.
+pub fn focused_outline(text: &str, module: &str) -> String {
+    let Ok(mut outline) = serde_json::from_str::<Value>(text) else {
+        return text.to_owned();
+    };
+    let mine = |v: &Value| v["module"] == module;
+    if let Some(modules) = outline.get_mut("modules").and_then(Value::as_array_mut) {
+        for m in modules.iter_mut().filter(|m| m["id"] != module) {
+            let short: serde_json::Map<String, Value> = ["id", "title", "order", "objectives"]
+                .into_iter()
+                .filter_map(|k| Some((k.to_owned(), m.get(k)?.clone())))
+                .collect();
+            *m = Value::Object(short);
+        }
+    }
+    for list in ["syllabus", "placement"] {
+        if let Some(items) = outline.get_mut(list).and_then(Value::as_array_mut) {
+            items.retain(mine);
+        }
+    }
+    let mut out = outline.to_string();
+    out.push('\n');
+    out
 }
 
 fn list(problems: &[String]) -> String {

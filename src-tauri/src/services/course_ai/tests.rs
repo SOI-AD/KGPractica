@@ -409,6 +409,11 @@ fn a_light_try_with_mistakes_is_tried_again_with_full_thinking() {
         .map(|r| r["light"] == true)
         .collect();
     assert_eq!(light, [false, true, false, true]);
+    // A try with mistakes keeps the first few of them, so the instructions can be improved.
+    let problems = &record["requests"][1]["problems"];
+    assert!(!problems.as_array().unwrap().is_empty(), "{record}");
+    assert!(problems.as_array().unwrap().len() <= usage::KEPT_PROBLEMS);
+    assert!(record["requests"][2].get("problems").is_none());
 }
 
 #[test]
@@ -716,4 +721,59 @@ fn every_step_only_sends_files_the_template_has() {
         // Small enough for a free plan's limit per minute.
         assert!(prompt.len() < 120_000, "{step:?}: {}", prompt.len());
     }
+}
+
+#[test]
+fn a_module_step_gets_only_its_own_module_of_the_outline_in_full() {
+    let w = World::with_outline();
+    let folder = w.folder();
+    let course = Course {
+        folder: &folder,
+        staging: w.dir.path(),
+    };
+    let plan = course.outline().unwrap().unwrap();
+    let sent = |step: &Step| {
+        let prompt = course.prompt(step, Some(&plan)).unwrap();
+        let start = prompt
+            .find(&format!("<file path=\"{OUTLINE}\">\n"))
+            .unwrap();
+        let text = &prompt[start..];
+        let text = &text[text.find('\n').unwrap() + 1..text.find("\n</file>").unwrap()];
+        serde_json::from_str::<Value>(text).unwrap()
+    };
+    let full: Value = serde_json::from_str(&w.get(OUTLINE)).unwrap();
+    for step in [
+        Step::Tasks(1),
+        Step::Lesson(1),
+        Step::Cards(1),
+        Step::Fix(1, vec!["x".into()]),
+    ] {
+        let focused = sent(&step);
+        let modules = focused["modules"].as_array().unwrap();
+        assert_eq!(modules[1], full["modules"][1], "{step:?}");
+        let other: Vec<&String> = modules[0].as_object().unwrap().keys().collect();
+        assert_eq!(other, ["id", "objectives", "order", "title"], "{step:?}");
+        for list in ["syllabus", "placement"] {
+            let items = focused
+                .get(list)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten();
+            assert!(
+                items.into_iter().all(|i| i["module"] == "m2-b"),
+                "{step:?} {list}"
+            );
+        }
+        assert_eq!(focused["project"], full["project"]);
+        assert!(
+            course
+                .prompt(&step, Some(&plan))
+                .unwrap()
+                .contains("shortened to their title")
+        );
+    }
+    // A change may rewrite the outline, so it sees all of it.
+    assert_eq!(sent(&Step::Change(1, "x".into())), full);
+    // An outline that cannot be read is sent as it is.
+    assert_eq!(steps::focused_outline("not json", "m1-a"), "not json");
 }
