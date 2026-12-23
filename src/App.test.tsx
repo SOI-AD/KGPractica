@@ -418,10 +418,10 @@ describe("About you (ADR-0021)", () => {
     expect(screen.queryByLabelText("Register number")).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
     await userEvent.type(screen.getByLabelText("Your name"), "Lakshmi K");
-    await userEvent.type(screen.getByLabelText("Employee ID"), "902 209");
+    await userEvent.type(screen.getByLabelText("Employee ID"), "900 001");
     await chooseOption("Department", "Information Technology");
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByRole("group", { name: "Check your details" })).toHaveTextContent("902209");
+    expect(screen.getByRole("group", { name: "Check your details" })).toHaveTextContent("900001");
     await userEvent.click(screen.getByRole("button", { name: "Yes, these are right" }));
     expect(
       await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
@@ -430,7 +430,7 @@ describe("About you (ADR-0021)", () => {
     expect(screen.getByLabelText("Course address")).toBeInTheDocument();
     expect(saved).toEqual({
       name: "Lakshmi K",
-      register_number: "902209",
+      register_number: "900001",
       role: "teacher",
       department: "Information Technology",
     });

@@ -72,7 +72,7 @@ mod tests {
     fn profile(role: Role) -> StudentProfile {
         StudentProfile {
             name: "Lakshmi K".into(),
-            register_number: "902209".into(),
+            register_number: "900001".into(),
             recorded_at: "2026-12-23T10:00:00Z".into(),
             role,
             department: (role == Role::Teacher).then(|| "Information Technology".into()),
@@ -84,7 +84,7 @@ mod tests {
         let sender = of(Some(&profile(Role::Teacher))).unwrap();
         let note = request_note(Some(&sender));
         assert!(note.starts_with("Sent by Lakshmi K, Information Technology."));
-        assert!(!note.contains("902209"));
+        assert!(!note.contains("900001"));
         assert_eq!(read_note(&format!("Course text\n\n{note}")), Some(sender));
         assert_eq!(of(Some(&profile(Role::Student))), None);
         assert_eq!(of(None), None);

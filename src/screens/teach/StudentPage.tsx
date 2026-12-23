@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Paged } from "../../ui/components/Pager";
 import { useState } from "react";
 import { Link } from "react-router";
 import { routes } from "../../app/routes";
@@ -231,54 +232,62 @@ export function StudentView({
                     <details onToggle={(e) => setHistoryOpen(e.currentTarget.open)}>
                       <summary>Attempt history ({detail.attempts.length})</summary>
                       {historyOpen && (
-                        <div className="table-scroll">
-                          <table className="gradebook">
-                            <thead>
-                              <tr>
-                                <th scope="col">When</th>
-                                <th scope="col">Task</th>
-                                <th scope="col">Result</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {detail.attempts.slice(0, 500).map((a, i) => (
-                                <tr key={`${a.at}-${String(i)}`}>
-                                  <td>{new Date(a.at).toLocaleString()}</td>
-                                  <td>
-                                    {a.activity_id
-                                      ? (activityLabels.get(
-                                          `${a.module_id ?? ""}/${a.activity_id}`,
-                                        ) ?? a.activity_id)
-                                      : a.kind.replace(/_/g, " ")}
-                                    <small className="muted">{moduleTitle(a.module_id)}</small>
-                                  </td>
-                                  <td>
-                                    {a.passed === null ? (
-                                      a.score !== null && a.max_score ? (
-                                        attemptMark(a.score, a.max_score)
-                                      ) : (
-                                        "—"
-                                      )
-                                    ) : (
-                                      <StatusBadge tone={a.passed ? "success" : "danger"}>
-                                        {a.passed
-                                          ? "Passed"
-                                          : a.score !== null && a.max_score
-                                            ? `Failed ${attemptMark(a.score, a.max_score)}`
-                                            : "Failed"}
-                                      </StatusBadge>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {detail.attempts.length > 500 && (
-                            <p className="muted">
-                              Showing the latest 500 of {detail.attempts.length}.
-                            </p>
+                        <Paged
+                          items={detail.attempts.slice(0, 500)}
+                          perPage={25}
+                          name="Attempt history"
+                        >
+                          {(page) => (
+                            <div className="table-scroll">
+                              <table className="gradebook">
+                                <thead>
+                                  <tr>
+                                    <th scope="col">When</th>
+                                    <th scope="col">Task</th>
+                                    <th scope="col">Result</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {page.map((a, i) => (
+                                    <tr key={`${a.at}-${String(i)}`}>
+                                      <td>{new Date(a.at).toLocaleString()}</td>
+                                      <td>
+                                        {a.activity_id
+                                          ? (activityLabels.get(
+                                              `${a.module_id ?? ""}/${a.activity_id}`,
+                                            ) ?? a.activity_id)
+                                          : a.kind.replace(/_/g, " ")}
+                                        <small className="muted">{moduleTitle(a.module_id)}</small>
+                                      </td>
+                                      <td>
+                                        {a.passed === null ? (
+                                          a.score !== null && a.max_score ? (
+                                            attemptMark(a.score, a.max_score)
+                                          ) : (
+                                            "—"
+                                          )
+                                        ) : (
+                                          <StatusBadge tone={a.passed ? "success" : "danger"}>
+                                            {a.passed
+                                              ? "Passed"
+                                              : a.score !== null && a.max_score
+                                                ? `Failed ${attemptMark(a.score, a.max_score)}`
+                                                : "Failed"}
+                                          </StatusBadge>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                              {detail.attempts.length > 500 && (
+                                <p className="muted">
+                                  Showing the latest 500 of {detail.attempts.length}.
+                                </p>
+                              )}
+                            </div>
                           )}
-                        </div>
+                        </Paged>
                       )}
                     </details>
                   )}
@@ -592,27 +601,33 @@ function CheckpointLog({
           {detail.events.length > 0 && (
             <>
               <h2>Timeline</h2>
-              <ol className="event-timeline">
-                {detail.events.map((e) => (
-                  <li
-                    key={e.seq}
-                    className={
-                      e.action === "away" || e.kind !== "checkpoint_focus"
-                        ? "is-notable"
-                        : undefined
-                    }
-                  >
-                    <time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
-                    <span>
-                      {e.kind === "checkpoint_focus"
-                        ? (ACTION_TEXT[e.action ?? ""] ?? e.action ?? "Checkpoint event")
-                        : e.kind.replace(/_/g, " ")}
-                      {e.module_id && <span className="muted"> · {moduleTitle(e.module_id)}</span>}
-                      {e.detail && <small className="muted">{e.detail}</small>}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <Paged items={detail.events} perPage={25} name="Timeline">
+                {(page) => (
+                  <ol className="event-timeline">
+                    {page.map((e) => (
+                      <li
+                        key={e.seq}
+                        className={
+                          e.action === "away" || e.kind !== "checkpoint_focus"
+                            ? "is-notable"
+                            : undefined
+                        }
+                      >
+                        <time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
+                        <span>
+                          {e.kind === "checkpoint_focus"
+                            ? (ACTION_TEXT[e.action ?? ""] ?? e.action ?? "Checkpoint event")
+                            : e.kind.replace(/_/g, " ")}
+                          {e.module_id && (
+                            <span className="muted"> · {moduleTitle(e.module_id)}</span>
+                          )}
+                          {e.detail && <small className="muted">{e.detail}</small>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Paged>
             </>
           )}
         </>

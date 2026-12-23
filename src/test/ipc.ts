@@ -9,13 +9,13 @@ const DEPARTMENTS = ["Computer Science and Engineering", "Information Technology
 export const TEACHER_PROFILE = () => ({
   profile: {
     name: "Lakshmi K",
-    register_number: "902209",
+    register_number: "900001",
     recorded_at: "2026-01-01T00:00:00Z",
     role: "teacher",
     department: "Information Technology",
   },
   register_example: "711726UCS123",
-  employee_id_example: "902209",
+  employee_id_example: "900001",
   departments: DEPARTMENTS,
 });
 
@@ -45,7 +45,7 @@ const DEFAULTS: Record<string, Handler> = {
       department: null,
     },
     register_example: "711726UCS123",
-    employee_id_example: "902209",
+    employee_id_example: "900001",
     departments: DEPARTMENTS,
   }),
   // Every installed course has its fork unless a test says otherwise (ADR-0019 gate).

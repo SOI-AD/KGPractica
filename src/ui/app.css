@@ -5527,3 +5527,21 @@ a.level-label.is-done:hover {
   color: var(--color-text-muted);
   font-size: 0.85rem;
 }
+
+/* Pages of a long list (ui/components/Pager.tsx). */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  font-size: 0.9rem;
+}
+.pager .btn {
+  font-size: 0.88rem;
+  padding: 0.45rem 0.75rem;
+}
+.pager [role="status"] {
+  font-variant-numeric: tabular-nums;
+}

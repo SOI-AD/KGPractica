@@ -208,7 +208,7 @@ describe("your details (ADR-0021)", () => {
       get_student_profile: () => ({
         profile,
         register_example: "711726UCS123",
-        employee_id_example: "902209",
+        employee_id_example: "900001",
         departments: ["Computer Science and Engineering", "Information Technology"],
       }),
       set_teacher_profile: (args) => {
@@ -246,29 +246,29 @@ describe("your details (ADR-0021)", () => {
     // A register number is never carried over as an employee ID.
     expect(within(card).getByLabelText("Employee ID")).toHaveValue("");
     expect((await axe(container)).violations).toEqual([]);
-    await userEvent.type(within(card).getByLabelText("Employee ID"), "90220");
+    await userEvent.type(within(card).getByLabelText("Employee ID"), "90000");
     await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
-    expect(within(card).getByText("Your employee ID has 6 digits, like 902209.")).toHaveRole(
+    expect(within(card).getByText("Your employee ID has 6 digits, like 900001.")).toHaveRole(
       "alert",
     );
     expect(within(card).getByText("Choose your department.")).toHaveRole("alert");
     expect(within(card).getByLabelText("Employee ID")).toHaveFocus();
-    await userEvent.type(within(card).getByLabelText("Employee ID"), "9");
+    await userEvent.type(within(card).getByLabelText("Employee ID"), "1");
     await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
     expect(within(card).getAllByRole("alert")).toHaveLength(1);
     await chooseOption("Department", "Other (type it)");
     await userEvent.type(within(card).getByLabelText("Your department"), "Physics");
     await userEvent.click(within(card).getByRole("button", { name: "Continue" }));
     const check = within(card).getByRole("group", { name: "Check your details" });
-    expect(check).toHaveTextContent("902209");
+    expect(check).toHaveTextContent("900001");
     expect(check).toHaveTextContent("Physics");
     await userEvent.click(within(check).getByRole("button", { name: "Save my details" }));
     expect(await within(card).findByText("Saved. Your trainer will see the change.")).toBeVisible();
     expect(teacherCalls).toEqual([
-      { name: "Lakshmi K", employeeId: "902209", department: "Physics" },
+      { name: "Lakshmi K", employeeId: "900001", department: "Physics" },
     ]);
     expect(within(card).getByRole("checkbox", { name: "I am a teacher" })).toBeChecked();
-    expect(card).toHaveTextContent("Employee ID902209");
+    expect(card).toHaveTextContent("Employee ID900001");
 
     // Back to student: the register number is asked again, not the employee ID reused.
     await userEvent.click(within(card).getByRole("checkbox", { name: "I am a teacher" }));

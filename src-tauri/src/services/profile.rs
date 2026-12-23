@@ -114,8 +114,8 @@ pub fn normalize_name(input: &str) -> AppResult<String> {
     Ok(name)
 }
 
-/// A teacher's employee ID (ADR-0048): exactly six digits, as in `902209`. Spaces are dropped.
-pub const EMPLOYEE_ID_EXAMPLE: &str = "902209";
+/// A teacher's employee ID (ADR-0048): exactly six digits, as in `900001`. Spaces are dropped.
+pub const EMPLOYEE_ID_EXAMPLE: &str = "900001";
 const MAX_DEPARTMENT: usize = 60;
 
 /// Departments offered in setup; a teacher may also type their own. An institution setting,
@@ -260,11 +260,11 @@ mod tests {
 
     #[test]
     fn employee_ids_have_six_digits() {
-        assert_eq!(normalize_employee_id("902209").unwrap(), "902209");
-        assert_eq!(normalize_employee_id(" 902 209 ").unwrap(), "902209");
-        for bad in ["90220", "9022091", "90220A", "902-09", "abcdef"] {
+        assert_eq!(normalize_employee_id("900001").unwrap(), "900001");
+        assert_eq!(normalize_employee_id(" 900 001 ").unwrap(), "900001");
+        for bad in ["90220", "9000011", "90220A", "902-09", "abcdef"] {
             let err = normalize_employee_id(bad).unwrap_err();
-            assert!(err.message.contains("6 digits, like 902209"), "{bad}");
+            assert!(err.message.contains("6 digits, like 900001"), "{bad}");
         }
         assert_eq!(
             normalize_employee_id(" ").unwrap_err().message,

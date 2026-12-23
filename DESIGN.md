@@ -314,6 +314,10 @@ and visualization (ADR-0016, ADR-0017, ADR-0018).
     also serves screen-reader users.
 11. **Limits are explained.** When a trace or output is cut short, say why and what to try
     (for example, "Showing the first 1,000 steps. Try a smaller input.").
+    Long lists are paged with Previous, Next and "Page 2 of 4" (`ui/components/Pager.tsx`):
+    10 skills, 25 students in a gradebook, 12 courses in Teach, 10 drafts or waiting courses,
+    and 25 attempts or timeline events on a student's page. A search, filter or sort change goes
+    back to the first page.
 12. **Plain words for learners.** Students start from zero, so student screens never use the
     app's technical vocabulary. Say what happens, in the learner's terms:
 

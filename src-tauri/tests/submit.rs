@@ -411,7 +411,7 @@ fn student_details_are_submitted_with_every_correction() {
         .record_profile(
             kgpractica_store::profile::Role::Teacher,
             "Asha Ramesh",
-            "902209",
+            "900001",
             Some("Information Technology"),
             "2026-12-16T09:00:00Z",
         )
@@ -425,7 +425,7 @@ fn student_details_are_submitted_with_every_correction() {
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(student["role"], "teacher");
-    assert_eq!(student["register_number"], "902209");
+    assert_eq!(student["register_number"], "900001");
     assert_eq!(student["department"], "Information Technology");
     assert_eq!(student["history"].as_array().unwrap().len(), 3);
     assert_eq!(student["history"][1]["role"], "student");

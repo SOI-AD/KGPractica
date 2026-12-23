@@ -1,4 +1,5 @@
 import { PracticeInsights } from "./PracticeInsights";
+import { Pager } from "../../ui/components/Pager";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -171,33 +172,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "practising", label: "Practising" },
   { key: "not_started", label: "Not started" },
 ];
-
-function Pager({
-  page,
-  pages,
-  onPage,
-  name,
-}: {
-  page: number;
-  pages: number;
-  onPage: (page: number) => void;
-  name: string;
-}) {
-  if (pages < 2) return null;
-  return (
-    <nav className="skills-pager" aria-label={name + " pages"}>
-      <Button disabled={page === 0} onClick={() => onPage(page - 1)}>
-        Previous
-      </Button>
-      <span role="status">
-        {page + 1} of {pages}
-      </span>
-      <Button disabled={page === pages - 1} onClick={() => onPage(page + 1)}>
-        Next
-      </Button>
-    </nav>
-  );
-}
 
 const perPage = 10;
 function SkillList({ skills }: { skills: SkillProgress[] }) {

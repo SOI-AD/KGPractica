@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Pager, usePages } from "../../ui/components/Pager";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { routes } from "../../app/routes";
@@ -43,6 +44,8 @@ const STATUS_ORDER: StudentStatus[] = [
   "finished",
   "not-started",
 ];
+
+const ROSTER_PAGE = 25;
 
 export function GradebookPage({ repository }: { repository: string }) {
   const org = useTeachOrg();
@@ -287,6 +290,12 @@ function StudentTable({ book, now }: { book: Gradebook; now: number }) {
       return sort.asc ? c : -c;
     });
   }, [book, now, search, filter, sort, selected, practiceSupport, assessmentSupport]);
+  // A class can be large: 25 students a page, from the first page again after a change.
+  const roster = usePages(
+    rows,
+    ROSTER_PAGE,
+    [search, filter, sort.key, String(sort.asc), selected].join("|"),
+  );
 
   const header = (key: SortKey, text: string) => (
     <th scope="col" aria-sort={sort.key === key ? (sort.asc ? "ascending" : "descending") : "none"}>
@@ -363,7 +372,7 @@ function StudentTable({ book, now }: { book: Gradebook; now: number }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ s, status, mark: cp }) => {
+            {roster.visible.map(({ s, status, mark: cp }) => {
               const open = () => void navigate(routes.teachStudent(book.repository, s.fork, org));
               return (
                 <tr key={s.fork} className="clickable" onClick={open}>
@@ -419,6 +428,8 @@ function StudentTable({ book, now }: { book: Gradebook; now: number }) {
         </table>
         {!rows.length && <p role="status">No students match.</p>}
       </div>
+      {roster.range && <p className="muted pager-range">Students {roster.range}</p>}
+      <Pager page={roster.page} pages={roster.pages} onPage={roster.setPage} name="Students" />
     </>
   );
 }

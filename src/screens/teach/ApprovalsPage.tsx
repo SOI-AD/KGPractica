@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Paged } from "../../ui/components/Pager";
 import { useState } from "react";
 import { Link } from "react-router";
 import { routes } from "../../app/routes";
@@ -112,13 +113,17 @@ export function ApprovalsPage() {
           <p>When a teacher submits a course, it appears here.</p>
         </StateView>
       ) : (
-        <ul className="review-list" aria-label="Courses waiting for approval">
-          {reviews.data.courses.map((c) => (
-            <li key={c.request}>
-              <Waiting course={c} onDone={setDone} />
-            </li>
-          ))}
-        </ul>
+        <Paged items={reviews.data.courses} perPage={10} name="Waiting courses">
+          {(page) => (
+            <ul className="review-list" aria-label="Courses waiting for approval">
+              {page.map((c) => (
+                <li key={c.request}>
+                  <Waiting course={c} onDone={setDone} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
     </>
   );

@@ -2,8 +2,7 @@
   padding-bottom: 2rem;
 }
 .skills-heading,
-.skills-columns header,
-.skills-pager {
+.skills-columns header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -240,14 +239,6 @@
 .skills-page .badge {
   flex: none;
   white-space: nowrap;
-}
-.skills-pager {
-  margin-top: 1.1rem;
-  font-size: 0.9rem;
-}
-.skills-pager .btn {
-  font-size: 0.88rem;
-  padding: 0.45rem 0.75rem;
 }
 .checkpoint-search label {
   display: inline-flex;

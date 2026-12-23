@@ -181,7 +181,7 @@ mod tests {
             .record_profile(
                 Role::Teacher,
                 "Asha R",
-                "902209",
+                "900001",
                 Some("CSE"),
                 "2026-12-15T09:00:00Z",
             )
@@ -190,7 +190,7 @@ mod tests {
         assert_eq!(store.student_profile().unwrap(), Some(teacher));
         // The same teacher details again add nothing; a student never keeps a department.
         store
-            .record_profile(Role::Teacher, "Asha R", "902209", Some("CSE"), NOW)
+            .record_profile(Role::Teacher, "Asha R", "900001", Some("CSE"), NOW)
             .unwrap();
         assert_eq!(store.student_profile_history().unwrap().len(), 2);
         let back = store

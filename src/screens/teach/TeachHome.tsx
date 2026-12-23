@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Paged } from "../../ui/components/Pager";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { routes } from "../../app/routes";
@@ -177,34 +178,38 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
           </p>
         </StateView>
       ) : (
-        <ul className="course-grid" aria-label="Courses">
-          {courses.map((c) => {
-            const protectedCourse = view.encrypted[c.repository];
-            return (
-              <li key={c.repository}>
-                <Link className="course-tile" to={routes.teachCourse(c.repository, org)}>
-                  <strong>{c.title}</strong>
-                  <span className="muted">
-                    {c.repository} · version {c.version}
-                  </span>
-                  <span className="course-tile-foot">
-                    {protectedCourse ? (
-                      protectedCourse.locked ? (
-                        <StatusBadge tone="warning">Key needed</StatusBadge>
-                      ) : (
-                        <StatusBadge tone="success">Protected</StatusBadge>
-                      )
-                    ) : (
-                      <StatusBadge tone="neutral">Open course</StatusBadge>
-                    )}
-                    <span className="course-tile-cta">Open gradebook →</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-          {!courses.length && <li className="muted">No course matches “{search}”.</li>}
-        </ul>
+        <Paged items={courses} perPage={12} name="Courses" reset={org ?? ""}>
+          {(page) => (
+            <ul className="course-grid" aria-label="Courses">
+              {page.map((c) => {
+                const protectedCourse = view.encrypted[c.repository];
+                return (
+                  <li key={c.repository}>
+                    <Link className="course-tile" to={routes.teachCourse(c.repository, org)}>
+                      <strong>{c.title}</strong>
+                      <span className="muted">
+                        {c.repository} · version {c.version}
+                      </span>
+                      <span className="course-tile-foot">
+                        {protectedCourse ? (
+                          protectedCourse.locked ? (
+                            <StatusBadge tone="warning">Key needed</StatusBadge>
+                          ) : (
+                            <StatusBadge tone="success">Protected</StatusBadge>
+                          )
+                        ) : (
+                          <StatusBadge tone="neutral">Open course</StatusBadge>
+                        )}
+                        <span className="course-tile-cta">Open gradebook →</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+              {!courses.length && <li className="muted">No course matches “{search}”.</li>}
+            </ul>
+          )}
+        </Paged>
       )}
 
       {view?.check_membership && (

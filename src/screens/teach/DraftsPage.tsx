@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Paged } from "../../ui/components/Pager";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { routes } from "../../app/routes";
@@ -109,13 +110,17 @@ export function DraftsPage() {
           <p>Give your first course a name above and choose where to save it.</p>
         </StateView>
       ) : (
-        <ul className="draft-list" aria-label="Courses in progress">
-          {drafts.data.map((draft) => (
-            <li key={draft.id}>
-              <DraftRow draft={draft} ai={ai} />
-            </li>
-          ))}
-        </ul>
+        <Paged items={drafts.data} perPage={10} name="Courses in progress">
+          {(page) => (
+            <ul className="draft-list" aria-label="Courses in progress">
+              {page.map((draft) => (
+                <li key={draft.id}>
+                  <DraftRow draft={draft} ai={ai} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Paged>
       )}
     </>
   );
