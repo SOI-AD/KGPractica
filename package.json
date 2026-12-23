@@ -4,7 +4,7 @@
   "version": "0.6.0",
   "description": "Offline-first desktop app for trainer-led, self-paced learning and assessment.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },

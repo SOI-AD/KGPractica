@@ -2,8 +2,8 @@
 name = "kgpractica"
 description = "KGPractica: offline-first desktop learning and assessment"
 authors = ["KGPractica contributors"]
-license = ""
-repository = ""
+license = "MIT"
+repository = "https://github.com/SOI-AD/KGPractica"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

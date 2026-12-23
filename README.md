@@ -10,6 +10,7 @@ An offline-first desktop app for trainer-led, self-paced learning and assessment
 short lessons, hands-on practice, code that runs safely on your own computer,
 checkpoints, and a guided project. No KGPractica server required.
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![CI](https://github.com/SOI-AD/KGPractica/actions/workflows/ci.yml/badge.svg)](https://github.com/SOI-AD/KGPractica/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/SOI-AD/KGPractica?label=release)](https://github.com/SOI-AD/KGPractica/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue)
@@ -150,7 +151,9 @@ Please **do not** describe a vulnerability in a public issue. Open an issue aski
 
 ## License
 
-No license has been chosen for this project yet. Until one is added, all rights are reserved by the authors.
+KGPractica is open source under the [MIT License](LICENSE).
+
+Courses are separate works in their own repositories, each under the license its authors choose.
 
 ---
 
