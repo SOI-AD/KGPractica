@@ -10,7 +10,15 @@ import { routes } from "../../app/routes";
 import { useGitHubServices } from "../github/services";
 import { requestSend } from "../submissions/autoSubmit";
 import { SendStatus } from "../submissions/SendStatus";
-import { CheckCircleIcon, CircleIcon, PlayIcon, QuizIcon, XCircleIcon } from "../../ui/icons";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CircleIcon,
+  PlayIcon,
+  QuizIcon,
+  XCircleIcon,
+} from "../../ui/icons";
 import type { AppError } from "../../ipc/bindings/AppError";
 import type { AssessmentResult } from "../../ipc/bindings/AssessmentResult";
 import type { AssessmentView } from "../../ipc/bindings/AssessmentView";
@@ -123,26 +131,9 @@ function Intro({
           <QuizIcon />
         </span>
         <div>
-          <h2 id="intro-title">About this assessment</h2>
+          <h2 id="intro-title">About this checkpoint</h2>
           <p>{view.description}</p>
         </div>
-      </div>
-      <div className="notice-focus">
-        <p>
-          <strong>Proctored checkpoint.</strong> When you start, KGPractica fills the screen and
-          stays on top until you finish. The menu bar is hidden.
-        </p>
-        <ul>
-          <li>Copy, paste, external drops, right-click, reload and print are blocked.</li>
-          <li>
-            If you switch to another window, the questions are hidden and the switch is counted.
-          </li>
-          <li>
-            Your trainer can see when you entered, left, switched away and what was blocked. No
-            screen, camera or clipboard content is recorded.
-          </li>
-          {timed && <li>The timer keeps running while you are away.</li>}
-        </ul>
       </div>
       <dl className="fact-grid">
         <div>
@@ -179,11 +170,29 @@ function Intro({
           </div>
         )}
       </dl>
-      {timed && (
-        <p className="muted">
-          The timer starts when you begin and keeps running if you close the app.
+      <p>
+        Each answer is saved as soon as you give it, and you can go back to any question before you
+        finish.
+        {timed && " The timer starts when you begin and keeps running, even if you close the app."}
+      </p>
+      <div className="notice-focus">
+        <p>
+          While you take it, KGPractica fills the screen, and your trainer sees if you switch to
+          another window.
         </p>
-      )}
+        <details>
+          <summary>What else happens during the checkpoint</summary>
+          <ul>
+            <li>The menu bar is hidden until you finish.</li>
+            <li>Copy, paste, right-click, reload, print and dropping in files don&apos;t work.</li>
+            <li>If you switch to another window, the questions are hidden until you come back.</li>
+            <li>
+              Your trainer sees when you started, when you left the window and what didn&apos;t
+              work. Nothing on your screen, camera or clipboard is recorded.
+            </li>
+          </ul>
+        </details>
+      </div>
       {view.blocked_reason ? (
         <p role="note">{view.blocked_reason}</p>
       ) : (
@@ -193,7 +202,7 @@ function Intro({
             disabled={starting}
             onClick={() => (timed ? setConfirm(true) : onStart())}
           >
-            <PlayIcon /> {starting ? "Starting…" : "Start the assessment"}
+            <PlayIcon /> {starting ? "Starting…" : "Start the checkpoint"}
           </Button>
         </div>
       )}
@@ -227,13 +236,15 @@ function Intro({
               >
                 Start now
               </Button>
-              <Button onClick={() => setConfirm(false)}>Not yet</Button>
+              <Button data-autofocus onClick={() => setConfirm(false)}>
+                Not yet
+              </Button>
             </>
           }
         >
           <p>
-            You will have {minutes(view.effective_limit_seconds)}. The timer keeps running if you
-            close the app. When it ends, the answers you saved are submitted.
+            You will have {minutes(view.effective_limit_seconds)}, and the screen fills when you
+            start. When the time is up, the answers you saved are handed in.
           </p>
         </Dialog>
       )}
@@ -511,17 +522,17 @@ function InProgress({
       </div>
       <div className="btn-row quiz-actions">
         <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>
-          ← Previous question
+          <ArrowLeftIcon /> Previous question
         </Button>
         <Button
           onClick={() => setIndex(index + 1)}
           disabled={index >= session.questions.length - 1}
         >
-          Next question →
+          Next question <ArrowRightIcon />
         </Button>
         <span className="spacer" />
         <Button variant="primary" onClick={() => setConfirm(true)} disabled={finishing}>
-          {finishing ? "Finishing…" : "Finish the assessment"}
+          {finishing ? "Finishing…" : "Finish the checkpoint"}
         </Button>
       </div>
       {error && (
@@ -531,12 +542,12 @@ function InProgress({
       )}
       {confirm && (
         <Dialog
-          title="Finish the assessment?"
+          title="Finish the checkpoint?"
           onCancel={() => setConfirm(false)}
           actions={
             <>
               <Button variant="primary" onClick={() => void finish()}>
-                Finish
+                Finish and hand in
               </Button>
               <Button onClick={() => setConfirm(false)}>Keep working</Button>
             </>
@@ -708,7 +719,7 @@ function Result({
         <Link className="btn btn-primary" to={routes.course}>
           Back to the course
         </Link>
-        {canRetake && <Button onClick={onRetake}>Try the assessment again</Button>}
+        {canRetake && <Button onClick={onRetake}>Try the checkpoint again</Button>}
       </div>
       <SendStatus contentId={contentId} />
     </section>
@@ -745,12 +756,12 @@ export function AssessmentScreen({ contentId }: { contentId: string }) {
     [queryClient, queryKey, contentId, github],
   );
 
-  if (view.isPending) return <StateView kind="loading" title="Loading the assessment…" />;
+  if (view.isPending) return <StateView kind="loading" title="Opening the checkpoint…" />;
   if (view.isError) {
     return (
       <StateView
         kind="error"
-        title="The assessment could not be opened"
+        title="The checkpoint could not be opened"
         actions={
           <Link className="btn btn-ghost" to={routes.course}>
             Back to the course

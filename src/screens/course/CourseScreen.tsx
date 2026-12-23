@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ErrorNote } from "../../ui/components/ErrorNote";
 import { Link } from "react-router";
 import { describeError } from "../../app/errors";
 import { routes } from "../../app/routes";
@@ -319,7 +320,9 @@ export function CourseScreen({
           </Link>
         )}
         {progress.isError && (
-          <p role="alert">Progress could not be loaded: {describeError(progress.error)}</p>
+          <ErrorNote error={progress.error} onRetry={() => void progress.refetch()}>
+            Your progress couldn&apos;t be shown.
+          </ErrorNote>
         )}
         <div className="course-columns">
           <div className="curriculum">
@@ -335,12 +338,9 @@ export function CourseScreen({
             </p>
             {path.isPending && <p role="status">Loading your path…</p>}
             {path.isError && (
-              <p role="alert">
-                Your path could not be loaded: {describeError(path.error)}{" "}
-                <Button variant="ghost" onClick={() => void path.refetch()}>
-                  Try again
-                </Button>
-              </p>
+              <ErrorNote error={path.error} onRetry={() => void path.refetch()}>
+                Your path couldn&apos;t be shown.
+              </ErrorNote>
             )}
             {path.data && (
               <ol className="module-list path-list">

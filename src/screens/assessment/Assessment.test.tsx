@@ -156,7 +156,7 @@ describe("Assessment screen", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("1 used of 3")).toBeInTheDocument();
     expect(screen.getByText("70% or more")).toBeInTheDocument();
-    expect(screen.getByText(/keeps running if you close the app/)).toBeInTheDocument();
+    expect(screen.getByText(/keeps running, even if you close the app/)).toBeInTheDocument();
     await userEvent.click(screen.getByText("Earlier attempts (1)"));
     expect(screen.getByText(/50% \(time ran out\)/)).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
@@ -169,9 +169,11 @@ describe("Assessment screen", () => {
       save_assessment_answer: () => ({ attempt_id: 11, needs_review: false }),
       finish_assessment: () => RESULT,
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Start the assessment" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Start the checkpoint" }));
     const dialog = screen.getByRole("dialog", { name: "Start the timer?" });
     expect(dialog).toHaveTextContent("You will have 30 minutes");
+    // The safe choice has focus, so Enter never starts the timer by accident.
+    expect(within(dialog).getByRole("button", { name: "Not yet" })).toHaveFocus();
     await userEvent.click(within(dialog).getByRole("button", { name: "Start now" }));
 
     expect(await screen.findByText("Is 2 even?")).toBeInTheDocument();
@@ -193,12 +195,12 @@ describe("Assessment screen", () => {
       response: { kind: "choice", selected: "a" },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Next question →" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next question" }));
     expect(screen.getByText("Is 3 even?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Finish the assessment" }));
-    const confirm = screen.getByRole("dialog", { name: "Finish the assessment?" });
+    await userEvent.click(screen.getByRole("button", { name: "Finish the checkpoint" }));
+    const confirm = screen.getByRole("dialog", { name: "Finish the checkpoint?" });
     expect(confirm).toHaveTextContent("1 question has no saved answer and will score 0.");
-    await userEvent.click(within(confirm).getByRole("button", { name: "Finish" }));
+    await userEvent.click(within(confirm).getByRole("button", { name: "Finish and hand in" }));
 
     const result = await screen.findByRole("heading", { name: /Not passed yet/ });
     expect(result).toHaveFocus();
@@ -209,7 +211,7 @@ describe("Assessment screen", () => {
     expect(ring).toHaveAttribute("aria-hidden", "true");
     expect(ring).toHaveTextContent("50%");
     expect(screen.getByText(/Pass mark \d+%\./)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try the assessment again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try the checkpoint again" })).toBeInTheDocument();
     // The result is sent to the trainer by itself (ADR-0027); here GitHub isn't connected.
     expect(
       await screen.findByText(/Connect GitHub in Settings → Profile & GitHub/),
@@ -256,7 +258,7 @@ describe("Assessment screen", () => {
         }),
     });
     expect(await screen.findByRole("note")).toHaveTextContent("used all the attempts");
-    expect(screen.queryByRole("button", { name: "Start the assessment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start the checkpoint" })).toBeNull();
   });
 
   it("resumes an open attempt where it was", async () => {

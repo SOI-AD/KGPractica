@@ -30,3 +30,27 @@ export function describeError(error: AppError): string {
       return error.message;
   }
 }
+
+/** Codes whose text above is written for a learner, with what to do; the rest pass the app's
+ *  own message through, which can be technical. */
+const PLAIN: ReadonlySet<AppError["code"]> = new Set([
+  "repository_not_found",
+  "ref_not_found",
+  "network",
+  "timeout",
+  "git_missing",
+  "git_too_old",
+  "not_connected",
+  "verification_failed",
+  "unsupported",
+]);
+
+/** Whether `describeError` gives a sentence a learner can act on, rather than raw detail. */
+export function isPlainError(error: unknown): error is AppError {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    PLAIN.has((error as AppError).code)
+  );
+}

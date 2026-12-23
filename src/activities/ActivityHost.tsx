@@ -24,7 +24,8 @@ type Phase =
   | { kind: "reviewing"; attemptId: number }
   | { kind: "reviewed"; result: AttemptResult };
 
-const HINT_COST = "Each hint you open lowers the XP for your first pass by 10% (never below half).";
+const HINT_COST =
+  "Each hint you open takes 10% off the points you get for passing this task the first time. You always keep at least half.";
 
 /** Plain names for the activity types, shown as a chip above each question. */
 export const TYPE_LABEL: Record<string, string> = {

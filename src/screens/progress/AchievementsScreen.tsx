@@ -38,6 +38,23 @@ export function AchievementsScreen({ contentId }: { contentId: string }) {
         · {earned.length} of {progress.data.achievements.length} badges. Badges are never taken
         away, and taking a break never resets anything.
       </p>
+      {/* The rules of ADR-0007, in the learner's words. */}
+      <details className="earn-rules">
+        <summary>How you earn points</summary>
+        <ul>
+          <li>Pass a task for the first time and you get its points.</li>
+          <li>
+            Each hint you open takes 10% off those points. You always keep at least half, and hints
+            never change your mark or whether you pass.
+          </li>
+          <li>
+            Passed a task without full marks? Get full marks on it later for a bonus of a fifth of
+            its points, once.
+          </li>
+          <li>Finish a module to get the rest of its points.</li>
+          <li>Doing a task again at the same mark or lower gives no more points.</li>
+        </ul>
+      </details>
       <section aria-labelledby="earned-title">
         <h2 id="earned-title" className="section-title">
           Earned

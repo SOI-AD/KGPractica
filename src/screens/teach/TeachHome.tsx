@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from "../../ui/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Paged } from "../../ui/components/Pager";
 import { useState } from "react";
@@ -198,9 +199,11 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
                             <StatusBadge tone="success">Protected</StatusBadge>
                           )
                         ) : (
-                          <StatusBadge tone="neutral">Open course</StatusBadge>
+                          <StatusBadge tone="neutral">Not protected</StatusBadge>
                         )}
-                        <span className="course-tile-cta">Open gradebook →</span>
+                        <span className="course-tile-cta">
+                          Open gradebook <ArrowRightIcon />
+                        </span>
                       </span>
                     </Link>
                   </li>

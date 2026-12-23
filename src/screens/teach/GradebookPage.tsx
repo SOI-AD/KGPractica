@@ -28,7 +28,7 @@ import {
   type StudentStatus,
 } from "./analytics";
 import { Select } from "../../ui/components/Select";
-import { ShareIcon } from "../../ui/icons";
+import { ArrowLeftIcon, ShareIcon } from "../../ui/icons";
 import { ShareDialog } from "./ShareDialog";
 import { practicePatterns, submittedConcepts } from "./learningSupport";
 
@@ -60,7 +60,7 @@ export function GradebookPage({ repository }: { repository: string }) {
   return (
     <>
       <Link className="back-link" to={routes.teachHome(org)}>
-        ← All courses
+        <ArrowLeftIcon /> Your courses
       </Link>
       {book.isPending ? (
         <StateView kind="loading" title="Loading every student’s work from GitHub…">

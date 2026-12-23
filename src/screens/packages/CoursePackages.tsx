@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorNote } from "../../ui/components/ErrorNote";
 import { useEffect, useRef, useState } from "react";
 import { describeError } from "../../app/errors";
 import { assetUrl } from "../../content/assetUrl";
@@ -77,9 +78,7 @@ export function GetPackages({
         <p role="status">{progress ? progressText(progress) : "Starting the download…"}</p>
       )}
       {install.isError && (
-        <p role="alert" className="form-error">
-          The packages could not be downloaded: {describeError(install.error)}
-        </p>
+        <ErrorNote error={install.error}>The packages could not be downloaded.</ErrorNote>
       )}
       {!install.isPending && (
         <Button variant="primary" onClick={() => install.mutate()}>

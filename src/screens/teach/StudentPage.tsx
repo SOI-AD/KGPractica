@@ -26,7 +26,7 @@ import {
   relativeDay,
   studentStatus,
 } from "./analytics";
-import { CheckIcon, CircleIcon, DotsIcon } from "../../ui/icons";
+import { ArrowLeftIcon, CheckIcon, CircleIcon, DotsIcon } from "../../ui/icons";
 
 function attemptMark(score: number, max: number): string {
   return max === 10_000 ? String(score / 100) + "%" : String(score) + "/" + String(max);
@@ -49,7 +49,7 @@ export function StudentPage({ repository, fork }: { repository: string; fork: st
   return (
     <>
       <Link className="back-link" to={routes.teachCourse(repository, org)}>
-        ← {book?.title ?? "Gradebook"}
+        <ArrowLeftIcon /> {book?.title ?? "Gradebook"}
       </Link>
       {detail.isPending ? (
         <StateView kind="loading" title="Loading this student’s work…" />

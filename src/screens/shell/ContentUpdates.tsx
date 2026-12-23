@@ -210,7 +210,9 @@ export function ContentUpdates({
     <section className="card" aria-labelledby="content-title">
       <h2 id="content-title">Course content</h2>
       <p>
-        <strong>{course.title}</strong>, version {course.content_version} ({course.ref_name}).
+        <strong>{course.title}</strong>, version {course.content_version}
+        {/* The release name is said only when it adds something, not "1.2.0 (v1.2.0)". */}
+        {course.ref_name.replace(/^v/, "") !== course.content_version && ` (${course.ref_name})`}.
       </p>
       <p className="muted">
         Updating never changes your progress, answers or submissions. The version you have now is

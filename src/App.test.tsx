@@ -812,7 +812,7 @@ it("switches to an organization and opens a course gradebook", async () => {
   await user.click(screen.getByRole("link", { name: /College course/ }));
   expect(await screen.findByRole("heading", { name: "College course" })).toBeInTheDocument();
   expect(screen.getByText("No students yet")).toBeInTheDocument();
-  await user.click(screen.getByRole("link", { name: "← All courses" }));
+  await user.click(screen.getByRole("link", { name: "Your courses" }));
   // Back returns to the organization that was chosen, not to personal courses.
   expect(await screen.findByText("College course")).toBeInTheDocument();
   expect(screen.queryByText("Personal course")).not.toBeInTheDocument();

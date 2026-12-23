@@ -117,7 +117,9 @@ describe("ActivityHost", () => {
     const { container, onProgress } = host(MC);
     expect(screen.getByRole("heading", { name: "Valid names" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check answer" })).toBeDisabled();
-    expect(screen.getByText(/lowers the XP for your first pass by 10%/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/takes 10% off the points you get for passing this task/),
+    ).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
 
     await userEvent.click(screen.getByRole("button", { name: "Show hint 1 of 2" }));
@@ -419,7 +421,7 @@ describe("ActivityHost", () => {
       screen.getByText((_, el) => el?.tagName === "CODE" && el.textContent === "print(2 + 3)"),
     ).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox", { name: "What does this print?" }), "5");
+    await userEvent.type(screen.getByRole("textbox", { name: "What it prints" }), "5");
     await userEvent.click(screen.getByRole("button", { name: "Check answer" }));
     await waitFor(() =>
       expect(calls[0]?.response).toEqual({ kind: "predicted_output", output: "5" }),

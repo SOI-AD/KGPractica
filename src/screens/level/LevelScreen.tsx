@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorNote } from "../../ui/components/ErrorNote";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { activityRegistry } from "../../activities";
@@ -450,9 +451,9 @@ function LevelView({
       </header>
 
       {card.isError && (
-        <p role="alert" className="form-error">
-          This level&apos;s introduction could not be loaded: {describeError(card.error)}
-        </p>
+        <ErrorNote error={card.error} onRetry={() => void card.refetch()}>
+          This level&apos;s introduction couldn&apos;t be shown. You can still do its tasks.
+        </ErrorNote>
       )}
       {showStory ? (
         <StoryCard story={story} onStart={() => setStarted(true)} />

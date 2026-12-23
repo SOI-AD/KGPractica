@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ErrorNote } from "../../ui/components/ErrorNote";
 import type { ReactNode } from "react";
-import { describeError } from "../../app/errors";
 import type { AppError } from "../../ipc/bindings/AppError";
 import type { LessonReading } from "../../ipc/bindings/LessonReading";
 import { LessonContext } from "../../markdown/context";
@@ -205,7 +205,11 @@ export function LessonView({
         </LessonContext.Provider>
         <div className="section-nav" data-section-nav="">
           {!whole && index > 0 && (
-            <Button variant="secondary" onClick={() => open(index - 1)}>
+            <Button
+              variant="secondary"
+              aria-keyshortcuts="ArrowLeft"
+              onClick={() => open(index - 1)}
+            >
               <ArrowLeftIcon /> Back
             </Button>
           )}
@@ -213,10 +217,16 @@ export function LessonView({
             <Button
               variant="primary"
               className="section-next"
+              aria-keyshortcuts="ArrowRight"
               onClick={() => open(index + 1, true)}
             >
               Next <ArrowRightIcon />
             </Button>
+          )}
+          {!whole && index === 0 && !last && (
+            <p className="muted section-keys">
+              The left and right arrow keys also move between sections.
+            </p>
           )}
           {last && !completed && (
             <Button variant="primary" className="section-next" onClick={complete}>
@@ -233,7 +243,9 @@ export function LessonView({
           )}
         </div>
         {saveError && (
-          <p role="alert">Your place in this lesson was not saved: {describeError(saveError)}</p>
+          <ErrorNote error={saveError}>
+            Your place in this lesson wasn&apos;t saved. It is saved again when you move on.
+          </ErrorNote>
         )}
         {last && end}
       </article>

@@ -37,7 +37,7 @@ function PredictOutput({ data, disabled, feedback, onChange }: RendererProps<Pre
         </>
       )}
       <div className="field">
-        <label htmlFor={id}>What does this print?</label>
+        <label htmlFor={id}>What it prints</label>
         <textarea
           id={id}
           className="mono"

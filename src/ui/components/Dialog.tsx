@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 /**
  * Modal dialog: focus moves in on open and returns on close; Escape cancels; Tab stays inside.
+ * Focus goes to the control marked `data-autofocus`, else the first one: mark the safe choice
+ * when the first button starts something that cannot be undone.
  */
 export function Dialog({
   title,
@@ -20,9 +22,9 @@ export function Dialog({
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const first = ref.current?.querySelector<HTMLElement>(
-      "button, [href], input, select, textarea",
-    );
+    const first =
+      ref.current?.querySelector<HTMLElement>("[data-autofocus]") ??
+      ref.current?.querySelector<HTMLElement>("button, [href], input, select, textarea");
     first?.focus();
     return () => previous?.focus();
   }, []);

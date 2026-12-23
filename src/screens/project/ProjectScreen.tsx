@@ -1,4 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { ErrorNote } from "../../ui/components/ErrorNote";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { describeError } from "../../app/errors";
@@ -71,9 +72,9 @@ export function ProjectsScreen({ courses }: { courses: InstalledCourse[] }) {
         </p>
       </header>
       {failed?.error && (
-        <p role="alert" className="form-error">
-          A project could not be loaded: {describeError(failed.error as unknown as AppError)}
-        </p>
+        <ErrorNote error={failed.error}>
+          One of your projects couldn&apos;t be shown. The others are below.
+        </ErrorNote>
       )}
       {projects.length === 0 ? (
         <StateView kind="empty" title="Your courses have no projects yet">

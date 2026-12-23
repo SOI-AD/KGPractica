@@ -301,7 +301,9 @@ and visualization (ADR-0016, ADR-0017, ADR-0018).
    full error tracebacks, hidden-test details, query plans. "Show more" reveals it.
 6. **Summary before detail.** Test results show "3 of 5 passing" first and open only the first
    failing test with an expected-vs-actual diff. Errors show a short explanation before the raw
-   message.
+   message. On learner screens a failure is an `ErrorNote`: a warning icon, one plain sentence
+   of what didn't work, Try again when it can help, and the app's raw text under Details. Written-out
+   messages (offline, Git missing, sign-in ended) are shown in full instead.
 7. **Consistent placement.** Run, test, reset, hint, and step controls are always in the same
    places with the same shortcuts, across all languages and activity types.
 8. **Chunked lessons.** One idea per lesson section, each followed by a quick check. A long section
