@@ -44,6 +44,7 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] A course lesson that was half read before the update opens one section at a time, with Mark as complete (ADR-0039); earlier progress and XP are unchanged.
 - [ ] A course that uses Try it panels shows them and they respond (ADR-0040).
 - [ ] The course page says whether the installed version is verified by SOI-AD; updating to an unverified version shows the warning first (ADR-0038).
+- [ ] A trainer who signed in on 0.5.0 opens Teach: GitHub asks once more, now also to read their organizations (`read:org`, added in the unpublished 0.5.1), and the organization's courses then appear.
 - [ ] Teach → Create a course: save the template to a new folder, Check my course, and Preview: the preview opens in its own window, and closing it leaves the real progress untouched (ADR-0043).
 - [ ] Teach → AI key: save a Gemini key, restart the app, and the key is still saved (Windows Credential Manager; on Linux the Secret Service keyring). Remove it again. The key never appears in the log or in Settings → Help and diagnostics (ADR-0045).
 - [ ] Write a small course with AI: progress shows while it writes, the token record appears, and stopping and starting again continues where it stopped.
