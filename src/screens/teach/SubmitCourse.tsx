@@ -99,7 +99,10 @@ export function SubmitDialog({
           )}
           <ul>
             <li>Anyone can see these files, also before approval.</li>
-            <li>Your lesson plan and other private notes stay on this computer.</li>
+            <li>
+              Your lesson plan and other private notes stay on this computer. The request for
+              approval says how many AI tokens the course used, as totals only.
+            </li>
             {ready.updates && (
               <li>
                 Students of this course can update to it at once and keep their work. Until it is

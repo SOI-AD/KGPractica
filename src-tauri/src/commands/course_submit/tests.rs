@@ -148,6 +148,7 @@ impl World {
             Some(key()),
             &self.root(),
             &work,
+            "AI use: 1,200 tokens in 2 requests.",
             &mut |_| {},
         )
     }
@@ -393,7 +394,8 @@ impl GitHubHttp for World {
                 let number = l.pulls.len() + 1;
                 let branch = body["head"].as_str().unwrap().strip_prefix("ada:").unwrap();
                 let pull = json!({"number": number, "state": "open", "merged": false,
-                    "merged_at": null, "user": {"id": 42}, "head": {"ref": branch, "sha": sha(5)}});
+                    "merged_at": null, "user": {"id": 42}, "head": {"ref": branch, "sha": sha(5)},
+                    "body": body["body"].clone()});
                 l.pulls.push(pull.clone());
                 return ok(201, pull);
             }
@@ -450,6 +452,12 @@ fn a_new_course_is_published_and_waits_for_approval() {
         git_cmd(&w.bare(), &["rev-parse", "main^{tree}"])
     );
     assert_eq!(entry["creator"], json!({"login": "ada", "id": 42}));
+    // Owners see what the AI used.
+    let body = w.list.lock().unwrap().pulls[0]["body"].clone();
+    assert!(
+        body.as_str().unwrap().contains("AI use: 1,200 tokens"),
+        "{body}"
+    );
     let state = approval(&rest(&w, "t"), sent.request).unwrap();
     assert_eq!(state, ApprovalState::Waiting);
     w.approve(sent.request);

@@ -23,6 +23,7 @@ use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil::remove_tree;
 use crate::services::authoring::{self, DraftCheck};
+use crate::services::course_ai::{self, usage};
 use crate::services::github::{self, Account, GitHubHttp, Method};
 use crate::state::AppState;
 
@@ -466,6 +467,7 @@ fn number(request: &Value) -> AppResult<u32> {
 }
 
 /// Opens the approval request, from the teacher's own copy of the catalogue.
+#[allow(clippy::too_many_arguments)]
 fn request_approval(
     rest: &Rest<'_>,
     me: &Account,
@@ -473,6 +475,7 @@ fn request_approval(
     title: &str,
     version: &str,
     entry_text: &str,
+    ai_note: &str,
     wait: &mut dyn FnMut(u32),
 ) -> AppResult<u32> {
     let branch = format!("{name}-v{version}");
@@ -532,7 +535,7 @@ fn request_approval(
             "head": format!("{}:{branch}", me.login),
             "base": "main",
             "body": format!(
-                "**{}**, version {version}\n\nCourse: https://github.com/{ORG}/{name}/tree/v{version}\n\nOpen it in KGPractica and go through it before approving. An SOI-AD owner other than the author approves.\n\nSent with KGPractica Teach.",
+                "**{}**, version {version}\n\nCourse: https://github.com/{ORG}/{name}/tree/v{version}\n\nOpen it in KGPractica and go through it before approving. An SOI-AD owner other than the author approves.\n\n{ai_note}\n\nSent with KGPractica Teach.",
                 title.replace(['*', '`', '[', ']', '<', '>', '@', '#', '\n', '\r'], " "),
             ),
         })),
@@ -612,6 +615,7 @@ fn submit(
     mine: Option<String>,
     root: &Path,
     work: &Path,
+    ai_note: &str,
     wait: &mut dyn FnMut(u32),
 ) -> AppResult<Submitted> {
     let manifest = read_manifest(root)?;
@@ -662,7 +666,16 @@ fn submit(
         me,
         &json!({"version": sent.version, "commit": sent.commit, "tree": tree, "status": "verified"}),
     )?;
-    let request = request_approval(rest, me, &name, &title, &sent.version, &entry_text, wait)?;
+    let request = request_approval(
+        rest,
+        me,
+        &name,
+        &title,
+        &sent.version,
+        &entry_text,
+        ai_note,
+        wait,
+    )?;
     Ok(Submitted {
         repository,
         version: sent.version,
@@ -715,6 +728,9 @@ pub async fn submit_draft(state: State<'_, AppState>, id: String) -> AppResult<S
             .paths
             .staging_dir
             .join(format!("submit-{}", uuid::Uuid::new_v4()));
+        // Owners see what the AI used; only totals leave this computer (ADR-0045).
+        let ai_note =
+            usage::request_note(&course_ai::usage_view(&authoring::require_folder(&draft)?));
         let sent = submit(
             &rest(http, token),
             &app.git,
@@ -726,6 +742,7 @@ pub async fn submit_draft(state: State<'_, AppState>, id: String) -> AppResult<S
             mine,
             &authoring::root(&draft)?,
             &work,
+            &ai_note,
             &mut |_| std::thread::sleep(std::time::Duration::from_secs(2)),
         );
         let _ = remove_tree(&work);

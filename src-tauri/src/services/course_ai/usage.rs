@@ -172,6 +172,96 @@ pub fn view(folder: &Path, today: &str) -> UsageView {
     out
 }
 
+/// The start of the token summary in an approval request. The rest of the comment is JSON.
+const NOTE: &str = "<!-- kgpractica-ai-usage ";
+/// A request body longer than this is not searched for a summary.
+const MAX_BODY: usize = 64 * 1024;
+
+/// The tokens of one kind of part, in an approval request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PartTotal {
+    pub step: AiStepKind,
+    pub requests: u32,
+    /// Sent, thinking and written.
+    pub tokens: u32,
+}
+
+/// What the AI used for a course, as its author's KGPractica wrote it into the approval request.
+/// The author can edit that text, so this is reported, not proven.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AiSummary {
+    pub requests: u32,
+    pub usage: Usage,
+    /// Sent, thinking and written on answers that had mistakes or were lost.
+    pub wasted: u32,
+    pub by_part: Vec<PartTotal>,
+}
+
+fn grouped(n: u32) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// The lines for an approval request: one sentence for people, and the numbers for the owners'
+/// page in an HTML comment. Only totals: no text of the course and no record of single requests.
+pub fn request_note(view: &UsageView) -> String {
+    if view.requests == 0 {
+        return "AI use: not recorded. The course was written with another tool, or before KGPractica counted tokens.".to_owned();
+    }
+    let total = view.usage.total();
+    let wasted = view.wasted.total();
+    let share = if total == 0 {
+        0
+    } else {
+        u64::from(wasted) * 100 / u64::from(total)
+    };
+    let summary = AiSummary {
+        requests: view.requests,
+        usage: view.usage,
+        wasted,
+        by_part: view
+            .by_part
+            .iter()
+            .map(|p| PartTotal {
+                step: p.step,
+                requests: p.requests,
+                tokens: p.usage.total(),
+            })
+            .collect(),
+    };
+    format!(
+        "AI use: {} tokens in {} {}, {share}% of them on answers with mistakes or lost answers.\n\n{NOTE}{} -->",
+        grouped(total),
+        view.requests,
+        if view.requests == 1 {
+            "request"
+        } else {
+            "requests"
+        },
+        serde_json::to_string(&summary).unwrap_or_default()
+    )
+}
+
+/// The summary in an approval request's text, if there is a readable one.
+pub fn read_note(body: &str) -> Option<AiSummary> {
+    if body.len() > MAX_BODY {
+        return None;
+    }
+    let start = body.find(NOTE)? + NOTE.len();
+    let end = start + body[start..].find(" -->")?;
+    let summary: AiSummary = serde_json::from_str(&body[start..end]).ok()?;
+    (summary.by_part.len() <= 16).then_some(summary)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,5 +331,53 @@ mod tests {
         )
         .unwrap();
         assert_eq!(view(dir.path(), "2026-12-22").requests, 1);
+    }
+
+    #[test]
+    fn an_approval_request_carries_only_totals_and_they_read_back() {
+        let mut view = UsageView::default();
+        assert!(request_note(&view).contains("not recorded"));
+        assert_eq!(read_note(&request_note(&view)), None);
+        let used = |input, output, thinking| Usage {
+            input,
+            cached: 0,
+            output,
+            thinking,
+        };
+        view.requests = 9;
+        view.usage = used(302_456, 47_011, 47_816);
+        view.wasted = used(90_000, 5_000, 4_283);
+        view.by_part = vec![PartUsage {
+            step: AiStepKind::Lesson,
+            requests: 5,
+            usage: used(160_000, 20_000, 30_000),
+        }];
+        let note = request_note(&view);
+        assert!(
+            note.starts_with("AI use: 397,283 tokens in 9 requests, 24% of them"),
+            "{note}"
+        );
+        let body = format!("**Shop**, version 1.0.0\n\n{note}\n\nSent with KGPractica Teach.");
+        let back = read_note(&body).unwrap();
+        assert_eq!(
+            (back.requests, back.usage, back.wasted),
+            (9, view.usage, 99_283)
+        );
+        assert_eq!(
+            back.by_part,
+            [PartTotal {
+                step: AiStepKind::Lesson,
+                requests: 5,
+                tokens: 210_000
+            }]
+        );
+        // Text someone typed is not taken for a summary.
+        assert_eq!(
+            read_note("<!-- kgpractica-ai-usage {\"requests\": -1} -->"),
+            None
+        );
+        assert_eq!(read_note(&format!("{}{body}", " ".repeat(MAX_BODY))), None);
+        assert_eq!(grouped(5), "5");
+        assert_eq!(grouped(1_000), "1,000");
     }
 }
