@@ -30,6 +30,7 @@ import { PackagesSetupStep } from "../packages/CoursePackages";
 import { InvalidContent } from "./InvalidContent";
 import { PreviewStep } from "./PreviewStep";
 import { SourceStep } from "./SourceStep";
+import { BrandMark } from "../../ui/components/BrandMark";
 
 type Step =
   | { kind: "source" }
@@ -271,9 +272,7 @@ export function WelcomeScreen({
   return (
     <main className="welcome guided-setup">
       <div className="welcome-brand">
-        <span className="brand-mark" aria-hidden="true">
-          K
-        </span>
+        <BrandMark />
         <span>KGPractica</span>
       </div>
       <h1>

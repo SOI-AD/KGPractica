@@ -12,6 +12,7 @@ import { StudentPage } from "../teach/StudentPage";
 import { TeachHome } from "../teach/TeachHome";
 import { StateView } from "../../ui/components/StateView";
 import { ArrowLeftIcon } from "../../ui/icons";
+import { BrandMark } from "../../ui/components/BrandMark";
 
 export { PublicKey } from "../teach/PublicKey";
 
@@ -32,9 +33,7 @@ export function TeachScreen() {
     <main className="page teaching">
       <header className="teach-bar">
         <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            K
-          </span>
+          <BrandMark />
           <span className="brand-name">KGPractica</span>
           <span className="teach-tag">Teach</span>
         </span>

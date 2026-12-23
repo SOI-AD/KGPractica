@@ -24,7 +24,7 @@ A light, airy learning workspace in the KiTE college colours (PRODUCT.md): white
 - **Theme:** Light by default. Settings → Display offers **Light**, **Dark**, and **Same as my computer**. Dark uses deep navy surfaces with the same roles, and a blue-leaning navy (`#4a5bd4`, text `#a9b4ff`) for actions, never violet. Higher-contrast variants exist for both.
 - Base surfaces: page `#f8f8fc`, cards white with a subtle border and soft shadow.
 - Primary action: KiTE navy (`#2e276c`); soft navy tints mark the current item. Text in that hue uses `--color-accent`, which stays readable in dark mode.
-- KiTE red (`#da2a28`) appears only on the brand mark (the small square of the logo's "i"), never on controls, so red always means a problem.
+- KiTE red (`#da2a28`) appears only on the brand mark (the tick of the app icon, shown by `BrandMark` beside the name), never on controls, so red always means a problem.
 - **App icon** (`src-tauri/icons/app-icon.svg`, the source of every size): code brackets `< >` around a KiTE-red tick on the KiTE navy, meaning "write code, pass the check". It belongs to the KG family through its colours only, never the college's letters. Regenerate the sizes with `npx tauri icon src-tauri/icons/app-icon.svg -o <folder>` and copy over only the files already in `src-tauri/icons/`.
 - Positive feedback: emerald. Attention / caution: amber. Error: red. Each always comes with text or an icon.
 - Course covers are generated from the course id: a soft pastel wash in the navy family with the title's initials in navy. Nothing is downloaded for them, and they carry no decorative art.

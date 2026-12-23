@@ -12,6 +12,7 @@ import { errorText, GitHubConnect, GitHubNotConfigured } from "../github/GitHubC
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
 import { AboutYouForm, STUDENT_PROFILE_KEY } from "./AboutYouStep";
 import { SETUP_STEPS } from "./WelcomeScreen";
+import { BrandMark } from "../../ui/components/BrandMark";
 
 /**
  * Opens the course only once the learner's details are recorded (ADR-0021) and their fork is
@@ -144,9 +145,7 @@ function FinishSetup({
   return (
     <main className="welcome">
       <div className="welcome-brand">
-        <span className="brand-mark" aria-hidden="true">
-          K
-        </span>
+        <BrandMark />
         <span>KGPractica</span>
       </div>
       <h1>Finish setting up {course.title}</h1>

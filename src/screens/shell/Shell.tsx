@@ -23,6 +23,7 @@ import { HelpScreen } from "../help/HelpScreen";
 import { IntegrityCheck } from "../progress/IntegrityNotices";
 import { useStartupUpdateCheck } from "./AppUpdates";
 import { APP_UPDATE_SERVICES } from "./appUpdateServices";
+import { BrandMark } from "../../ui/components/BrandMark";
 
 /** Text-only sections: icons beside every label crowded the bar on laptop screens. */
 const SECTIONS = [
@@ -76,9 +77,7 @@ export function Shell({
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to={routes.home} className="brand" aria-label="KGPractica home">
-            <span className="brand-mark" aria-hidden="true">
-              K
-            </span>
+            <BrandMark />
             <span className="brand-name">KGPractica</span>
           </NavLink>
           <nav className="topnav" aria-label="Main">
