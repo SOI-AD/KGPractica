@@ -61,7 +61,7 @@
 }
 .panel-tag {
   padding: 2px var(--space-3);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 0.8125rem;
@@ -263,7 +263,7 @@
 }
 .explore-picture button {
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   box-shadow: var(--shadow-2);
   font-size: 0.875rem;

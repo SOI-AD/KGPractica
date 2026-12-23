@@ -24,7 +24,7 @@
 .teach-tag {
   margin-left: var(--space-1);
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--color-primary-soft);
   color: var(--color-accent);
   font-family: var(--font-sans);
@@ -1592,7 +1592,7 @@ table.gradebook {
   font-variant-numeric: tabular-nums;
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
 }
 .review-head {
   display: flex;

@@ -31,42 +31,47 @@
   width: 1rem;
   flex: none;
 }
+/* The overview is the screen's one marigold block (ADR-0047). */
 .skill-overview {
-  background:
-    radial-gradient(ellipse at top right, #514d95, transparent 70%), var(--color-brand-navy);
-  color: white;
+  background: var(--color-marigold);
+  color: var(--color-on-marigold);
   display: flex;
   align-items: center;
-  gap: 1.65rem;
-  padding: 1.75rem 2rem;
+  gap: 2rem;
+  padding: 1.6rem 2rem;
   margin-bottom: 1.65rem;
-  border-radius: 20px;
+  border-radius: 0;
 }
 .skill-gauge {
-  position: relative;
   display: grid;
-  place-items: center;
+  gap: 0.5rem;
   flex: none;
-  width: 6.7rem;
-  aspect-ratio: 1;
-}
-.skill-gauge svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-  stroke: #ffffff38;
-  stroke-width: 8;
-  fill: none;
-}
-.skill-gauge circle + circle {
-  stroke: #cac6ff;
+  min-width: 8rem;
 }
 .skill-gauge strong {
-  font-size: 1.5rem;
-  letter-spacing: -0.03em;
+  font-size: 2.6rem;
+  font-weight: 760;
+  font-stretch: var(--stretch-figure);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.skill-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 12rem;
+}
+.skill-cells i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--color-on-marigold);
+}
+.skill-cells i.is-done {
+  background: var(--color-on-marigold);
 }
 .skill-overview h2 {
-  font-size: 1.45rem;
+  font-size: 1.5rem;
+  font-stretch: 106%;
   margin: 0;
   color: inherit;
 }
@@ -76,7 +81,7 @@
   overflow-wrap: anywhere;
 }
 .skill-goal p {
-  color: #e3e3fc;
+  color: inherit;
   max-width: 37rem;
   margin: 0.4rem 0 0;
 }
@@ -85,20 +90,17 @@
   gap: 0.28rem;
   flex: 0 0 34%;
   padding-left: 1.7rem;
-  border-left: 1px solid #ffffff40;
+  border-left: var(--rule) solid var(--color-on-marigold);
   overflow-wrap: anywhere;
 }
 .skill-focus span {
-  color: #d5d3fc;
   font-weight: 650;
-  font-size: 0.77rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 0.9rem;
 }
 .skill-focus a {
-  color: white;
-  font-size: 0.93rem;
-  text-underline-offset: 0.22em;
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
 }
 .skills-columns {
   display: grid;
@@ -111,7 +113,7 @@
   min-width: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-1);
 }
 .skills-columns > section:only-child {
@@ -137,7 +139,7 @@
 }
 .skills-columns input[type="search"] {
   border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font: inherit;
   font-size: 0.93rem;
   min-width: 0;
@@ -163,7 +165,7 @@
 }
 .skill-filter .chip-button {
   font-size: 0.87rem;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   padding: 0 0.68rem;
 }
 .skill-filter .chip-button span {
@@ -175,7 +177,7 @@
 }
 .skills-page .skill-group {
   border: 1px solid var(--color-border);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   overflow: clip;
   margin: 0;
 }

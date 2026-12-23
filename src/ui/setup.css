@@ -19,8 +19,7 @@
 }
 .guided-setup .card {
   padding: clamp(1.4rem, 3vw, 2rem);
-  box-shadow: 0 12px 36px #211e5709;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
 }
 .guided-setup h2 {
   font-size: 1.35rem;
@@ -39,7 +38,7 @@
   border: 1px solid var(--color-border-strong);
   padding: 0.85rem 1rem;
   color: var(--color-text);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   width: 100%;
   font: inherit;
 }
@@ -73,12 +72,12 @@
   flex-basis: 100%;
   padding: 1rem;
   background: var(--color-primary-soft);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   margin-bottom: 0.75rem;
 }
 .github-connect .device-code {
   padding: 1.25rem;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   text-align: center;
   background: var(--color-surface-raised);
 }
@@ -150,7 +149,7 @@
   cursor: pointer;
   background: transparent;
   padding: 0.8rem 0.9rem;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   text-align: left;
   transition: background-color var(--duration-normal);
 }
@@ -192,7 +191,7 @@
   flex-wrap: wrap;
 }
 .pref-panel .choices-inline .choice {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 .pref-panel .choices-inline .choice:has(input:checked) {
   border-color: var(--color-accent);
@@ -329,8 +328,7 @@
 .review-cover {
   width: 6.5rem;
   height: 6.5rem;
-  border-radius: 18px;
-  box-shadow: 0 10px 24px #211e5726;
+  border-radius: var(--radius-md);
 }
 .review-head h2 {
   margin: 0.1rem 0 0.35rem;
@@ -386,7 +384,7 @@
   gap: 0.9rem;
   padding: 0.85rem 1.1rem;
   border: 1.5px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   cursor: pointer;
   transition:
@@ -423,7 +421,7 @@
 }
 .version-badge {
   padding: 0.2rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--color-success-soft);
   color: var(--color-success);
   font-size: 0.76rem;
@@ -441,14 +439,14 @@
   gap: 0.9rem;
   margin-top: 1.6rem;
   padding: 1rem 1.15rem;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 .fork-icon {
   display: grid;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-1);

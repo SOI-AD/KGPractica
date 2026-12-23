@@ -99,11 +99,13 @@ function SkillsDashboard({ o }: { o: CourseOutcome }) {
             aria-valuemax={100}
             aria-valuenow={percent}
           >
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="43" />
-              <circle cx="50" cy="50" r="43" pathLength="100" strokeDasharray={percent + " 100"} />
-            </svg>
             <strong>{percent}%</strong>
+            {/* One cell per skill, printed solid once you can do it (ADR-0047). */}
+            <span className="skill-cells" aria-hidden="true">
+              {Array.from({ length: total }, (_, i) => (
+                <i key={i} className={i < o.skills_can_do ? "is-done" : undefined} />
+              ))}
+            </span>
           </div>
           <div className="skill-goal">
             <h2>

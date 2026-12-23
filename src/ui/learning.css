@@ -23,7 +23,7 @@
   padding: 0.7rem 1rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   color: inherit;
   font: inherit;
 }
@@ -36,7 +36,7 @@
   padding: 1.1rem 1.3rem;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-radius: 1rem;
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 .learning-panel p,
