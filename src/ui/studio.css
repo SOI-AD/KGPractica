@@ -1,99 +1,326 @@
-:root {
-  --shadow-1: 0 3px 8px #1d185006;
-  --shadow-2: 0 10px 32px #211e5710;
-}
-.topbar-inner {
-  min-height: 4.4rem;
-}
-.topnav a[aria-current="page"] {
-  background: var(--color-primary-soft);
-  color: var(--color-accent);
-  border-radius: 9px;
-}
-.topnav a[aria-current="page"]::after {
-  display: none;
-}
+/*
+ * The press layer (ADR-0047, Sivakasi Press). Loaded after app.css: it prints the shared parts
+ * of every screen in flat spot ink (the app bar, type, buttons, labels, badges, progress, tabs,
+ * dialogs, the setup steps) and holds a few layout rules that belong to no single screen.
+ * Colours come from tokens.css only.
+ */
+
+/* Type: Anek Latin, titles set wide, figures narrow and tabular. */
 h1,
 h2,
-.stat-value,
+h3,
+h4,
+.brand,
 .brand-name {
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
   text-wrap: balance;
+}
+h1,
+.page-header h1,
+.welcome h1,
+.course-banner h1 {
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  line-height: 1.08;
 }
 .page-header h1,
 .welcome h1,
 .course-banner h1 {
-  font-size: clamp(1.7rem, 3vw, 2.65rem);
-  line-height: 1.15;
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
 }
-.page-header {
-  padding-block: 0.65rem;
+h2 {
+  font-stretch: 106%;
+  font-weight: 700;
 }
+h3 {
+  font-weight: 650;
+}
+.progress-text,
+.badge,
+.stat-value,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.stat-value,
+.num-lg {
+  font-stretch: var(--stretch-figure);
+  font-weight: 760;
+}
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The app bar, printed solid navy. */
+.topbar {
+  background: var(--color-shell);
+  border-bottom: 0;
+  color: var(--color-shell-text);
+}
+.topbar-inner {
+  min-height: var(--topbar-height);
+}
+.topbar .brand {
+  color: var(--color-shell-text);
+  font-stretch: 112%;
+}
+.topbar .brand-mark-ground {
+  fill: var(--color-shell-text);
+}
+.topbar .brand-mark-brackets {
+  stroke: var(--color-brand-navy);
+}
+.topbar .brand-mark-tick {
+  stroke: var(--color-brand-red);
+}
+.topnav::before {
+  background: var(--color-shell-rule);
+}
+.topnav a {
+  color: var(--color-shell-muted);
+  border-bottom-width: 4px;
+}
+.topnav a:hover {
+  color: var(--color-shell-text);
+}
+.topnav a[aria-current="page"] {
+  color: var(--color-shell-text);
+  font-weight: 650;
+  border-bottom-color: var(--color-shell-mark);
+}
+.topbar .mode-switch,
+.topbar-settings {
+  background: transparent;
+  border: var(--rule) solid var(--color-shell-rule);
+  color: var(--color-shell-text);
+}
+.topbar .mode-switch,
+.topbar-settings {
+  border-radius: var(--radius-md);
+}
+.topbar .mode-switch:hover,
+.topbar .mode-switch[aria-current="page"],
+.topbar-settings:hover,
+.topbar-settings[aria-current="page"] {
+  background: var(--color-primary-strong);
+  border-color: var(--color-shell-text);
+  color: var(--color-shell-text);
+}
+.topbar :focus-visible {
+  outline-color: var(--color-shell-text);
+}
+
+/* Buttons: flat ink, cut almost square. */
+.btn {
+  border-radius: var(--radius-md);
+  font-weight: 650;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+.btn-primary {
+  box-shadow: none;
+}
+.btn-primary:active:not(:disabled) {
+  background: var(--color-text);
+}
+.btn-secondary {
+  border-width: var(--rule);
+  border-color: var(--color-rule);
+  color: var(--color-primary);
+}
+:root[data-theme="dark"] .btn-secondary {
+  color: var(--color-text);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  border-color: var(--color-rule);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+.btn:disabled {
+  opacity: 1;
+  background: var(--color-surface-sunken);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+/* Panels part on ink rules, not shadows. */
 .card,
 .activity,
 .lesson,
 .course-card,
 .stat,
 .module-card {
-  border-radius: 16px;
-  box-shadow: var(--shadow-1);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
 }
-.btn {
-  border-radius: 10px;
-  font-weight: 600;
+.card {
+  border-color: var(--color-border);
 }
+
+/* Text boxes. */
+.welcome input:not([type="radio"], [type="checkbox"]),
+.field input:not([type="radio"], [type="checkbox"]),
+input.input,
+textarea.input {
+  border-radius: var(--radius-md);
+  border-width: var(--rule);
+  min-height: 2.8rem;
+}
+.field input:focus-visible,
+input.input:focus-visible,
+textarea.input:focus-visible {
+  border-color: var(--color-rule);
+}
+
+/* Badges are small printed tags: square-cut, a tint and a rule in their own colour. */
+.badge {
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  padding: 1px var(--space-2);
+}
+
+/* Progress: a flat ink bar inside a keyline. */
+.progress-track {
+  height: 10px;
+  border-radius: 0;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+.progress-sm .progress-track {
+  height: 8px;
+}
+.progress-fill {
+  border-radius: 0;
+  background: var(--color-primary);
+  transition: width var(--duration-normal) var(--ease-out);
+}
+
+/* Tabs: the chosen one is underlined in red ink. */
+.tab-list {
+  gap: var(--space-4);
+  border-bottom: var(--rule) solid var(--color-rule);
+}
+.tab {
+  border: 0;
+  border-bottom: var(--rule-heavy) solid transparent;
+  border-radius: 0;
+  padding: var(--space-2) var(--space-1);
+  margin-bottom: calc(-1 * var(--rule));
+}
+.tab[aria-selected="true"] {
+  margin-bottom: calc(-1 * var(--rule));
+  background: none;
+  border-color: var(--color-ink-red);
+  color: var(--color-text);
+  font-weight: 650;
+}
+.tab-panel {
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-4) 0;
+}
+
+/* Dialogs float over the sheet: the one place a shadow belongs. */
+.dialog-backdrop {
+  background: rgb(20 17 46 / 0.55);
+}
+.dialog {
+  background: var(--color-surface);
+  border: var(--rule) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+}
+
+/* Setup steps: the press sheet in miniature. Keyline, then red frame, then solid ink. */
+.setup-steps-step {
+  border-top: var(--rule-heavy) solid var(--color-border);
+}
+.setup-steps-step.is-done {
+  border-top-color: var(--color-primary);
+}
+.setup-steps-step.is-current {
+  border-top-color: var(--color-ink-red);
+}
+.setup-steps-dot {
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+.is-done .setup-steps-dot {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.is-current .setup-steps-dot {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink-red);
+  color: var(--color-text);
+}
+
+/* Small labels that introduce a sentence: sentence case, never tracked capitals. */
 .eyeline {
-  font: 700 0.74rem/1.6 var(--font-sans);
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  color: #cdcaff;
+  font: 600 0.9rem/1.5 var(--font-sans);
+  color: var(--color-shell-muted);
 }
+
+/* The Home continue block and the course map: the one navy block on their screens. */
 .continue-card,
 .atlas {
-  background:
-    radial-gradient(ellipse at top right, #504994, transparent 65%), var(--color-brand-navy);
-  color: #fff;
+  background: var(--color-shell);
+  color: var(--color-shell-text);
   border: 0;
-  border-radius: 22px;
-  box-shadow: 0 14px 32px #16124a1c;
-  --color-text: #fff;
-  --color-text-muted: #d3d1f5;
-  --gradient-progress: linear-gradient(90deg, #938aff, #e2e0ff);
-  --color-accent: #dedcff;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  --color-text: var(--color-shell-text);
+  --color-text-muted: var(--color-shell-muted);
+  --color-accent: var(--color-shell-text);
+  --color-link: var(--color-shell-text);
+  --color-rule: var(--color-shell-text);
 }
 .continue-card :is(h2, .continue-next, .progress-label),
 .atlas-title {
-  color: white;
+  color: var(--color-shell-text);
 }
 .continue-card .continue-goal,
 .atlas p {
-  color: #d5d3fc;
+  color: var(--color-shell-muted);
 }
 .continue-card .btn,
 .atlas .btn {
-  color: #1d1850;
-  background: #e6e4ff;
+  color: var(--color-brand-navy);
+  background: var(--color-shell-text);
   border-color: transparent;
 }
 .continue-card .btn:hover,
 .atlas .btn:hover {
-  background: white;
+  background: var(--color-marigold);
+  color: var(--color-on-marigold);
 }
 .continue-card .progress-track {
-  background: #ffffff35;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-shell-muted);
 }
+.atlas button:focus-visible,
+.atlas a:focus-visible,
+.continue-card a:focus-visible {
+  outline: 3px solid var(--color-shell-text);
+}
+
 .welcome {
   max-width: 48rem;
   padding-top: clamp(2rem, 8vh, 6rem);
 }
 .welcome .card {
-  box-shadow: var(--shadow-2);
   padding: clamp(1rem, 3vw, 2rem);
-}
-.welcome input:not([type="radio"], [type="checkbox"]),
-.field input:not([type="radio"], [type="checkbox"]) {
-  border-radius: 9px;
-  min-height: 2.8rem;
 }
 .welcome-brand {
   margin-bottom: 2rem;
@@ -101,6 +328,9 @@ h2,
 .section-title {
   margin-top: 2.3rem;
 }
+
+/* Course map: module labels on the navy block. Keyline when later, solid when done, a red
+   frame on the one chosen. */
 .atlas {
   display: grid;
   grid-template-columns: 2fr 3fr;
@@ -115,12 +345,12 @@ h2,
   display: block;
   margin: 0.5rem 0;
   font-size: 1.55rem;
+  font-stretch: var(--stretch-title);
 }
 .atlas-board {
   display: grid;
   align-content: center;
   gap: 1rem;
-  background: radial-gradient(#cac6ff35 1px, transparent 1px) 0 0/17px 17px;
   padding: 1.3rem;
 }
 .terrain,
@@ -139,7 +369,7 @@ h2,
   content: "";
   position: absolute;
   width: 80%;
-  border-top: 2px dashed #b7b2ff80;
+  border-top: 1px solid var(--color-shell-rule);
 }
 .terrain button {
   background: none;
@@ -151,69 +381,79 @@ h2,
   place-items: center;
   position: relative;
   cursor: pointer;
-  perspective: 500px;
-  color: #f1f0ff;
+  color: var(--color-shell-text);
 }
 .tile {
-  transform: rotateX(48deg) rotateZ(45deg);
   position: absolute;
-  width: 70%;
-  height: 70%;
-  background: linear-gradient(120deg, #5b55a8, #2f2a6e);
-  box-shadow:
-    2px 2px #2c2766,
-    5px 5px #25205a,
-    9px 9px #1a1747,
-    13px 13px 13px #0a072570;
-  border: 1px solid #b3aef5;
-  border-radius: 19%;
+  width: 64%;
+  height: 64%;
+  background: var(--color-shell);
+  border: var(--rule) solid var(--color-shell-muted);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 .terrain strong {
   position: relative;
-  font-size: clamp(0.85rem, 2vw, 1.25rem);
+  font-size: clamp(0.95rem, 2vw, 1.3rem);
+  font-variant-numeric: tabular-nums;
 }
-.terrain button[aria-pressed="true"] .tile,
 .terrain button:hover .tile {
-  background: linear-gradient(125deg, #efedff, #b2acff);
+  border-color: var(--color-shell-text);
+}
+.terrain button[aria-pressed="true"] .tile {
+  background: var(--color-shell-text);
+  border: 3px solid var(--color-shell-mark);
   box-shadow:
-    3px 3px #8782dc,
-    7px 7px #6863b1,
-    12px 12px #494485,
-    14px 14px 30px #9991ff5c;
+    inset 0 0 0 2px var(--color-shell-text),
+    inset 0 0 0 3px var(--color-shell-mark);
 }
-.terrain :is([aria-pressed="true"], button:hover) strong {
-  color: #1d1850;
-}
-.atlas button:focus-visible,
-.atlas a:focus-visible,
-.continue-card a:focus-visible {
-  outline: 3px solid white;
+.terrain button[aria-pressed="true"] strong {
+  color: var(--color-brand-navy);
 }
 .atlas-tools {
-  font-size: 0.84rem;
+  font-size: 0.9rem;
 }
-
 .atlas-tools button {
-  background: #ffffff15;
-  border: 1px solid #ffffff55;
-  border-radius: 50%;
-  color: white;
+  background: transparent;
+  border: var(--rule) solid var(--color-shell-rule);
+  border-radius: var(--radius-md);
+  color: var(--color-shell-text);
   width: 36px;
   height: 36px;
   cursor: pointer;
 }
+.atlas-tools button:hover:not(:disabled) {
+  border-color: var(--color-shell-text);
+}
 .atlas-tools button:disabled {
   opacity: 0.45;
 }
+
 .notice-focus {
-  border-radius: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
   padding: 0.85rem 1rem;
   background: var(--color-primary-soft);
   color: var(--color-accent);
   margin: 1rem 0;
   flex-wrap: wrap;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
 }
+.notice-focus.is-warning {
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning);
+  color: var(--color-text);
+}
+
+/* Lesson section headings sit on a rule, not beside a side bar. */
+.lesson h2 {
+  border: 0;
+  border-bottom: var(--rule) solid var(--color-rule);
+  padding: 0 0 0.35rem;
+}
+
 /* Proctored checkpoint (ADR-0030): nothing to navigate away with while an attempt is open. */
 :root[data-checkpoint="locked"] .topbar,
 :root[data-checkpoint="locked"] .quiz > .breadcrumbs,
@@ -229,16 +469,6 @@ h2,
 :root[data-checkpoint="locked"] .app {
   grid-template-rows: minmax(0, 1fr);
 }
-.notice-focus.is-warning {
-  background: var(--color-warning-soft);
-  border: 1px solid var(--color-warning);
-  color: var(--color-text);
-}
-.lesson h2 {
-  border-bottom: 0;
-  border-left: 4px solid var(--color-accent);
-  padding: 0 0 0 0.8rem;
-}
 
 @media (max-width: 800px) {
   .atlas {
@@ -250,4 +480,80 @@ h2,
   .terrain {
     min-height: 112px;
   }
+}
+
+/* Course covers (CourseCover): a printed label. White frame, red keyline, wide initials. */
+.course-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  container-type: size;
+  border-radius: var(--radius-lg);
+  color: #ffffff;
+}
+.course-cover::before,
+.course-cover::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.course-cover::before {
+  inset: clamp(5px, 5cqmin, 10px);
+  border: 2px solid #ffffff;
+}
+.course-cover::after {
+  inset: clamp(9px, 9cqmin, 17px);
+  border: 1.5px solid var(--color-brand-red);
+}
+.course-cover-initials {
+  position: absolute;
+  left: clamp(16px, 14cqmin, 34px);
+  bottom: clamp(10px, 11cqmin, 26px);
+  font-size: clamp(1.4rem, 40cqh, 4.5rem);
+  font-weight: 780;
+  font-stretch: 120%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.topbar .mode-switch svg {
+  color: currentColor;
+}
+.continue-card .progress-fill {
+  background: var(--color-shell-text);
+}
+
+/* State views: the drawn icon in a square keyline label. */
+.state-view .state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: var(--space-4);
+  border: var(--rule) solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  font-size: 1.6rem;
+}
+.state-view .state-icon.is-error,
+.state-view .state-icon.is-sync-failed,
+.state-view .state-icon.is-permission-denied {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.state-view .state-icon.is-unsupported,
+.state-view .state-icon.is-offline {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+:root:not([data-motion="reduce"]) .state-view .state-icon.is-loading svg {
+  animation: state-dots 1.2s var(--ease-out) infinite;
+}
+@keyframes state-dots {
+  50% {
+    opacity: 0.35;
+  }
+}
+.badge .icon-svg {
+  width: 0.95em;
+  height: 0.95em;
 }

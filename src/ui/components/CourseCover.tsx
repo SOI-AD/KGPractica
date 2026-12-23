@@ -1,15 +1,10 @@
 /**
- * Navy-family pairs, the one rich colour block on a white page (DESIGN §2). White initials keep
- * at least 5:1 on every stop (large text needs 3:1); they work in light and dark themes.
+ * A printed label (ADR-0047): one flat ink ground, a white frame with a red keyline inside it,
+ * and the initials in wide type. Grounds stay in the navy family so a shelf of covers reads as one
+ * press run; white initials keep at least 9:1 on every ground. The frames are CSS (studio.css),
+ * so the label fits any box the screen gives it without being cropped.
  */
-const PALETTES: readonly [string, string][] = [
-  ["#2e276c", "#5b57c9"],
-  ["#241f5a", "#4a4bb8"],
-  ["#2e276c", "#3f5fc4"],
-  ["#2a2463", "#5a4fbf"],
-  ["#262b6e", "#4d63c9"],
-  ["#30296f", "#6157c4"],
-];
+const GROUNDS: readonly string[] = ["#2e276c", "#251f5c", "#38307f", "#1f1a4f"];
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -43,39 +38,14 @@ export function CourseCover({
   title: string;
   className?: string;
 }) {
-  const h = hash(id);
-  const [from, to] = PALETTES[h % PALETTES.length] ?? ["#2e276c", "#5b57c9"];
-  const gradient = `cover-${String(h % 100000)}`;
+  const ground = GROUNDS[hash(id) % GROUNDS.length] ?? "#2e276c";
   return (
-    <svg
+    <span
       className={["course-cover", className].filter(Boolean).join(" ")}
-      viewBox="0 0 320 180"
-      preserveAspectRatio="xMinYMid slice"
+      style={{ backgroundColor: ground }}
       aria-hidden="true"
-      focusable="false"
     >
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={from} />
-          <stop offset="1" stopColor={to} />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="180" fill={`url(#${gradient})`} />
-      <g opacity="0.14" fill="none" stroke="#ffffff" strokeWidth="2">
-        <circle cx="290" cy="20" r="90" />
-        <circle cx="290" cy="20" r="130" />
-      </g>
-      <text
-        x="24"
-        y="150"
-        fill="#ffffff"
-        fontSize="56"
-        fontWeight="700"
-        fontFamily="Segoe UI, system-ui, sans-serif"
-        letterSpacing="-1"
-      >
-        {initials(title) || "K"}
-      </text>
-    </svg>
+      <span className="course-cover-initials">{initials(title) || "K"}</span>
+    </span>
   );
 }

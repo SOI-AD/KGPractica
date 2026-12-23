@@ -1,68 +1,125 @@
 /*
- * KGPractica design tokens (DESIGN.md §2), in the KiTE college colours (PRODUCT.md). Light is the default theme; Settings → Display can
- * choose Dark or follow the system (`data-theme` on <html>). Status is never shown by colour
- * alone: every status also has an icon and text.
+ * KGPractica design tokens: Sivakasi Press (ADR-0047). Flat spot ink on white stock: KiTE navy
+ * for the shell, finished work and the main action; KiTE red for keylines and the current item;
+ * marigold for one goal or reward block per screen. No gradients and no soft shadows: panels part
+ * on ink rules. Light is the default theme; Settings → Display can choose Dark or follow the
+ * system (`data-theme` on <html>). Status is never shown by colour alone: every status also has
+ * an icon and text.
  */
+
+/* Anek Latin (Ek Type, SIL Open Font License, fonts/OFL.txt), bundled: never fetched. One
+   variable file per script range carries weights 100–800 and widths 75–125 %. */
+@font-face {
+  font-family: "Anek Latin";
+  font-style: normal;
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("./fonts/anek-latin-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Anek Latin";
+  font-style: normal;
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("./fonts/anek-latin-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light;
 
-  --color-bg: #f8f8fc;
+  /* Stock and ink. */
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-raised: #f9f9fc;
-  --color-surface-sunken: #eeeef5;
-  --color-border: #e2e1ec;
-  --color-border-strong: #c9c7da;
-  --color-text: #1c1a36;
-  --color-text-muted: #55536e;
+  --color-surface-raised: #f6f5fa;
+  --color-surface-sunken: #edecf4;
+  --color-border: #d3d0e3;
+  --color-border-strong: #8a86ae;
+  --color-text: #14112e;
+  --color-text-muted: #545170;
 
+  /* Ink 1: KiTE navy. */
   --color-primary: #2e276c;
-  --color-primary-strong: #221d52;
-  --color-primary-soft: #ecebf6;
+  --color-primary-strong: #1f1a4f;
+  --color-primary-soft: #e9e8f3;
   --color-on-primary: #ffffff;
-  /* KiTE brand (PRODUCT.md): navy is the primary above; the red is for the brand mark only, so
-     it is never mistaken for an error. */
   --color-brand-navy: #2e276c;
   --color-brand-red: #da2a28;
   /* Text in the primary hue: links, current items, icons. Readable in every theme. */
   --color-accent: #3d35a0;
   --color-link: #3d35a0;
+  /* The deliberate ink rule: label frames, section rules, the press sheet's keylines. */
+  --color-rule: #2e276c;
+
+  /* Ink 2: KiTE red, for keylines, the current item and the "Next" tag. Never a region fill,
+     and never alone for an error (errors use --color-danger with an icon and words). */
+  --color-ink-red: #da2a28;
+  --color-ink-red-soft: #fcebea;
+  --color-on-ink-red: #ffffff;
+
+  /* Ink 3: marigold, for one goal or reward block per screen. */
+  --color-marigold: #f2a900;
+  --color-marigold-soft: #fff3d1;
+  --color-on-marigold: #14112e;
+
+  /* The shell: the app bar printed solid navy. */
+  --color-shell: #2e276c;
+  --color-shell-text: #ffffff;
+  --color-shell-muted: #d4d1ee;
+  --color-shell-rule: #6c66a8;
+  /* KiTE red lifted for the navy bar, where the print red falls under 3:1. */
+  --color-shell-mark: #ff6a66;
 
   --color-success: #137a3a;
   --color-success-soft: #e7f6ec;
-  --color-warning: #a65d00;
+  --color-warning: #9a5600;
   --color-warning-soft: #fff4e0;
-  --color-danger: #c0262d;
-  --color-danger-soft: #fdecec;
+  --color-danger: #a3161b;
+  --color-danger-soft: #fbe9e9;
   --color-info: #0b6fa4;
   --color-info-soft: #e5f3fb;
   --color-focus: #3d35a0;
 
-  --color-code-bg: #f6f6fa;
-  --color-code-text: #1c1a36;
-  --color-console-bg: #12112a;
+  --color-code-bg: #f6f5fa;
+  --color-code-text: #14112e;
+  --color-console-bg: #14112e;
   --color-console-text: #e6eaf0;
   --color-highlight: rgb(46 39 108 / 0.1);
 
-  /* Soft gradients on white (PRODUCT.md: light, airy, in the KiTE navy family). */
-  --gradient-wash: linear-gradient(135deg, #ffffff 0%, #f3f2fd 55%, #eaf0fd 100%);
-  --gradient-progress: linear-gradient(90deg, #2e276c, #5b57c9);
+  /* Kept as names so older rules still resolve; in this world both are flat ink. */
+  --gradient-wash: var(--color-surface);
+  --gradient-progress: var(--color-primary);
 
-  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
-  --shadow-2: 0 6px 16px rgb(16 24 40 / 0.08), 0 2px 4px rgb(16 24 40 / 0.05);
-  --shadow-3: 0 16px 40px rgb(16 24 40 / 0.16);
+  /* Flat print: no elevation on the page. Only things that float over it (dialogs, menus,
+     tooltips) keep a shadow, so they read as lifted off the sheet. */
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: 0 18px 40px rgb(20 17 46 / 0.22), 0 2px 6px rgb(20 17 46 / 0.12);
 
   --font-sans:
-    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Inter", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-display:
-    "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Inter", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+    "Anek Latin", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: "Cascadia Code", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Anek's width axis: titles print wide, UI text at normal width, figures narrow. */
+  --stretch-title: 116%;
+  --stretch-ui: 100%;
+  --stretch-figure: 92%;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* Labels are cut nearly square; only controls soften a little. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --rule-thin: 1px;
+  --rule: 1.5px;
+  --rule-heavy: 3px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -74,80 +131,97 @@
   --space-12: 48px;
 
   --topbar-height: 64px;
-  --duration-fast: 120ms;
+  --duration-fast: 150ms;
   --duration-normal: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Dark theme: chosen in Settings, or "System" on a dark system. Kept in sync below. */
+/* Dark: light inks printed on deep ink stock, same roles. Kept in sync with "system" below. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0f0f1a;
-  --color-surface: #171729;
-  --color-surface-raised: #1e1e33;
-  --color-surface-sunken: #0a0a13;
-  --color-border: #2b2a44;
-  --color-border-strong: #3e3c5c;
-  --color-text: #eceaf5;
-  --color-text-muted: #aaa8c0;
-  --color-primary: #4a5bd4;
-  --color-primary-strong: #3f50c4;
-  --color-primary-soft: rgb(74 91 212 / 0.2);
-  --color-accent: #a9b4ff;
-  --color-link: #a9b4ff;
+  --color-bg: #100e24;
+  --color-surface: #16143a;
+  --color-surface-raised: #1d1a45;
+  --color-surface-sunken: #0b0a1a;
+  --color-border: #36326c;
+  --color-border-strong: #716bb3;
+  --color-text: #eeedf7;
+  --color-text-muted: #b1aecb;
+  --color-primary: #5850d4;
+  --color-primary-strong: #4a42c2;
+  --color-primary-soft: rgb(120 112 230 / 0.2);
+  --color-accent: #b5afff;
+  --color-link: #b5afff;
+  --color-rule: #8f88e6;
+  --color-ink-red: #ff6a66;
+  --color-ink-red-soft: rgb(255 106 102 / 0.14);
+  --color-on-ink-red: #14112e;
+  --color-marigold: #f5b82e;
+  --color-marigold-soft: rgb(245 184 46 / 0.14);
+  --color-on-marigold: #14112e;
+  --color-shell: #221d58;
+  --color-shell-text: #ffffff;
+  --color-shell-muted: #c9c5ee;
+  --color-shell-rule: #5d57a3;
+  --color-shell-mark: #ff6a66;
   --color-success: #4ade80;
   --color-success-soft: rgb(74 222 128 / 0.12);
   --color-warning: #fbbf24;
   --color-warning-soft: rgb(251 191 36 / 0.12);
-  --color-danger: #f87171;
-  --color-danger-soft: rgb(248 113 113 / 0.12);
+  --color-danger: #ff9b9b;
+  --color-danger-soft: rgb(255 155 155 / 0.12);
   --color-info: #38bdf8;
   --color-info-soft: rgb(56 189 248 / 0.12);
-  --color-focus: #a9b4ff;
-  --color-code-bg: #0b0b16;
-  --color-code-text: #eceaf5;
-  --color-console-bg: #07070f;
-  --color-highlight: rgb(169 180 255 / 0.18);
-  --gradient-wash: linear-gradient(135deg, #171729 0%, #1a1c36 60%, #1b2140 100%);
-  --gradient-progress: linear-gradient(90deg, #4a5bd4, #8f9cf5);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 6px 16px rgb(0 0 0 / 0.35);
-  --shadow-3: 0 16px 40px rgb(0 0 0 / 0.5);
+  --color-focus: #b5afff;
+  --color-code-bg: #0b0a1a;
+  --color-code-text: #eeedf7;
+  --color-console-bg: #07060f;
+  --color-highlight: rgb(181 175 255 / 0.18);
+  --shadow-3: 0 18px 40px rgb(0 0 0 / 0.55);
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
-    --color-bg: #0f0f1a;
-    --color-surface: #171729;
-    --color-surface-raised: #1e1e33;
-    --color-surface-sunken: #0a0a13;
-    --color-border: #2b2a44;
-    --color-border-strong: #3e3c5c;
-    --color-text: #eceaf5;
-    --color-text-muted: #aaa8c0;
-    --color-primary: #4a5bd4;
-    --color-primary-strong: #3f50c4;
-    --color-primary-soft: rgb(74 91 212 / 0.2);
-    --color-accent: #a9b4ff;
-    --color-link: #a9b4ff;
+    --color-bg: #100e24;
+    --color-surface: #16143a;
+    --color-surface-raised: #1d1a45;
+    --color-surface-sunken: #0b0a1a;
+    --color-border: #36326c;
+    --color-border-strong: #716bb3;
+    --color-text: #eeedf7;
+    --color-text-muted: #b1aecb;
+    --color-primary: #5850d4;
+    --color-primary-strong: #4a42c2;
+    --color-primary-soft: rgb(120 112 230 / 0.2);
+    --color-accent: #b5afff;
+    --color-link: #b5afff;
+    --color-rule: #8f88e6;
+    --color-ink-red: #ff6a66;
+    --color-ink-red-soft: rgb(255 106 102 / 0.14);
+    --color-on-ink-red: #14112e;
+    --color-marigold: #f5b82e;
+    --color-marigold-soft: rgb(245 184 46 / 0.14);
+    --color-on-marigold: #14112e;
+    --color-shell: #221d58;
+    --color-shell-text: #ffffff;
+    --color-shell-muted: #c9c5ee;
+    --color-shell-rule: #5d57a3;
+    --color-shell-mark: #ff6a66;
     --color-success: #4ade80;
     --color-success-soft: rgb(74 222 128 / 0.12);
     --color-warning: #fbbf24;
     --color-warning-soft: rgb(251 191 36 / 0.12);
-    --color-danger: #f87171;
-    --color-danger-soft: rgb(248 113 113 / 0.12);
+    --color-danger: #ff9b9b;
+    --color-danger-soft: rgb(255 155 155 / 0.12);
     --color-info: #38bdf8;
     --color-info-soft: rgb(56 189 248 / 0.12);
-    --color-focus: #a9b4ff;
-    --color-code-bg: #0b0b16;
-    --color-code-text: #eceaf5;
-    --color-console-bg: #07070f;
-    --color-highlight: rgb(169 180 255 / 0.18);
-    --gradient-wash: linear-gradient(135deg, #171729 0%, #1a1c36 60%, #1b2140 100%);
-    --gradient-progress: linear-gradient(90deg, #4a5bd4, #8f9cf5);
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-2: 0 6px 16px rgb(0 0 0 / 0.35);
-    --shadow-3: 0 16px 40px rgb(0 0 0 / 0.5);
+    --color-focus: #b5afff;
+    --color-code-bg: #0b0a1a;
+    --color-code-text: #eeedf7;
+    --color-console-bg: #07060f;
+    --color-highlight: rgb(181 175 255 / 0.18);
+    --shadow-3: 0 18px 40px rgb(0 0 0 / 0.55);
   }
 }
 
@@ -182,6 +256,8 @@
   --color-text-muted: #1a1a1a;
   --color-link: #0000c8;
   --color-primary-strong: #1a1545;
+  --color-rule: #000000;
+  --color-ink-red: #b00000;
 }
 :root[data-theme="dark"][data-contrast="more"] {
   --color-bg: #000000;
@@ -192,6 +268,8 @@
   --color-text: #ffffff;
   --color-text-muted: #e5e5e5;
   --color-link: #9cc6ff;
+  --color-rule: #ffffff;
+  --color-ink-red: #ff8a87;
 }
 
 *,
@@ -211,9 +289,18 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+  font-stretch: var(--stretch-ui);
   font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  caret-color: var(--color-primary);
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* The parts the browser draws still carry the inks. */
+::selection {
+  background: var(--color-marigold);
+  color: var(--color-on-marigold);
 }
 
 :focus-visible {
