@@ -300,11 +300,8 @@ it("reads a lesson one section at a time and marks it as complete", async () => 
     },
   });
   await userEvent.click(await screen.findByRole("link", { name: "Course" }));
-  const map = await screen.findByRole("region", { name: "Interactive course map" });
-  await userEvent.click(within(map).getByRole("button", { name: "Inspect Loops" }));
-  expect(within(map).getByText("Loops")).toBeInTheDocument();
-  await userEvent.click(within(map).getByRole("button", { name: "Inspect Values" }));
-  await userEvent.click(within(map).getByRole("link", { name: /Read lesson|Start lesson/ }));
+  // The course page offers each module's lesson; Values is the module in progress.
+  await userEvent.click(await screen.findByRole("link", { name: /^Read the lesson: Values/ }));
 
   // Only the first section is on screen; practice comes after the last one.
   const list = await screen.findByRole("navigation", { name: "Sections" });

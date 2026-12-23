@@ -95,7 +95,8 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - A banner with the course title, description, facts (modules, time, level, version), progress as level cells, and Continue.
 - Before the course starts, an offer of the placement test (ADR-0026), never required.
 - "Your path": each module is a numbered stage on one road, with title, description, time, "N of M levels done" and state in words (Ready to start, In progress, Complete, Mastered, Locked).
-- The current stage shows its levels as a press sheet of labels ending in the checkpoint (§2): done (solid navy, tick), next (red frame, "Next" tag), open, locked (keyline, not a link); other stages show a row of square markers. Every marker is named for screen readers ("Level 2: Types, your next level").
+- Below the banner, the **current module** is one double-framed label: its title, state ("Up next"), facts, "Read the lesson", one primary action (Continue / Start lesson), and its levels as a press sheet ending in the checkpoint (§2): done (solid navy, tick), next (red frame, "Next" tag), open, locked (keyline, not a link). It is the first thing on the page at 1280×800.
+- The path lists every module once. The current module keeps only its heading row there ("You are here", with a link up to the label), so its levels are never shown twice. Every marker is named for screen readers ("Level 2: Types, your next level").
 - Each stage links to its whole lesson.
 - The banner shows the course version and **Check for updates**. Pressing it opens the same update panel as Settings, right there: it checks GitHub for a newer release (only when pressed), and offers to review and apply it. Progress is never changed, and the previous version is kept.
 - Show prerequisite relationships.

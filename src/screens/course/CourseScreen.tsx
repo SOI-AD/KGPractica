@@ -32,7 +32,7 @@ import { ContentUpdates, type UpdateServices } from "../shell/ContentUpdates";
 import { CONTENT_UPDATE_SERVICES } from "../shell/contentUpdateServices";
 import { LevelTrack, useCoursePath } from "../level/LevelScreen";
 import { LevelCells } from "../progress/LevelCells";
-import { CourseMap } from "./CourseMap";
+import { CurrentModule, currentModuleIndex } from "./CourseMap";
 import { VerificationBadge, VerificationNotice } from "./Verification";
 
 /** A module's state in words, never colour alone (DESIGN §2). */
@@ -74,8 +74,11 @@ function Stage({
   index,
   unit,
   titles,
+  current = false,
 }: {
   titles: Map<string, string>;
+  /** Shown in full at the top of the page, so the path keeps only its heading row. */
+  current?: boolean;
   module: PathModule;
   summary: ModuleSummary | undefined;
   progress: ModuleProgress | undefined;
@@ -161,6 +164,15 @@ function Stage({
       )}
     </>
   );
+  if (current)
+    return (
+      <li className="stage is-current">
+        <div className="stage-head">{head}</div>
+        <p className="stage-here">
+          You are here. <a href="#up-next-title">See its lesson and levels</a>
+        </p>
+      </li>
+    );
   return (
     <li
       className={`stage${fresh ? " is-new" : ""}${m.unlocked ? "" : " is-locked"}${folded ? " is-folded" : ""}`}
@@ -243,6 +255,7 @@ export function CourseScreen({
   const resume = progress.data ? recommendation(progress.data, reading.data) : null;
 
   const projectLesson = nextStep && byId.get(nextStep.module_id)?.started === false;
+  const currentIndex = path.data ? currentModuleIndex(path.data.modules, resume) : -1;
   return (
     <div className="course-page course-overview">
       <section className="course-banner" aria-labelledby="course-title">
@@ -292,7 +305,13 @@ export function CourseScreen({
 
       <div className="page">
         {!!path.data?.modules.length && (
-          <CourseMap key={course.content_id} modules={path.data.modules} next={resume} />
+          <CurrentModule
+            modules={path.data.modules}
+            next={resume}
+            reading={reading.data?.find(
+              (r) => r.module_id === path.data?.modules[currentIndex]?.module_id,
+            )}
+          />
         )}
         {!path.data?.modules.length && resume && (
           <Link className="btn btn-primary" to={resume.to}>
@@ -335,6 +354,7 @@ export function CourseScreen({
                     index={i}
                     titles={titles}
                     unit={building ? "Milestone" : "Module"}
+                    current={i === currentIndex}
                   />
                 ))}
               </ol>

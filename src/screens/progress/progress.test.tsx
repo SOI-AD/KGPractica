@@ -356,7 +356,7 @@ describe("Course overview", () => {
     );
     home.unmount();
     wrap(<CourseScreen course={course()} />);
-    const map = await screen.findByRole("region", { name: "Interactive course map" });
+    const map = await screen.findByRole("region", { name: "Loops" });
     expect(await within(map).findByRole("link", { name: "Start lesson" })).toHaveAttribute(
       "href",
       "/learn/m2",
@@ -465,9 +465,12 @@ describe("Course overview", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Learn Python from zero.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your path" })).toBeInTheDocument();
-    const stage = (title: string) =>
-      screen.getByRole("heading", { name: new RegExp(`${title}$`) }).closest("li") as HTMLElement;
     await screen.findByRole("list", { name: "Levels of Loops" });
+    const path = container.querySelector("ol.path-list") as HTMLElement;
+    const stage = (title: string) =>
+      within(path)
+        .getByRole("heading", { name: new RegExp(`${title}$`) })
+        .closest("li") as HTMLElement;
     expect(within(stage("Values")).getByText("Mastered")).toBeInTheDocument();
     expect(stage("Values")).toHaveTextContent("3 of 3 levels done");
     expect(
@@ -478,9 +481,11 @@ describe("Course overview", () => {
       within(stage("Values")).getByRole("link", { name: "Level 1: Names, done" }),
     ).toHaveAttribute("href", "/learn/m1/level?activity=a1");
 
-    const loops = stage("Loops");
-    expect(within(loops).getByText("In progress")).toBeInTheDocument();
-    expect(loops).toHaveTextContent("1 of 3 levels done");
+    // The module in progress is listed once in the path, and its levels are shown at the top.
+    expect(within(stage("Loops")).getByText("In progress")).toBeInTheDocument();
+    expect(stage("Loops")).toHaveTextContent("1 of 3 levels done");
+    expect(within(stage("Loops")).queryByRole("list", { name: "Levels of Loops" })).toBeNull();
+    const loops = screen.getByRole("region", { name: "Loops" });
     expect(
       within(loops).getByRole("link", { name: "Level 2: Count down, your next level" }),
     ).toHaveAttribute("href", "/learn/m2/level?activity=a2");

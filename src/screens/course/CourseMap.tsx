@@ -1,105 +1,93 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { routes } from "../../app/routes";
+import type { LessonReading } from "../../ipc/bindings/LessonReading";
 import type { PathModule } from "../../ipc/bindings/PathModule";
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "../../ui/icons";
+import { ArrowRightIcon, BookIcon, CheckIcon } from "../../ui/icons";
+import { LevelTrack } from "../level/LevelScreen";
+import { readingText } from "../lesson/useLessonReading";
 import type { recommendation } from "./recommendation";
 
-export function CourseMap({
+/** The module the learner works on now: the one the recommendation points at, else the first
+ * open module that is not complete, else the first. */
+export function currentModuleIndex(
+  modules: PathModule[],
+  next: ReturnType<typeof recommendation>,
+): number {
+  const suggested = modules.findIndex((m) => m.module_id === next?.moduleId);
+  if (suggested >= 0) return suggested;
+  return Math.max(
+    0,
+    modules.findIndex((m) => m.unlocked && !m.complete),
+  );
+}
+
+/**
+ * The top of the course page (ADR-0047): the current module as one printed label, with its
+ * lesson, its level sheet (the red-framed label is the next level) and one primary action.
+ * The path below lists every module once; this module is not repeated there.
+ */
+export function CurrentModule({
   modules,
   next,
+  reading,
 }: {
   modules: PathModule[];
   next: ReturnType<typeof recommendation>;
+  reading: LessonReading | undefined;
 }) {
-  const [selected, select] = useState<number | null>(null);
-  const suggested = modules.findIndex((m) => m.module_id === next?.moduleId);
-  const initial =
-    suggested >= 0
-      ? suggested
-      : Math.max(
-          0,
-          modules.findIndex((m) => m.unlocked && !m.complete),
-        );
-  const index = Math.min(selected ?? initial, modules.length - 1);
+  const index = currentModuleIndex(modules, next);
   const item = modules[index];
-  const action = next?.moduleId === item?.module_id ? next : null;
   if (!item) return null;
-  const start = Math.max(0, Math.min(index - 2, modules.length - 5));
+  const action = next?.moduleId === item.module_id ? next : null;
+  const read = readingText(reading);
+  const state = item.complete
+    ? "Complete"
+    : !item.unlocked
+      ? "Locked"
+      : action
+        ? "Up next"
+        : "Open";
   return (
-    <section className="atlas" aria-label="Interactive course map">
-      <div className="atlas-info" aria-live="polite">
-        <strong className="atlas-title">{item.title}</strong>
-        <p className="atlas-meta">
-          <span className={`atlas-state${action ? " is-next" : ""}`}>
-            {item.complete
-              ? "Complete"
-              : !item.unlocked
-                ? "Locked"
-                : action
-                  ? "Up next"
-                  : "Available"}
-          </span>{" "}
-          Module {index + 1} of {modules.length} · {item.estimated_minutes} min
-          {item.levels.length > 0 &&
-            ` · ${item.levels.length} ${item.levels.length === 1 ? "level" : "levels"}`}
-          {item.checkpoint ? " · Checkpoint" : ""}
-        </p>
+    <section className="up-next" aria-labelledby="up-next-title">
+      <div className="up-next-inner">
+        <div className="up-next-head">
+          <h2 id="up-next-title">{item.title}</h2>
+          <p className="up-next-meta">
+            <span className={`up-next-state${action ? " is-next" : ""}`}>{state}</span> Module{" "}
+            {index + 1} of {modules.length} · {item.estimated_minutes} min
+            {item.levels.length > 0 &&
+              ` · ${String(item.levels.length)} ${item.levels.length === 1 ? "level" : "levels"}`}
+            {item.checkpoint ? " · Checkpoint" : ""}
+          </p>
+          {item.unlocked && (
+            <p className="up-next-lesson">
+              <Link to={routes.lesson(item.module_id)}>
+                <BookIcon /> Read the lesson
+                <span className="visually-hidden">: {item.title}</span>
+              </Link>
+              {read && (
+                <span className={`lesson-read${reading?.completed ? " is-done" : ""}`}>
+                  {reading?.completed && <CheckIcon />} {read}
+                </span>
+              )}
+            </p>
+          )}
+        </div>
         {item.unlocked ? (
-          <div className="atlas-actions">
+          <div className="up-next-action">
             <Link className="btn btn-primary" to={action?.to ?? routes.lesson(item.module_id)}>
               {action?.label ?? (item.complete ? "Review lesson" : "Read lesson")}
               <ArrowRightIcon />
             </Link>
-            {action && action.kind !== "lesson" && (
-              <Link to={routes.lesson(item.module_id)}>Review lesson</Link>
-            )}
           </div>
         ) : (
-          <p>Finish {item.waiting_for.join(", ") || "earlier modules"} to unlock.</p>
+          <p className="up-next-lock">
+            Finish {item.waiting_for.join(", ") || "earlier modules"} to unlock.
+          </p>
         )}
-      </div>
-      <div className="atlas-board">
-        <div className="terrain">
-          {modules.slice(start, start + 5).map((m, i) => (
-            <button
-              type="button"
-              aria-label={"Inspect " + m.title}
-              key={m.module_id}
-              aria-pressed={index === i + start}
-              className={m.complete ? "is-done" : m.unlocked ? undefined : "is-locked"}
-              onClick={() => select(i + start)}
-            >
-              <span className="tile" />
-              <strong>{m.complete ? <CheckIcon /> : String(start + i + 1).padStart(2, "0")}</strong>
-            </button>
-          ))}
-        </div>
-        {modules.length > 1 && (
-          <div className="atlas-tools">
-            <button
-              type="button"
-              disabled={!index}
-              onClick={() => select(index - 1)}
-              aria-label="Previous module"
-            >
-              <ArrowLeftIcon />
-            </button>
-            {index !== initial && next ? (
-              <button type="button" className="return-current" onClick={() => select(null)}>
-                Back to current
-              </button>
-            ) : (
-              <span>Explore modules</span>
-            )}
-            <button
-              type="button"
-              disabled={index === modules.length - 1}
-              onClick={() => select(index + 1)}
-              aria-label="Next module"
-            >
-              <ArrowRightIcon />
-            </button>
+        {(item.levels.length > 0 || item.checkpoint) && (
+          <div className="up-next-sheet">
+            <LevelTrack module={item} variant="sheet" />
           </div>
         )}
       </div>
