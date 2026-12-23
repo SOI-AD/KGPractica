@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { isObj, optStr, str } from "../../activities/guards";
 import { each } from "./data";
 import { CodeLines, NotAPanel, Panel } from "./Panel";
+import { CheckIcon, CloseIcon } from "../../ui/icons";
 
 function parse(data: unknown) {
   if (!isObj(data)) return null;
@@ -48,7 +49,7 @@ export function QuickCheck({ data }: { data: unknown }) {
               className={mine ? (o.correct ? "is-right" : "is-wrong") : undefined}
               onClick={() => setChosen(o.id)}
             >
-              {mine && <span aria-hidden="true">{o.correct ? "✓ " : "✗ "}</span>}
+              {mine && (o.correct ? <CheckIcon /> : <CloseIcon />)}
               {o.text}
             </button>
           );

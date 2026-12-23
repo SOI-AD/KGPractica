@@ -3224,13 +3224,13 @@ textarea.mono {
 .side-module:hover {
   background: var(--color-surface-raised);
 }
-.side-module .icon-svg {
+.side-module > .icon-svg {
   margin-left: auto;
   flex: none;
   color: var(--color-text-muted);
   transition: transform 0.15s;
 }
-.side-module[aria-expanded="false"] .icon-svg {
+.side-module[aria-expanded="false"] > .icon-svg {
   transform: rotate(-90deg);
 }
 .side-number {
@@ -3414,12 +3414,17 @@ h3[tabindex="-1"]:focus {
   padding-left: 1.6em;
   position: relative;
 }
+/* A drawn tick: two ruled strokes, not a font glyph. */
 .check-list li::before {
-  content: "✓";
+  content: "";
   position: absolute;
-  left: 0;
-  color: var(--color-success);
-  font-weight: 800;
+  left: 0.2em;
+  top: 0.45em;
+  width: 0.35em;
+  height: 0.65em;
+  border: solid var(--color-success);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 .notice {
   border: 1px solid color-mix(in srgb, var(--notice) 35%, transparent);

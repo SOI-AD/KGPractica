@@ -9,6 +9,7 @@ import { StatusBadge } from "../../ui/components/StatusBadge";
 import { CodeEditor } from "./CodeEditor";
 import { useCoderServices } from "./services";
 import { useDraft } from "./useDraft";
+import { CheckIcon } from "../../ui/icons";
 
 export interface TddData {
   id: string;
@@ -189,8 +190,9 @@ export function TddWorkspace({
             aria-current={s.key === step ? "step" : undefined}
             onClick={() => setStep(s.key)}
           >
-            {s.done ? "✓ " : ""}
+            {s.done && <CheckIcon />}
             {s.label}
+            {s.done && <span className="visually-hidden">, done</span>}
           </Button>
         ))}
       </nav>

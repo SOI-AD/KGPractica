@@ -244,7 +244,7 @@ describe("tdd activity", () => {
         screen.getByText("Your tests catch: Subtracts instead of adding").closest("li"),
       ).toHaveTextContent("Yes"),
     );
-    expect(screen.getByRole("button", { name: "✓ 1. Red: write tests" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1. Red: write tests, done" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "2. Green: make them pass" }));
     const code = screen.getByRole("textbox", { name: "Your implementation" });

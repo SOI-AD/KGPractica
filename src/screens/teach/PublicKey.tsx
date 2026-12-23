@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { KeyPublication } from "../../ipc/bindings/KeyPublication";
+import { CheckIcon } from "../../ui/icons";
 
 /** The trainer's public key, shown as soon as they are signed in, with a copy button. */
 export function PublicKey({
@@ -50,8 +51,8 @@ export function PublicKey({
           {publication &&
             (publication.status?.published ? (
               <p className="find-me is-on">
-                ✓ Course owners can find you as <strong>@{publication.status.login}</strong> and
-                share courses with you.
+                <CheckIcon /> Course owners can find you as{" "}
+                <strong>@{publication.status.login}</strong> and share courses with you.
               </p>
             ) : (
               <div className="find-me">

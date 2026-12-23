@@ -1,4 +1,5 @@
 import type { InstallStage } from "../../ipc/bindings/InstallStage";
+import { ArrowRightIcon, CheckIcon, CircleIcon } from "../../ui/icons";
 
 const STAGES: { stage: InstallStage; label: string }[] = [
   { stage: "downloading", label: "Downloading the course" },
@@ -17,7 +18,13 @@ export function InstallProgress({ current }: { current: InstallStage | null }) {
           return (
             <li key={s.stage} aria-current={state === "current" ? "step" : undefined}>
               <span aria-hidden="true">
-                {state === "done" ? "✓" : state === "current" ? "→" : "○"}
+                {state === "done" ? (
+                  <CheckIcon />
+                ) : state === "current" ? (
+                  <ArrowRightIcon />
+                ) : (
+                  <CircleIcon />
+                )}
               </span>
               <span>
                 {s.label}

@@ -8,6 +8,7 @@ import { ProgressBar } from "../../ui/components/ProgressBar";
 import {
   BookIcon,
   CheckCircleIcon,
+  CheckIcon,
   ChevronDownIcon,
   CircleIcon,
   CloseIcon,
@@ -102,7 +103,7 @@ export function CourseLayout({
                 onClick={() => setOpen((o) => ({ ...o, [m.id]: !expanded }))}
               >
                 <span className={`side-number${p?.complete ? " is-done" : ""}`}>
-                  {p?.complete ? "✓" : i + 1}
+                  {p?.complete ? <CheckIcon /> : i + 1}
                 </span>
                 <span className="side-module-title">{m.title}</span>
                 <ChevronDownIcon />

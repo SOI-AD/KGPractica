@@ -25,6 +25,7 @@ import {
   relativeDay,
   studentStatus,
 } from "./analytics";
+import { CheckIcon, CircleIcon, DotsIcon } from "../../ui/icons";
 
 function attemptMark(score: number, max: number): string {
   return max === 10_000 ? String(score / 100) + "%" : String(score) + "/" + String(max);
@@ -171,7 +172,13 @@ export function StudentView({
                             {m.activities.map((a) => (
                               <li key={a.activity_id}>
                                 <span aria-hidden="true">
-                                  {a.passed ? "✓" : a.attempts ? "…" : "○"}
+                                  {a.passed ? (
+                                    <CheckIcon />
+                                  ) : a.attempts ? (
+                                    <DotsIcon />
+                                  ) : (
+                                    <CircleIcon />
+                                  )}
                                 </span>
                                 <span>
                                   {activityLabels.get(`${m.module_id}/${a.activity_id}`) ??

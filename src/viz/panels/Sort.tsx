@@ -3,6 +3,7 @@ import type { PointerEvent } from "react";
 import { isObj, str } from "../../activities/guards";
 import { each, named } from "./data";
 import { NotAPanel, Panel } from "./Panel";
+import { CheckIcon } from "../../ui/icons";
 
 function parse(data: unknown) {
   if (!isObj(data)) return null;
@@ -122,7 +123,7 @@ export function Sort({ data }: { data: unknown }) {
                 <ul>
                   {inside.map((i) => (
                     <li key={i.id} className="panel-in">
-                      <span aria-hidden="true">✓ </span>
+                      <CheckIcon />
                       {i.text}
                     </li>
                   ))}
