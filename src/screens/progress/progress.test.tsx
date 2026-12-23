@@ -494,7 +494,8 @@ describe("Course overview", () => {
     expect(within(loops).queryByRole("link", { name: /^Level 3/ })).toBeNull();
 
     const locked = stage("Functions");
-    expect(within(locked).getByText("Locked")).toBeInTheDocument();
+    // The module's own state badge (its locked levels also say "Locked" on their labels).
+    expect(within(locked).getByText("Locked", { selector: ".badge" })).toBeInTheDocument();
     expect(locked).toHaveTextContent("Opens when you complete: Loops.");
     expect(
       within(locked).getByRole("link", { name: /^Read the lesson: Functions/ }),

@@ -62,42 +62,75 @@ const STATE_TEXT: Record<LevelSummary["state"], string> = {
   locked: "locked",
 };
 
-/** The row of numbered levels, ending in the checkpoint. Locked levels aren't links. */
+const STATE_WORD: Record<LevelSummary["state"], string> = {
+  done: "Done",
+  current: "Next",
+  open: "Open",
+  locked: "Locked",
+};
+
+/**
+ * The row of levels, ending in the checkpoint. Locked levels aren't links.
+ * `strip` (the level screen) shows numbered squares; `sheet` (the course page) is the press sheet
+ * of ADR-0047: a label per level with its name, printed solid when done, framed in red when next,
+ * and only a keyline while locked. The accessible name is the same in both.
+ */
 export function LevelTrack({
   module: m,
   activeId,
   onCheckpointPage = false,
+  variant = "strip",
 }: {
   module: PathModule;
   activeId?: string;
   onCheckpointPage?: boolean;
+  variant?: "strip" | "sheet";
 }) {
+  const sheet = variant === "sheet";
+  const checkpointState =
+    m.checkpoint?.state === "passed"
+      ? "Passed"
+      : m.checkpoint?.state === "locked"
+        ? "After the levels"
+        : "Open";
   return (
-    <ol className="level-track" aria-label={`Levels of ${m.title}`}>
+    <ol className={`level-track is-${variant}`} aria-label={`Levels of ${m.title}`}>
       {m.levels.map((level) => {
         const label = `Level ${String(level.number)}: ${levelName(level)}, ${STATE_TEXT[level.state]}`;
-        const inner =
-          level.state === "done" ? (
-            <CheckIcon />
-          ) : level.state === "locked" ? (
-            <LockIcon />
-          ) : (
-            <span>{level.number}</span>
-          );
+        const icon =
+          level.state === "done" ? <CheckIcon /> : level.state === "locked" ? <LockIcon /> : null;
+        const inner = sheet ? (
+          <>
+            {level.state === "current" && (
+              <span className="level-tag" aria-hidden="true">
+                Next
+              </span>
+            )}
+            <span className="level-label-number">Level {level.number}</span>
+            <span className="level-label-name">{levelName(level)}</span>
+            <span className="level-label-state">
+              {icon}
+              {STATE_WORD[level.state]}
+            </span>
+          </>
+        ) : (
+          (icon ?? <span>{level.number}</span>)
+        );
         const current = level.activity_id === activeId ? "step" : undefined;
+        const cls = `${sheet ? "level-label" : "level-pip"} is-${level.state}`;
         return (
           <li key={level.activity_id}>
             {level.state === "locked" ? (
-              <span className="level-pip is-locked" role="img" aria-label={label} title={label}>
+              <span className={cls} role="img" aria-label={label} title={label}>
                 {inner}
               </span>
             ) : (
               <Link
-                className={`level-pip is-${level.state}`}
+                className={cls}
                 to={routes.level(m.module_id, level.activity_id)}
                 aria-label={label}
                 aria-current={current}
-                title={label}
+                title={sheet ? undefined : label}
               >
                 {inner}
               </Link>
@@ -109,24 +142,51 @@ export function LevelTrack({
         <li>
           {m.checkpoint.state === "locked" ? (
             <span
-              className="level-pip is-checkpoint is-locked"
+              className={`${sheet ? "level-label" : "level-pip"} is-checkpoint is-locked`}
               role="img"
               aria-label="Checkpoint, locked: finish every level first"
               title="Checkpoint, locked: finish every level first"
             >
-              <QuizIcon />
+              {sheet ? (
+                <>
+                  <span className="level-label-number">
+                    <QuizIcon /> Checkpoint
+                  </span>
+                  <span className="level-label-state">{checkpointState}</span>
+                </>
+              ) : (
+                <QuizIcon />
+              )}
             </span>
           ) : (
             <Link
-              className={`level-pip is-checkpoint is-${m.checkpoint.state}`}
+              className={`${sheet ? "level-label" : "level-pip"} is-checkpoint is-${m.checkpoint.state}`}
               to={routes.quiz(m.module_id)}
               aria-label={
                 m.checkpoint.state === "passed" ? "Checkpoint, passed" : "Checkpoint, open"
               }
               aria-current={onCheckpointPage ? "step" : undefined}
-              title={m.checkpoint.state === "passed" ? "Checkpoint, passed" : "Checkpoint, open"}
+              title={
+                sheet
+                  ? undefined
+                  : m.checkpoint.state === "passed"
+                    ? "Checkpoint, passed"
+                    : "Checkpoint, open"
+              }
             >
-              <QuizIcon />
+              {sheet ? (
+                <>
+                  <span className="level-label-number">
+                    <QuizIcon /> Checkpoint
+                  </span>
+                  <span className="level-label-state">
+                    {m.checkpoint.state === "passed" && <CheckIcon />}
+                    {checkpointState}
+                  </span>
+                </>
+              ) : (
+                <QuizIcon />
+              )}
             </Link>
           )}
         </li>

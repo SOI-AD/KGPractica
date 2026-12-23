@@ -1821,7 +1821,7 @@ textarea.mono {
   background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
 }
 .frame tr.changed th {
-  box-shadow: inset 3px 0 var(--color-warning);
+  font-weight: 700;
 }
 .heap-grid {
   display: grid;
@@ -2076,7 +2076,7 @@ textarea.mono {
   background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
 }
 .dsa-map tr.changed {
-  box-shadow: inset 3px 0 var(--color-warning);
+  font-weight: 700;
   background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
 }
 .dsa-state .dsa-map {
@@ -2725,29 +2725,31 @@ textarea.mono {
   font-weight: 600;
 }
 
-/* Home */
+/* Home. The continue block is a printed label: an outer navy rule, a red keyline inside it. */
 .continue-card {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-2);
+  border: 2px solid var(--color-rule);
+  outline: 1px solid var(--color-ink-red);
+  outline-offset: -7px;
+  border-radius: 0;
   padding: var(--space-6) var(--space-8) var(--space-6) var(--space-6);
 }
 .continue-cover {
   width: 200px;
   height: 120px;
-  border-radius: var(--radius-lg);
 }
 /* The text keeps a readable width however wide the window is; the button stays near it. */
 .continue-body {
   max-width: 46rem;
 }
 .continue-body h2 {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
+  font-stretch: var(--stretch-title);
+  font-weight: 760;
   margin-bottom: var(--space-2);
 }
 .continue-goal {
@@ -2772,44 +2774,36 @@ textarea.mono {
     grid-column: 2;
   }
 }
+/* Progress: three figures in one ruled strip, parted by ink rules. */
 .stat-grid {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space-5);
+  border-top: var(--rule) solid var(--color-rule);
+  border-bottom: var(--rule) solid var(--color-rule);
 }
 .stat {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-3);
-  align-items: center;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5) var(--space-6);
-  box-shadow: var(--shadow-1);
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  background: none;
 }
-.stat-icon {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--color-surface-sunken);
-  font-size: 1.3rem;
+.stat + .stat {
+  border-left: 1px solid var(--color-border);
 }
 .stat-value {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 2.25rem;
+  font-weight: 760;
+  font-stretch: var(--stretch-figure);
+  line-height: 1.05;
 }
 .stat-label {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   color: var(--color-text-muted);
 }
 .course-grid {
@@ -2825,23 +2819,20 @@ textarea.mono {
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: var(--rule) solid var(--color-rule);
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-1);
-  transition:
-    box-shadow var(--duration-normal),
-    transform var(--duration-normal);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .course-card:hover,
 .course-card:focus-within {
-  box-shadow: var(--shadow-2);
-  transform: translateY(-2px);
+  background: var(--color-primary-soft);
 }
 .course-card > .course-cover {
   width: 100%;
   height: 140px;
   display: block;
+  border-radius: 0;
 }
 .course-card-body {
   display: flex;
@@ -2896,8 +2887,7 @@ textarea.mono {
 }
 .course-card-add {
   border-style: dashed;
-  border-width: 2px;
-  box-shadow: none;
+  border-color: var(--color-border-strong);
   background: transparent;
 }
 .add-course {
@@ -2925,8 +2915,8 @@ textarea.mono {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  background: var(--color-primary-soft);
+  border: var(--rule) solid var(--color-rule);
+  background: var(--color-surface);
   color: var(--color-accent);
   font-size: 1.4rem;
 }
@@ -3053,20 +3043,28 @@ textarea.mono {
   gap: var(--space-4);
   align-items: start;
 }
+/* A module's number: a small square label, printed solid once the module is complete. */
 .module-number {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-primary-soft);
+  width: 32px;
+  height: 32px;
+  border: var(--rule) solid var(--color-rule);
+  border-radius: 0;
+  background: var(--color-surface);
   color: var(--color-accent);
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
 }
 .module-number.is-done {
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.stage.is-locked .module-number {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
 }
 .module-card h3 {
   font-size: 1.2rem;
@@ -3081,13 +3079,13 @@ textarea.mono {
   margin: 0;
 }
 .module-description {
-  margin: var(--space-3) 0 var(--space-3) calc(44px + var(--space-4));
+  margin: var(--space-3) 0 var(--space-3) calc(32px + var(--space-4));
 }
 .module-card .progress,
 .lock-note,
 .module-prereq,
 .objectives {
-  margin-left: calc(44px + var(--space-4));
+  margin-left: calc(32px + var(--space-4));
 }
 .lock-note {
   display: flex;
@@ -3546,8 +3544,8 @@ h3[tabindex="-1"]:focus {
 
 /* My skills (ADR-0020) */
 .goal-card {
-  background: var(--gradient-wash);
-  border-color: color-mix(in srgb, var(--color-primary) 14%, var(--color-border));
+  background: var(--color-surface);
+  border-color: var(--color-rule);
 }
 .goal-heading {
   font-size: 1.35rem;
@@ -3724,31 +3722,23 @@ h3[tabindex="-1"]:focus {
   background: #fff;
 }
 
-/* The learning path (ADR-0025): modules are stages on one road, levels are stops on it. */
+/* The learning path (ADR-0025, ADR-0047): modules are stages on one ruled sheet; a module's
+   levels are printed labels on it. */
 .path-list {
   position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: var(--rule) solid var(--color-rule);
 }
 .stage {
   position: relative;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-  padding: var(--space-6) var(--space-8);
-}
-/* The road between stages, from one number down to the next. */
-.stage + .stage::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--space-8) + 21px);
-  top: calc(-1 * var(--space-5) - 1px);
-  width: 2px;
-  height: calc(var(--space-5) + var(--space-6) + 1px);
-  background: var(--color-border-strong);
+  background: transparent;
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-5) 0;
 }
 .stage.is-locked {
-  background: var(--color-surface-raised);
-  box-shadow: none;
+  color: var(--color-text-muted);
 }
 .stage-head {
   display: grid;
@@ -3757,8 +3747,8 @@ h3[tabindex="-1"]:focus {
   align-items: start;
 }
 .stage.is-folded {
-  padding-top: var(--space-5);
-  padding-bottom: var(--space-5);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
 }
 .stage.is-folded summary {
   list-style: none;
@@ -3771,7 +3761,7 @@ h3[tabindex="-1"]:focus {
 }
 .stage.is-folded summary > svg {
   color: var(--color-text-muted);
-  transition: transform var(--duration-fast) ease-out;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 .stage.is-folded details[open] summary > svg {
   transform: rotate(180deg);
@@ -3792,12 +3782,12 @@ h3[tabindex="-1"]:focus {
 .stage .level-track,
 .stage-links,
 .placed-note {
-  margin-left: calc(44px + var(--space-4));
+  margin-left: calc(32px + var(--space-4));
 }
 .stage-links {
   margin-top: var(--space-3);
   margin-bottom: 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 .stage-links a {
   display: inline-flex;
@@ -3810,11 +3800,12 @@ h3[tabindex="-1"]:focus {
   align-items: center;
   gap: var(--space-2);
   color: var(--color-success);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   margin-top: var(--space-2);
 }
 
+/* Strip (the level screen): numbered square labels on a rule. */
 .level-track {
   list-style: none;
   padding: 0;
@@ -3827,11 +3818,10 @@ h3[tabindex="-1"]:focus {
   display: flex;
   align-items: center;
 }
-/* A short stretch of road between stops. */
-.level-track li + li::before {
+.level-track.is-strip li + li::before {
   content: "";
-  width: 14px;
-  height: 2px;
+  width: 12px;
+  height: var(--rule);
   background: var(--color-border-strong);
 }
 .level-pip {
@@ -3839,70 +3829,184 @@ h3[tabindex="-1"]:focus {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid var(--color-rule);
   background: var(--color-surface);
-  color: var(--color-text-muted);
+  color: var(--color-accent);
   font-weight: 700;
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
   transition:
-    transform var(--duration-fast) ease-out,
-    border-color var(--duration-fast),
-    box-shadow var(--duration-fast);
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 .level-pip svg {
   width: 18px;
   height: 18px;
 }
 a.level-pip:hover {
-  transform: translateY(-1px);
-  border-color: var(--color-primary);
-  color: var(--color-accent);
-  box-shadow: var(--shadow-1);
+  background: var(--color-primary-soft);
 }
 .level-pip.is-done {
-  background: var(--color-success-soft);
-  border-color: color-mix(in srgb, var(--color-success) 50%, transparent);
-  color: var(--color-success);
-}
-.level-pip.is-current {
-  width: 46px;
-  height: 46px;
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 0 0 4px var(--color-primary-soft);
 }
-a.level-pip.is-current:hover {
-  color: var(--color-on-primary);
+a.level-pip.is-done:hover {
+  background: var(--color-primary-strong);
+}
+.level-pip.is-current {
+  border: 3px solid var(--color-ink-red);
   box-shadow:
-    0 0 0 4px var(--color-primary-soft),
-    var(--shadow-2);
-}
-.level-pip.is-open {
-  border-color: var(--color-primary);
-  color: var(--color-accent);
+    inset 0 0 0 2px var(--color-surface),
+    inset 0 0 0 3px var(--color-ink-red);
+  color: var(--color-text);
 }
 .level-pip.is-locked {
-  background: var(--color-surface-sunken);
   border-color: var(--color-border);
-  border-style: dashed;
+  color: var(--color-text-muted);
 }
 .level-pip.is-checkpoint {
-  border-radius: var(--radius-md);
+  border-style: double;
+  border-width: 4px;
+}
+.level-pip.is-checkpoint.is-locked {
+  border-color: var(--color-border-strong);
 }
 .level-pip.is-checkpoint.is-passed {
-  background: var(--color-success);
-  border-color: var(--color-success);
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-surface);
+  outline: var(--rule) solid var(--color-primary);
+  color: var(--color-on-primary);
 }
-.level-pip[aria-current="step"]:not(.is-current) {
-  outline: 2.5px solid var(--color-primary);
+.level-pip[aria-current="step"] {
+  outline: 2.5px solid var(--color-ink-red);
   outline-offset: 3px;
 }
 
+/* Sheet (the course page): the press sheet, one label per level, cut marks at two corners. */
+.level-track.is-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-2) 0;
+}
+.level-track.is-sheet li {
+  display: block;
+}
+.level-label {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-1);
+  min-height: 7.5rem;
+  height: 100%;
+  padding: var(--space-3);
+  border: var(--rule) solid var(--color-rule);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+.level-label::before,
+.level-label::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 0 solid var(--color-border-strong);
+  pointer-events: none;
+}
+.level-label::before {
+  left: -8px;
+  top: -8px;
+  border-left-width: 1px;
+  border-top-width: 1px;
+}
+.level-label::after {
+  right: -8px;
+  bottom: -8px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+.level-label-number {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.level-label-name {
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.level-label-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.level-label svg {
+  width: 1em;
+  height: 1em;
+}
+a.level-label:hover {
+  background: var(--color-primary-soft);
+}
+.level-label.is-done {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+a.level-label.is-done:hover {
+  background: var(--color-primary-strong);
+}
+.level-label.is-current {
+  border: 3px solid var(--color-ink-red);
+  box-shadow:
+    inset 0 0 0 3px var(--color-surface),
+    inset 0 0 0 4px var(--color-ink-red);
+}
+.level-label.is-current .level-label-state {
+  color: var(--color-ink-red);
+}
+.level-tag {
+  position: absolute;
+  top: -0.8rem;
+  left: var(--space-3);
+  padding: 0 var(--space-2);
+  background: var(--color-ink-red);
+  color: var(--color-on-ink-red);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.level-label.is-locked {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+.level-label.is-checkpoint {
+  border-style: double;
+  border-width: 4px;
+  grid-template-rows: 1fr auto;
+}
+.level-label.is-checkpoint.is-locked {
+  border-color: var(--color-border-strong);
+}
+.level-label.is-checkpoint.is-passed {
+  background: var(--color-primary);
+  border-color: var(--color-surface);
+  outline: var(--rule) solid var(--color-primary);
+  color: var(--color-on-primary);
+}
 .placement-offer {
   display: flex;
   align-items: center;
@@ -3956,8 +4060,8 @@ a.level-pip.is-current:hover {
   margin-top: var(--space-4);
 }
 .story-card {
-  background: var(--gradient-wash);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  background: var(--color-surface);
+  border: var(--rule) solid var(--color-rule);
   border-radius: var(--radius-lg);
   padding: var(--space-6) var(--space-8);
   font-size: 1.05rem;
@@ -4522,7 +4626,7 @@ a.level-pip.is-current:hover {
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
-  animation: scene-pop 400ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  animation: scene-pop 400ms var(--ease-out) both;
 }
 .scene-delta.up {
   color: var(--scene-success);
@@ -4837,7 +4941,7 @@ a.level-pip.is-current:hover {
 
 /* Notes and contents */
 .scene-note {
-  animation: scene-pop 350ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+  animation: scene-pop 350ms var(--ease-out) both;
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
@@ -4895,7 +4999,7 @@ a.level-pip.is-current:hover {
 .scene-item.enter > * {
   transform-box: fill-box;
   transform-origin: center;
-  animation: scene-enter 500ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+  animation: scene-enter 500ms var(--ease-out) both;
 }
 
 /* Messages */
@@ -4922,7 +5026,7 @@ a.level-pip.is-current:hover {
   opacity: 0;
 }
 .scene-tag.after-travel {
-  animation: scene-pop 350ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 780ms both;
+  animation: scene-pop 350ms var(--ease-out) 780ms both;
 }
 .scene-tag {
   transform-box: fill-box;

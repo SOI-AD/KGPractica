@@ -10,15 +10,9 @@ import { getAppUpdateStatus, githubStatus } from "../../ipc/commands";
 import { CourseCover } from "../../ui/components/CourseCover";
 import { ProgressBar } from "../../ui/components/ProgressBar";
 import { StatusBadge } from "../../ui/components/StatusBadge";
-import {
-  ArrowRightIcon,
-  BookIcon,
-  InfoIcon,
-  LayersIcon,
-  PlusIcon,
-  StarIcon,
-  TrophyIcon,
-} from "../../ui/icons";
+import { ArrowRightIcon, InfoIcon, LayersIcon, PlusIcon } from "../../ui/icons";
+import { useCoursePath } from "../level/LevelScreen";
+import { LevelCells } from "../progress/LevelCells";
 import { getStudentProfile } from "../../ipc/commands";
 import { useLessonReading } from "../lesson/useLessonReading";
 import { useOutline } from "../lesson/useOutline";
@@ -35,12 +29,13 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
   const progress = useCourseProgress(course.content_id);
   const goal = useCourseOutcome(course.content_id);
   const reading = useLessonReading(course.content_id);
+  const path = useCoursePath(course.content_id);
   const step = progress.data ? recommendation(progress.data, reading.data) : null;
+  const withLevels = path.data?.modules.some((m) => m.levels.length > 0);
   return (
     <section className="continue-card" aria-labelledby="continue-title">
       <CourseCover id={course.content_id} title={course.title} className="continue-cover" />
       <div className="continue-body">
-        <span className="eyeline">Current course</span>
         <h2 id="continue-title">{course.title}</h2>
         {goal.data?.outcome && <p className="continue-goal">{goal.data.outcome}</p>}
         {progress.isPending && <p role="status">Loading your progress…</p>}
@@ -56,7 +51,14 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
                 "You have completed every module of this course. Well done!"
               )}
             </p>
-            <ProgressBar percent={coursePercent(progress.data)} label="Course progress" />
+            {path.data && withLevels ? (
+              <LevelCells
+                path={path.data.modules}
+                percent={Math.floor(coursePercent(progress.data))}
+              />
+            ) : (
+              <ProgressBar percent={coursePercent(progress.data)} label="Course progress" />
+            )}
           </>
         )}
       </div>
@@ -194,9 +196,6 @@ export function HomeScreen({
           </h2>
           <ul className="stat-grid">
             <li className="stat">
-              <span className="stat-icon tone-info">
-                <StarIcon />
-              </span>
               <span className="stat-value">{progress.data.xp}</span>
               <span className="stat-label">
                 XP, points for practice
@@ -209,9 +208,6 @@ export function HomeScreen({
               </span>
             </li>
             <li className="stat">
-              <span className="stat-icon tone-success">
-                <BookIcon />
-              </span>
               <span className="stat-value">
                 {progress.data.completed_modules} of {progress.data.modules.length}
               </span>
@@ -220,9 +216,6 @@ export function HomeScreen({
               </span>
             </li>
             <li className="stat">
-              <span className="stat-icon tone-warning">
-                <TrophyIcon />
-              </span>
               <span className="stat-value">{earned.length}</span>
               <span className="stat-label">
                 {latest ? (

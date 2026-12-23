@@ -31,6 +31,7 @@ import { useProject } from "../project/ProjectScreen";
 import { ContentUpdates, type UpdateServices } from "../shell/ContentUpdates";
 import { CONTENT_UPDATE_SERVICES } from "../shell/contentUpdateServices";
 import { LevelTrack, useCoursePath } from "../level/LevelScreen";
+import { LevelCells } from "../progress/LevelCells";
 import { CourseMap } from "./CourseMap";
 import { VerificationBadge, VerificationNotice } from "./Verification";
 
@@ -143,7 +144,7 @@ function Stage({
             {m.levels.length ? "Practice" : "Checkpoint"}
             {m.levels.length > 0 && m.checkpoint ? " & checkpoint" : ""}
           </p>
-          <LevelTrack module={m} />
+          <LevelTrack module={m} variant="sheet" />
         </>
       )}
       {summary && summary.learning_objectives.length > 0 && (
@@ -272,7 +273,14 @@ export function CourseScreen({
           </div>
           {progress.data && (
             <div className="banner-progress">
-              <ProgressBar percent={coursePercent(progress.data)} label="Course progress" />
+              {path.data && path.data.modules.some((m) => m.levels.length > 0) ? (
+                <LevelCells
+                  path={path.data.modules}
+                  percent={Math.floor(coursePercent(progress.data))}
+                />
+              ) : (
+                <ProgressBar percent={coursePercent(progress.data)} label="Course progress" />
+              )}
               <span>
                 {progress.data.completed_modules} of {modules.length}{" "}
                 {modules.length === 1 ? "module" : "modules"} finished

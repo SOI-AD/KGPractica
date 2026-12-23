@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { routes } from "../../app/routes";
 import type { PathModule } from "../../ipc/bindings/PathModule";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "../../ui/icons";
 import type { recommendation } from "./recommendation";
 
 export function CourseMap({
@@ -28,28 +29,27 @@ export function CourseMap({
   return (
     <section className="atlas" aria-label="Interactive course map">
       <div className="atlas-info" aria-live="polite">
-        <span className="eyeline">
-          Module {index + 1} / {modules.length} ·{" "}
-          {item.complete
-            ? "Complete"
-            : !item.unlocked
-              ? "Locked"
-              : action
-                ? "Up next"
-                : "Available"}
-        </span>
         <strong className="atlas-title">{item.title}</strong>
-        <p>
-          {item.estimated_minutes} min
+        <p className="atlas-meta">
+          <span className={`atlas-state${action ? " is-next" : ""}`}>
+            {item.complete
+              ? "Complete"
+              : !item.unlocked
+                ? "Locked"
+                : action
+                  ? "Up next"
+                  : "Available"}
+          </span>{" "}
+          Module {index + 1} of {modules.length} · {item.estimated_minutes} min
           {item.levels.length > 0 &&
             ` · ${item.levels.length} ${item.levels.length === 1 ? "level" : "levels"}`}
           {item.checkpoint ? " · Checkpoint" : ""}
         </p>
         {item.unlocked ? (
           <div className="atlas-actions">
-            <Link className="btn" to={action?.to ?? routes.lesson(item.module_id)}>
-              {action?.label ?? (item.complete ? "Review lesson" : "Read lesson")}{" "}
-              <span aria-hidden="true">→</span>
+            <Link className="btn btn-primary" to={action?.to ?? routes.lesson(item.module_id)}>
+              {action?.label ?? (item.complete ? "Review lesson" : "Read lesson")}
+              <ArrowRightIcon />
             </Link>
             {action && action.kind !== "lesson" && (
               <Link to={routes.lesson(item.module_id)}>Review lesson</Link>
@@ -67,11 +67,11 @@ export function CourseMap({
               aria-label={"Inspect " + m.title}
               key={m.module_id}
               aria-pressed={index === i + start}
+              className={m.complete ? "is-done" : m.unlocked ? undefined : "is-locked"}
               onClick={() => select(i + start)}
-              style={{ transform: "translateY(" + ([12, -12, 2, -17, 7][i] ?? 0) + "px)" }}
             >
               <span className="tile" />
-              <strong>{m.complete ? "✓" : String(start + i + 1).padStart(2, "0")}</strong>
+              <strong>{m.complete ? <CheckIcon /> : String(start + i + 1).padStart(2, "0")}</strong>
             </button>
           ))}
         </div>
@@ -83,7 +83,7 @@ export function CourseMap({
               onClick={() => select(index - 1)}
               aria-label="Previous module"
             >
-              ←
+              <ArrowLeftIcon />
             </button>
             {index !== initial && next ? (
               <button type="button" className="return-current" onClick={() => select(null)}>
@@ -98,7 +98,7 @@ export function CourseMap({
               onClick={() => select(index + 1)}
               aria-label="Next module"
             >
-              →
+              <ArrowRightIcon />
             </button>
           </div>
         )}

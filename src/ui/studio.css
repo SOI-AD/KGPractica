@@ -266,55 +266,6 @@ textarea.input:focus-visible {
   color: var(--color-text);
 }
 
-/* Small labels that introduce a sentence: sentence case, never tracked capitals. */
-.eyeline {
-  font: 600 0.9rem/1.5 var(--font-sans);
-  color: var(--color-shell-muted);
-}
-
-/* The Home continue block and the course map: the one navy block on their screens. */
-.continue-card,
-.atlas {
-  background: var(--color-shell);
-  color: var(--color-shell-text);
-  border: 0;
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-  --color-text: var(--color-shell-text);
-  --color-text-muted: var(--color-shell-muted);
-  --color-accent: var(--color-shell-text);
-  --color-link: var(--color-shell-text);
-  --color-rule: var(--color-shell-text);
-}
-.continue-card :is(h2, .continue-next, .progress-label),
-.atlas-title {
-  color: var(--color-shell-text);
-}
-.continue-card .continue-goal,
-.atlas p {
-  color: var(--color-shell-muted);
-}
-.continue-card .btn,
-.atlas .btn {
-  color: var(--color-brand-navy);
-  background: var(--color-shell-text);
-  border-color: transparent;
-}
-.continue-card .btn:hover,
-.atlas .btn:hover {
-  background: var(--color-marigold);
-  color: var(--color-on-marigold);
-}
-.continue-card .progress-track {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--color-shell-muted);
-}
-.atlas button:focus-visible,
-.atlas a:focus-visible,
-.continue-card a:focus-visible {
-  outline: 3px solid var(--color-shell-text);
-}
-
 .welcome {
   max-width: 48rem;
   padding-top: clamp(2rem, 8vh, 6rem);
@@ -327,108 +278,6 @@ textarea.input:focus-visible {
 }
 .section-title {
   margin-top: 2.3rem;
-}
-
-/* Course map: module labels on the navy block. Keyline when later, solid when done, a red
-   frame on the one chosen. */
-.atlas {
-  display: grid;
-  grid-template-columns: 2fr 3fr;
-  overflow: hidden;
-  margin-bottom: 2rem;
-}
-.atlas-info {
-  padding: 2rem;
-  overflow-wrap: anywhere;
-}
-.atlas-title {
-  display: block;
-  margin: 0.5rem 0;
-  font-size: 1.55rem;
-  font-stretch: var(--stretch-title);
-}
-.atlas-board {
-  display: grid;
-  align-content: center;
-  gap: 1rem;
-  padding: 1.3rem;
-}
-.terrain,
-.atlas-tools {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-}
-.terrain {
-  min-height: 136px;
-  gap: 0;
-  position: relative;
-}
-.terrain:before {
-  content: "";
-  position: absolute;
-  width: 80%;
-  border-top: 1px solid var(--color-shell-rule);
-}
-.terrain button {
-  background: none;
-  border: none;
-  width: 20%;
-  max-width: 106px;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  position: relative;
-  cursor: pointer;
-  color: var(--color-shell-text);
-}
-.tile {
-  position: absolute;
-  width: 64%;
-  height: 64%;
-  background: var(--color-shell);
-  border: var(--rule) solid var(--color-shell-muted);
-  border-radius: var(--radius-sm);
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
-}
-.terrain strong {
-  position: relative;
-  font-size: clamp(0.95rem, 2vw, 1.3rem);
-  font-variant-numeric: tabular-nums;
-}
-.terrain button:hover .tile {
-  border-color: var(--color-shell-text);
-}
-.terrain button[aria-pressed="true"] .tile {
-  background: var(--color-shell-text);
-  border: 3px solid var(--color-shell-mark);
-  box-shadow:
-    inset 0 0 0 2px var(--color-shell-text),
-    inset 0 0 0 3px var(--color-shell-mark);
-}
-.terrain button[aria-pressed="true"] strong {
-  color: var(--color-brand-navy);
-}
-.atlas-tools {
-  font-size: 0.9rem;
-}
-.atlas-tools button {
-  background: transparent;
-  border: var(--rule) solid var(--color-shell-rule);
-  border-radius: var(--radius-md);
-  color: var(--color-shell-text);
-  width: 36px;
-  height: 36px;
-  cursor: pointer;
-}
-.atlas-tools button:hover:not(:disabled) {
-  border-color: var(--color-shell-text);
-}
-.atlas-tools button:disabled {
-  opacity: 0.45;
 }
 
 .notice-focus {
@@ -470,18 +319,6 @@ textarea.input:focus-visible {
   grid-template-rows: minmax(0, 1fr);
 }
 
-@media (max-width: 800px) {
-  .atlas {
-    grid-template-columns: 1fr;
-  }
-  .atlas-info {
-    padding: 1.35rem 1.35rem 0;
-  }
-  .terrain {
-    min-height: 112px;
-  }
-}
-
 /* Course covers (CourseCover): a printed label. White frame, red keyline, wide initials. */
 .course-cover {
   position: relative;
@@ -518,9 +355,6 @@ textarea.input:focus-visible {
 .topbar .mode-switch svg {
   color: currentColor;
 }
-.continue-card .progress-fill {
-  background: var(--color-shell-text);
-}
 
 /* State views: the drawn icon in a square keyline label. */
 .state-view .state-icon {
@@ -556,4 +390,34 @@ textarea.input:focus-visible {
 .badge .icon-svg {
   width: 0.95em;
   height: 0.95em;
+}
+
+/* Numbered markers are small square labels, never dots: keyline, red frame when current, solid
+   ink when done. (Spinners and medals stay round: they are not labels.) */
+.section-dot,
+.side-number,
+.q-dot,
+.step-number,
+.choice-letter,
+.matching .letter,
+.add-icon,
+.practice-cta-icon,
+.quick-submit-icon {
+  border-radius: var(--radius-sm);
+}
+.side-number {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.side-number.is-done {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.is-current > .side-module .side-number {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink-red);
+  color: var(--color-text);
 }
