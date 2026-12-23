@@ -65,6 +65,8 @@ pub enum Method {
     /// To rename the learner's own fork (ADR-0021) and to move a branch to a new commit when a
     /// trainer shares a course or publishes their teaching key (ADR-0034).
     Patch,
+    /// To merge a course's approval request when an SOI-AD owner approves it in Teach (ADR-0046).
+    Put,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -154,6 +156,7 @@ impl GitHubHttp for HttpGitHub {
             Method::Get => self.client.get(url),
             Method::Post => self.client.post(url),
             Method::Patch => self.client.patch(url),
+            Method::Put => self.client.put(url),
         }
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28");

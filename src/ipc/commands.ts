@@ -79,6 +79,8 @@ import type { StorageInfo } from "./bindings/StorageInfo";
 import type { UpdateCheck } from "./bindings/UpdateCheck";
 import type { UpdaterStatus } from "./bindings/UpdaterStatus";
 import type { UpdateStage } from "./bindings/UpdateStage";
+import type { Decision } from "./bindings/Decision";
+import type { ReviewList } from "./bindings/ReviewList";
 
 export const COMMAND_NAMES = [
   "get_app_info",
@@ -177,6 +179,9 @@ export const COMMAND_NAMES = [
   "plan_submission",
   "submit_draft",
   "draft_approval",
+  "list_reviews",
+  "review_course",
+  "preview_submitted",
   "get_ai_setup",
   "connect_ai",
   "disconnect_ai",
@@ -789,6 +794,21 @@ export function submitDraft(id: string) {
 /** Where the last approval request stands; `null` when the course was never sent. */
 export function draftApproval(id: string) {
   return call<ApprovalState | null>("draft_approval", { id });
+}
+
+/** Whether this account owns SOI-AD, and the courses waiting for approval (ADR-0046). */
+export function listReviews() {
+  return call<ReviewList>("list_reviews");
+}
+
+/** Approves a waiting course, or asks its author for changes. Owners only, never the author. */
+export function reviewCourse(request: number, decision: Decision) {
+  return call<null>("review_course", { request, decision });
+}
+
+/** Opens the exact version an approval request names as a student sees it. */
+export function previewSubmitted(request: number) {
+  return call<DraftPreview>("preview_submitted", { request });
 }
 
 /** Whether an AI key is saved (ADR-0045). The key itself never comes back. */

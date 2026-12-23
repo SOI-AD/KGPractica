@@ -4,6 +4,7 @@ import { routes } from "../../app/routes";
 import { githubSignInStart, githubStatus } from "../../ipc/commands";
 import { GitHubCard } from "../github/GitHubCard";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
+import { ApprovalsPage } from "../teach/ApprovalsPage";
 import { DraftPage } from "../teach/DraftPage";
 import { DraftsPage } from "../teach/DraftsPage";
 import { GradebookPage } from "../teach/GradebookPage";
@@ -77,6 +78,7 @@ function TeachRoutes({ login, id }: { login: string; id: number }) {
   const params = new URLSearchParams(location.search);
   const repo = params.get("repo");
   const fork = params.get("student");
+  if (location.pathname === routes.teachApprovals) return <ApprovalsPage />;
   if (location.pathname === "/teach/course" && repo) return <GradebookPage repository={repo} />;
   if (location.pathname === "/teach/student" && repo && fork)
     return <StudentPage key={fork} repository={repo} fork={fork} />;

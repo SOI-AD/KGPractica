@@ -149,33 +149,43 @@ pub async fn preview_draft(
             let store = state.store()?;
             authoring::find(&store, &id)?
         };
-        let preview = match authoring::prepare_preview(&state.paths, &draft)? {
-            Prepared::Invalid(diagnostics) => return Ok(DraftPreview::Invalid { diagnostics }),
-            Prepared::Ready(preview) => preview,
-        };
-        let dir = AppPaths::preview(&state.paths.data_dir, &preview).data_dir;
-        let window = app.state::<PreviewWindow>();
-        window.close();
-        let child = std::env::current_exe().and_then(|exe| {
-            Command::new(exe)
-                .arg(format!("{}{preview}", crate::PREVIEW_ARG))
-                .spawn()
-        });
-        match child {
-            Ok(child) => {
-                if let Ok(mut open) = window.0.lock() {
-                    *open = Some((child, dir));
-                }
-                Ok(DraftPreview::Opened)
-            }
-            Err(_) => {
-                let _ = remove_tree(&dir);
-                Err(AppError::new(
-                    ErrorCode::Internal,
-                    "The preview window could not be opened.",
-                ))
-            }
-        }
+        let prepared = authoring::prepare_preview(&state.paths, &draft)?;
+        open_preview(&app, &state, prepared)
     })
     .await
+}
+
+/// Opens a prepared preview in its own window, closing an earlier one.
+pub(crate) fn open_preview(
+    app: &AppHandle,
+    state: &AppState,
+    prepared: Prepared,
+) -> AppResult<DraftPreview> {
+    let preview = match prepared {
+        Prepared::Invalid(diagnostics) => return Ok(DraftPreview::Invalid { diagnostics }),
+        Prepared::Ready(preview) => preview,
+    };
+    let dir = AppPaths::preview(&state.paths.data_dir, &preview).data_dir;
+    let window = app.state::<PreviewWindow>();
+    window.close();
+    let child = std::env::current_exe().and_then(|exe| {
+        Command::new(exe)
+            .arg(format!("{}{preview}", crate::PREVIEW_ARG))
+            .spawn()
+    });
+    match child {
+        Ok(child) => {
+            if let Ok(mut open) = window.0.lock() {
+                *open = Some((child, dir));
+            }
+            Ok(DraftPreview::Opened)
+        }
+        Err(_) => {
+            let _ = remove_tree(&dir);
+            Err(AppError::new(
+                ErrorCode::Internal,
+                "The preview window could not be opened.",
+            ))
+        }
+    }
 }

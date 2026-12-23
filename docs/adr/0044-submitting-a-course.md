@@ -13,7 +13,7 @@ Accepted. Implements the publishing part of ADR-0038 for courses made in Teach (
 - The request goes from the teacher's own copy of the catalogue, so teachers need no write access to the approved list. A new version closes the teacher's older request for the same course.
 - **Every step first looks at what GitHub already has.** After a lost connection, Submit again continues and creates nothing twice.
 - An owner who can write to every repository is still told when a course is somebody else's.
-- Teach shows whether a request waits, failed the automatic check, needs changes, was approved or was declined. Owners approve on GitHub for now; an owners' page in Teach comes later.
+- Teach shows whether a request waits, failed the automatic check, needs changes, was approved or was declined. Owners approve in Teach → Approvals (ADR-0046) or on GitHub.
 
 ## Limits
 

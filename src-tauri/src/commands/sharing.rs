@@ -106,7 +106,7 @@ pub struct SharingChange {
 // ---------------------------------------------------------------------------------------------
 // Errors and validation
 
-fn network() -> AppError {
+pub(super) fn network() -> AppError {
     AppError::new(
         ErrorCode::Network,
         "GitHub could not finish the request. Check your connection and try again.",

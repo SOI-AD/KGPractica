@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-submitted"
+description = "Enables the preview_submitted command without any pre-configured scope."
+commands.allow = ["preview_submitted"]
+
+[[permission]]
+identifier = "deny-preview-submitted"
+description = "Denies the preview_submitted command without any pre-configured scope."
+commands.deny = ["preview_submitted"]

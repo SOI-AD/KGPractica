@@ -27,8 +27,8 @@ use crate::services::course_ai::{self, usage};
 use crate::services::github::{self, Account, GitHubHttp, Method};
 use crate::state::AppState;
 
-const ORG: &str = "SOI-AD";
-const CATALOGUE: &str = "SOI-AD/course-catalogue";
+pub(super) const ORG: &str = "SOI-AD";
+pub(super) const CATALOGUE: &str = "SOI-AD/course-catalogue";
 /// Student work can be encrypted from this version on (ADR-0030).
 const PROTECTED_SINCE: Version = Version::new(0, 5, 0);
 
@@ -75,7 +75,7 @@ pub enum ApprovalState {
     Declined,
 }
 
-fn refused(message: impl Into<String>) -> AppError {
+pub(super) fn refused(message: impl Into<String>) -> AppError {
     AppError::new(ErrorCode::VerificationFailed, message)
 }
 
@@ -452,14 +452,14 @@ fn entry_with(
     Ok(serde_json::to_string_pretty(&entry).unwrap_or_default() + "\n")
 }
 
-fn requests(rest: &Rest<'_>, query: &str) -> AppResult<Vec<Value>> {
+pub(super) fn requests(rest: &Rest<'_>, query: &str) -> AppResult<Vec<Value>> {
     let found = rest
         .get(&format!("/repos/{CATALOGUE}/pulls?per_page=100&{query}"))?
         .ok_or_else(unexpected)?;
     Ok(found.as_array().cloned().unwrap_or_default())
 }
 
-fn number(request: &Value) -> AppResult<u32> {
+pub(super) fn number(request: &Value) -> AppResult<u32> {
     request["number"]
         .as_u64()
         .and_then(|n| u32::try_from(n).ok())
@@ -683,7 +683,7 @@ fn submit(
     })
 }
 
-fn rest<'a>(http: &'a dyn GitHubHttp, token: &'a str) -> Rest<'a> {
+pub(super) fn rest<'a>(http: &'a dyn GitHubHttp, token: &'a str) -> Rest<'a> {
     Rest { http, token }
 }
 

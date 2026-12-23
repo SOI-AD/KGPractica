@@ -222,7 +222,7 @@ pub fn request_note(view: &UsageView) -> String {
     let share = if total == 0 {
         0
     } else {
-        u64::from(wasted) * 100 / u64::from(total)
+        (u64::from(wasted) * 100 + u64::from(total) / 2) / u64::from(total)
     };
     let summary = AiSummary {
         requests: view.requests,
@@ -354,7 +354,7 @@ mod tests {
         }];
         let note = request_note(&view);
         assert!(
-            note.starts_with("AI use: 397,283 tokens in 9 requests, 24% of them"),
+            note.starts_with("AI use: 397,283 tokens in 9 requests, 25% of them"),
             "{note}"
         );
         let body = format!("**Shop**, version 1.0.0\n\n{note}\n\nSent with KGPractica Teach.");

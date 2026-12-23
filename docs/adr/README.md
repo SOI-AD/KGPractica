@@ -51,6 +51,7 @@ not edited in substance; a later ADR supersedes them.
 | [0043](0043-create-a-course-in-teach.md) | Creating a course in Teach: save as, check, preview | Accepted |
 | [0044](0044-submitting-a-course.md) | Submitting a course for approval | Accepted |
 | [0045](0045-writing-a-course-with-gemini.md) | Writing a course with Gemini in Teach | Accepted |
+| [0046](0046-approving-courses-in-teach.md) | Approving courses in Teach | Accepted |
 
 ## Open questions
 

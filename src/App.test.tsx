@@ -641,6 +641,43 @@ it("asks for one sign-in, with organization access, when the GitHub sign-in ende
   expect(starts).toEqual([{ organizations: true }]);
 });
 
+it("shows SOI-AD owners the courses waiting for their approval", async () => {
+  const user = userEvent.setup();
+  const waiting = (request: number, mine: boolean) => ({
+    request,
+    title: `Course ${String(request)}`,
+    repository: "SOI-AD/x-course",
+    version: "1.0.0",
+    author: mine ? "me" : "ada",
+    mine,
+    sent_at: "2026-12-22T10:00:00Z",
+    update: false,
+    check: "passed",
+    changes_requested: false,
+    ai: null,
+  });
+  mockCommands({
+    list_courses: () => ({ archived: [], courses: [], active: null }),
+    get_app_info: () => APP_INFO,
+    github_status: SIGNED_IN,
+    check_git: () => READY,
+    sync_teaching: () => ({
+      organizations: [],
+      check_membership: false,
+      incomplete: false,
+      encrypted: {},
+      courses: [],
+    }),
+    // The owner's own course does not count as waiting for them.
+    list_reviews: () => ({ owner: true, courses: [waiting(1, false), waiting(2, true)] }),
+  });
+  renderApp();
+  await user.click(await screen.findByRole("link", { name: "Open teaching workspace" }));
+  await user.click(await screen.findByRole("link", { name: "Approvals 1 waiting" }));
+  expect(await screen.findByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
+  expect(screen.getByRole("article", { name: /Course 1/ })).toBeVisible();
+});
+
 it("switches to an organization and opens a course gradebook", async () => {
   const user = userEvent.setup();
   mockCommands({

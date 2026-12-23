@@ -17,6 +17,7 @@ import { StatusBadge } from "../../ui/components/StatusBadge";
 import { StateView } from "../../ui/components/StateView";
 import { GitHubConnect } from "../github/GitHubConnect";
 import { useGitHubServices } from "../github/services";
+import { useReviews } from "./ApprovalsPage";
 import { PublicKey } from "./PublicKey";
 import { useTeachOrg } from "./useTeachOrg";
 import { TeachError } from "./TeachError";
@@ -57,6 +58,8 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
     mutationFn: publishTeachingKey,
     onSuccess: (status) => client.setQueryData(["teach-key-published", id], status),
   });
+  const reviews = useReviews().data;
+  const waiting = reviews?.courses.filter((c) => !c.mine).length ?? 0;
   const [shared, setShared] = useState("");
   const sharedCourse = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(shared.trim());
   const view = live.data;
@@ -73,6 +76,17 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
           <Link className="btn btn-primary" to={routes.teachCreate}>
             Create a course
           </Link>
+          {reviews?.owner && (
+            <Link className="btn btn-secondary" to={routes.teachApprovals}>
+              Approvals
+              {waiting > 0 && (
+                <>
+                  {" "}
+                  <span className="count-pill">{waiting} waiting</span>
+                </>
+              )}
+            </Link>
+          )}
         </div>
         <details className="access-tools">
           <summary>Course access settings</summary>

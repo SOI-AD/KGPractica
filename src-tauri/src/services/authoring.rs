@@ -329,7 +329,12 @@ pub enum Prepared {
 /// Copies the course into a new folder under `previews`, with a database of its own. The
 /// preview window uses only that folder, so real progress cannot change.
 pub fn prepare_preview(paths: &AppPaths, draft: &CourseDraft) -> AppResult<Prepared> {
-    let root = root(draft)?;
+    prepare_preview_at(paths, &root(draft)?)
+}
+
+/// The same for a course at `root`, such as a submitted version that an owner reviews.
+pub fn prepare_preview_at(paths: &AppPaths, root: &Path) -> AppResult<Prepared> {
+    let root = root.to_path_buf();
     let outcome = load_course(&root, &app_version());
     let Some(model) = outcome.model else {
         return Ok(Prepared::Invalid(outcome.diagnostics));

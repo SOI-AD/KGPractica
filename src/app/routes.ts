@@ -3,6 +3,8 @@ export const routes = {
   teach: "/teach",
   /** Courses the teacher is writing on this computer (ADR-0043). */
   teachCreate: "/teach/create",
+  /** Courses waiting for an SOI-AD owner's approval (ADR-0046). */
+  teachApprovals: "/teach/approvals",
   /** One course being written on this computer, with its stages. */
   teachDraft: (id: string) => `/teach/create/course?id=${encodeURIComponent(id)}`,
   /** Teach's course list, for the account (`null`) or an organization. */
