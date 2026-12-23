@@ -1,6 +1,6 @@
 # KGPractica Product and Interaction Design
 
-**Status:** Initial design system and UX specification
+**Status:** Design system and UX specification, 0.7 visual identity (ADR-0047)
 
 ## 1. Design principles
 
@@ -12,32 +12,43 @@
 6. **Accessible by default:** keyboard operation, readable contrast, scalable text, and reduced motion.
 7. **Content-driven:** screens render course data; they do not assume a Python-specific syllabus.
 
-## 2. Visual direction
+## 2. Visual direction: Sivakasi Press (0.7, ADR-0047)
 
-A light, airy learning workspace in the KiTE college colours (PRODUCT.md): white surfaces with soft navy-family gradients, navy for actions, and color reserved for meaning. Brand lives in the details (quiet KiTE): no logo motifs or loud decoration. Tokens live in `src/ui/tokens.css`; components use only tokens.
+KGPractica looks like a printed label: flat spot inks on white paper, ruled lines, and square marks, in the KiTE college colours (PRODUCT.md). Progress is something you can count, printed cell by cell. Tokens live in `src/ui/tokens.css`; the shared press layer (top bar, buttons, badges, progress, tabs, markers) is in `src/ui/studio.css`; screens use only tokens.
 
-- **Light, not bold.** Large areas (the course banner, the continue card, goal and story cards, Learn cards) use `--gradient-wash`: white fading to a pale lavender and pale sky. Never a dark banner over the content.
-- **Gradients belong on white.** Progress bars use `--gradient-progress` (navy to a lighter indigo). No teal, no violet, no gradient text.
-- **No template decoration.** No uppercase letter-spaced labels above headings (labels are sentence case and introduce a sentence, never a heading), no coloured stripe down one side of a card, no emoji as icons. Home's three progress tiles are the one deliberate exception: the trainer asked for them back, because the numbers are what students scan for.
-- **One rich colour block per screen.** Course covers are a navy-to-indigo gradient with white initials, on white cards. Pale-on-pale reads as a missing image.
+**Inks.** There are three spot colours, each with one job:
+- **KiTE navy** (`#2e276c`, `--color-primary`, `--color-shell`): the app bar, the primary action, and done work. Done is always solid navy.
+- **KiTE red** (`#da2a28`, `--color-ink-red`): keylines, the current item and the "Next" tag. It frames things and is never the fill of a whole region. On navy it is drawn lighter (`--color-shell-mark`, `#ff6a66`), because plain red on navy is only 2.68:1.
+- **Marigold** (`#f2a900`, `--color-marigold`): one goal block per screen at most (the course goal, the My skills summary, earned-badge medals). It is also the text-selection colour.
+- Positive feedback is green, caution amber, and errors a deep red (`--color-danger`, `#a3161b`). Red is an accent and may appear on controls, so an error never relies on colour: it always carries an icon and words.
 
-- **Theme:** Light by default. Settings → Display offers **Light**, **Dark**, and **Same as my computer**. Dark uses deep navy surfaces with the same roles, and a blue-leaning navy (`#4a5bd4`, text `#a9b4ff`) for actions, never violet. Higher-contrast variants exist for both.
-- Base surfaces: page `#f8f8fc`, cards white with a subtle border and soft shadow.
-- Primary action: KiTE navy (`#2e276c`); soft navy tints mark the current item. Text in that hue uses `--color-accent`, which stays readable in dark mode.
-- KiTE red (`#da2a28`) appears only on the brand mark (the tick of the app icon, shown by `BrandMark` beside the name), never on controls, so red always means a problem.
-- **App icon** (`src-tauri/icons/app-icon.svg`, the source of every size): code brackets `< >` around a KiTE-red tick on the KiTE navy, meaning "write code, pass the check". It belongs to the KG family through its colours only, never the college's letters. Regenerate the sizes with `npx tauri icon src-tauri/icons/app-icon.svg -o <folder>` and copy over only the files already in `src-tauri/icons/`.
-- Positive feedback: emerald. Attention / caution: amber. Error: red. Each always comes with text or an icon.
-- Course covers are generated from the course id: a soft pastel wash in the navy family with the title's initials in navy. Nothing is downloaded for them, and they carry no decorative art.
-- Code: syntax-highlighted with a light (or dark) code background; program output uses a terminal-style block.
-- Diagrams (Mermaid) follow the app theme.
-- Typography: Inter or system sans-serif fallback; lessons at 17 px with generous line height.
-- Corners: medium to large rounded radius; elevation for cards only.
-- Icons: simple line icons, always decorative next to visible text.
-- Motion: short transitions for navigation and feedback; respect reduced-motion settings.
+**Paper and rules.**
+- The page is white (dark: `#100e24`). There are no gradients and no page shadows: `--shadow-1` and `--shadow-2` are `none`, and `--shadow-3` is kept only for overlays (dialogs, menus).
+- Panels are separated by ink rules: `--rule-thin` 1px, `--rule` 1.5px, `--rule-heavy` 3px, in `--color-rule`.
+- Important blocks get a double frame: a navy rule with a red keyline inside it (the continue card, the current module, earned badges).
+- Corners are almost square: `--radius-sm` 2px, `--radius-md` and `--radius-lg` 4px, `--radius-xl` 6px. Pills are not used.
 
-The course page is a path of levels (ADR-0025); lessons use a contents sidebar and an article. The brand, colors and wording are KGPractica's own. Home is described in §4.
+**The press sheet (signature).** The course path, the level row, setup steps, Teach course stages and AI-writing progress all use one system of states: a locked or open item is a keyline, the next item has a red frame (with a "Next" tag where there is room), and a done item is solid navy with a drawn tick. Counts are printed as cells, one per item (`LevelCells`, the My skills cells, AI parts), always with the same number written out and a `progressbar` role for screen readers.
 
-Do not use color alone to communicate correctness, status, or progress. Maintain WCAG 2.2 AA contrast targets for text and controls.
+**Type.** Anek Latin, a variable font bundled in `src/ui/fonts/` (OFL; nothing is fetched at runtime; CSP `font-src 'self'`). Its width axis does the work: titles are set wide (`--stretch-title`, 116%), the interface normal (`--stretch-ui`), and figures condensed with tabular numerals (`--stretch-figure`, 92%; `.num`, `.num-lg`). Lessons stay at 17px with a 1.6 line height.
+
+**Marks and icons.**
+- Numbered markers (module numbers, sections, questions, choice letters, steps) are squares.
+- Icons are the app's drawn line icons (`src/ui/icons.tsx`), hidden from screen readers next to visible text. Typed glyphs (✓ ✗ ○ →) and emoji are not used as icons.
+- Course covers are flat navy labels with white initials inside a white frame and a red keyline. The ground comes from the course id, from four navy shades. Nothing is downloaded for them.
+- There are no uppercase letter-spaced labels above headings, no coloured stripe down one side of a box, and no icon tiles on statistics. Home's progress numbers are one ruled strip.
+
+**Shell.** The learning app and Teach share the same full-width navy bar. The current section is underlined in `--color-shell-mark`, and Teach is marked by a red-keyline "Teach" label (Teach has no accent of its own).
+
+**Theme and contrast.** Light by default; Settings → Display offers Light, Dark and Same as my computer. Dark keeps the same roles on deep navy (surface `#16143a`, action `#5850d4`, accent text `#b5afff`, red `#ff6a66`). High contrast strengthens rules and text in both themes. All text and control pairs meet WCAG 2.2 AA.
+
+**Motion.** Short and purposeful: 150–200ms with `--ease-out` (no bounce). A lesson section slides in when changed. The AI part being written blinks in two flat steps. There is no page-load choreography. Reduced motion stops all of it.
+
+**App icon** (`src-tauri/icons/app-icon.svg`, the source of every size): code brackets `< >` around a KiTE-red tick on KiTE navy, meaning "write code, pass the check". It belongs to the KG family through its colours only, never the college's letters. Regenerate the sizes with `npx tauri icon src-tauri/icons/app-icon.svg -o <folder>` and copy over only the files already in `src-tauri/icons/`. The college logo is not used yet (PRODUCT.md).
+
+**Content.** Code is syntax-highlighted on a flat code ground, program output uses a terminal-style block, and Mermaid diagrams follow the app theme.
+
+The course page is a path of levels (ADR-0025); lessons use a contents sidebar and an article. The brand, colours and wording are KGPractica's own. Never use colour alone to communicate correctness, status or progress.
 
 ## 3. Information architecture
 
@@ -65,14 +76,14 @@ Primary navigation is a top bar (KGPractica mark, then the links below, a "Saved
 ### Home dashboard ("My learning")
 The page fills the first screen at 1366×768 in three bands, then a footer row:
 - A greeting with the name the learner gave at setup (their GitHub name only as a fallback).
-- **Continue card** (white): the navy course cover, the course title, its goal, the next step in words ("Next: level 4 of …"), course progress, and one **Continue** button. Text keeps a readable width (46rem); at 1100px and below the button sits under the text.
-- **Your progress**: three tiles with display-size numbers: XP (points for practice), modules complete (links to the course), badges with the latest one.
+- **Continue card** (white, double-framed): the navy course cover, the course title, its goal, the next step in words ("Next: level 4 of …"), course progress as level cells ("9 of 24 levels done"), and one **Continue** button. Text keeps a readable width (46rem); at 1100px and below the button sits under the text.
+- **Your progress**: one ruled strip of three display-size numbers: XP (points for practice), modules complete (links to the course), badges with the latest one.
 - **My courses**: one card per installed course (cover, module count, time, level, progress, Start / Resume / Review), and an **Add a course** card.
 - **Footer row** above a thin rule: any app update, and "How KGPractica works".
 - The top bar shows a quiet "Saved" with a green tick at every width (the local-save indicator).
 
 ### Top bar
-- Logo, a thin divider, then the sections as text links (no icons) with 24px between them; the current page is bold with a navy underline.
+- Logo, a thin divider, then the sections as text links (no icons) with 24px between them; the bar is solid navy and the current page is underlined in light red.
 - On the right: "Saved" with a small green tick, and Settings as a gear button with its name as a tooltip and accessible label.
 - The bar's contents line up with the page content (same width and gutters). On pages with the course contents panel, the logo lines up with the panel instead. Below 1180px the gaps tighten so a course with "My project" fits at the 1024px minimum.
 - Spacing is laptop-first (1366×768, where the window is about 1366×700): 40px page gutters, 40px above section titles, roomy cards and tiles, body line height 1.6.
@@ -81,10 +92,10 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - App update status must not be confused with content update status.
 
 ### Course overview: the path (ADR-0025)
-- A banner with the course title, description, facts (modules, time, level, version), progress, and Continue.
+- A banner with the course title, description, facts (modules, time, level, version), progress as level cells, and Continue.
 - Before the course starts, an offer of the placement test (ADR-0026), never required.
 - "Your path": each module is a numbered stage on one road, with title, description, time, "N of M levels done" and state in words (Ready to start, In progress, Complete, Mastered, Locked).
-- Each stage shows its levels as a row of markers ending in the checkpoint: done (tick), current (filled navy, larger), open, locked (dashed, not a link). Every marker is named for screen readers ("Level 2: Types, your next level").
+- The current stage shows its levels as a press sheet of labels ending in the checkpoint (§2): done (solid navy, tick), next (red frame, "Next" tag), open, locked (keyline, not a link); other stages show a row of square markers. Every marker is named for screen readers ("Level 2: Types, your next level").
 - Each stage links to its whole lesson.
 - The banner shows the course version and **Check for updates**. Pressing it opens the same update panel as Settings, right there: it checks GitHub for a newer release (only when pressed), and offers to review and apply it. Progress is never changed, and the previous version is kept.
 - Show prerequisite relationships.
@@ -103,7 +114,7 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - Preserve scroll position when navigating to an activity and back.
 
 ### Level (ADR-0025)
-- One card per level: the level heading, breadcrumb and level row sit on the page itself; the Learn reading is a soft gradient panel without a border; only the task is a bordered card.
+- One card per level: the level heading, breadcrumb and level row sit on the page itself; the Learn reading is a flat panel without a border; only the task is a bordered card.
 - A header with "Level N of M", the module's level markers, and links to the Story and the whole lesson.
 - The story opens the level, with Start; then the short Learn card; then "Your task" (focus moves there).
 - After a pass, one primary button goes on: **Next level**, then **Go to the checkpoint**.
@@ -140,7 +151,7 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - Make clear whether results are locally recorded or submitted to GitHub.
 
 ### My skills
-- The course goal (`outcome`), "N of M skills you can do" as a bar with text, and each skill with its state in words (Can do, Practising, Not started) and the modules that teach it (ADR-0020).
+- The course goal (`outcome`) and "N of M skills you can do" in the marigold block, with one cell per skill, and each skill with its state in words (Can do, Practising, Not started) and the modules that teach it (ADR-0020).
 - "Can do" needs a passed checkpoint in every module that teaches the skill; the page says so.
 - A checkpoint table: best score, pass mark, Passed / Not yet.
 - Skills are grouped by the module that first teaches them, each group showing "N of M can do", with a filter (All, Can do, Practising, Not started, each with its count). Courses with up to 30 skills open every group; larger courses (up to 300) open the groups being practised.
