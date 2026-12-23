@@ -14,7 +14,6 @@ import {
   getAiUsage,
   getAiSetup,
   getBrief,
-  getOutline,
   listAiModels,
   openExternalUrl,
   saveBrief,
@@ -394,59 +393,8 @@ export function AiJob({
   );
 }
 
-/** The next thing the AI can do for this course. */
-export function WriteWithAi({
-  draft,
-  busy,
-  progress,
-  onStarted,
-}: {
-  draft: DraftSummary;
-  /** The AI is writing, for this or another course. */
-  busy: boolean;
-  progress: AiProgress | null;
-  onStarted: () => void;
-}) {
-  const mine = progress?.draft === draft.id ? progress : null;
-  const outline = useQuery<OutlineView | null, AppError>({
-    queryKey: ["outline", draft.id, draft.stage, draft.modules_written, mine?.saved, mine?.state],
-    queryFn: () => getOutline(draft.id),
-    networkMode: "always",
-    enabled: draft.stage !== "brief",
-    retry: false,
-    placeholderData: (old) => old,
-  });
-  const start = useStartAi(draft.id, onStarted);
-  const running = mine?.state === "running";
-  const begin = (work: AiWork) => start.mutate(work);
-
-  return (
-    <div className="ai-write">
-      {running ? null : draft.stage === "brief" ? (
-        <Brief id={draft.id} busy={busy} onWrite={() => begin({ kind: "outline" })} />
-      ) : outline.isError ? (
-        <p role="alert">{outline.error.message}</p>
-      ) : outline.data ? (
-        <>
-          <Outline outline={outline.data} open={draft.stage === "outline"} />
-          <Continue draft={draft} outline={outline.data} busy={busy} onStart={begin} />
-        </>
-      ) : null}
-      {start.isError && <p role="alert">{start.error.message}</p>}
-      {running && outline.data && mine.step !== "outline" && (
-        <ModuleProgress outline={outline.data} progress={mine} />
-      )}
-      {mine && (
-        <AiJob key={running ? "running" : "ended"} progress={mine} busy={busy} onRetry={begin} />
-      )}
-      {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
-      <AiUsage id={draft.id} refresh={`${String(mine?.requests)} ${String(mine?.state)}`} />
-    </div>
-  );
-}
-
 /** What the AI has used for this course, read from the course's own record. */
-function AiUsage({ id, refresh }: { id: string; refresh: string }) {
+export function AiUsage({ id, refresh }: { id: string; refresh: string }) {
   const used = useQuery<UsageView, AppError>({
     queryKey: ["ai-usage", id, refresh],
     queryFn: () => getAiUsage(id),
@@ -511,23 +459,44 @@ function AiUsage({ id, refresh }: { id: string; refresh: string }) {
   );
 }
 
-/** Each module of the outline, and where the job is, while the AI writes. */
-function ModuleProgress({ outline, progress }: { outline: OutlineView; progress: AiProgress }) {
+/**
+ * Each module of the outline and how far it is. While the AI writes (`progress` running), also
+ * where the job is. `onChange` offers a change of each written module.
+ */
+export function ModuleList({
+  outline,
+  progress,
+  onChange,
+}: {
+  outline: OutlineView;
+  progress: AiProgress | null;
+  onChange?: ((module: string) => void) | undefined;
+}) {
+  const running = progress?.state === "running" ? progress : null;
   return (
     <ol className="ai-modules-now" aria-label="Modules">
       {outline.modules.map((m) => {
         const [state, label] =
-          progress.module === m.title
+          running?.module === m.title
             ? ["now", "Writing now"]
             : m.written
               ? ["done", "Written"]
-              : progress.parts.some((p) => p.module === m.title)
+              : running?.parts.some((p) => p.module === m.title)
                 ? ["next", "Later in this job"]
                 : ["later", "Not yet"];
         return (
           <li key={m.id} className={state}>
             <span>{m.title}</span>
             <span className="ai-module-state">{label}</span>
+            {onChange && m.written && !running && (
+              <Button
+                variant="ghost"
+                aria-label={`Change “${m.title}”`}
+                onClick={() => onChange(m.id)}
+              >
+                Change
+              </Button>
+            )}
           </li>
         );
       })}
@@ -535,7 +504,7 @@ function ModuleProgress({ outline, progress }: { outline: OutlineView; progress:
   );
 }
 
-function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrite: () => void }) {
+export function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrite: () => void }) {
   const brief = useQuery<string, AppError>({
     queryKey: ["brief", id],
     queryFn: () => getBrief(id),
@@ -606,7 +575,7 @@ function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrite: () =
   );
 }
 
-function Outline({ outline, open }: { outline: OutlineView; open: boolean }) {
+export function Outline({ outline, open }: { outline: OutlineView; open: boolean }) {
   const minutes = outline.modules.reduce((sum, m) => sum + m.minutes, 0);
   return (
     <details className="ai-outline" open={open}>
@@ -669,16 +638,19 @@ function Lines({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-function Continue({
+export function Continue({
   draft,
   outline,
   busy,
   onStart,
+  changing = null,
 }: {
   draft: DraftSummary;
   outline: OutlineView;
   busy: boolean;
   onStart: (work: AiWork) => void;
+  /** A written module the teacher chose to change: the form opens for it. */
+  changing?: string | null;
 }) {
   const written = outline.modules.filter((m) => m.written);
   const next = outline.modules.find((m) => !m.written);
@@ -725,8 +697,10 @@ function Continue({
       ) : (
         written.length > 0 && (
           <Change
+            key={changing ?? ""}
             label="What should change in this module?"
             modules={written}
+            initial={changing}
             busy={busy}
             onSend={(request, module) => onStart({ kind: "change_module", module, request })}
           />
@@ -739,18 +713,25 @@ function Continue({
 function Change({
   label,
   modules = [],
+  initial = null,
   busy,
   onSend,
 }: {
   label: string;
   modules?: { id: string; title: string }[];
+  /** Opens the form with this module chosen. */
+  initial?: string | null;
   busy: boolean;
   onSend: (request: string, module: string) => void;
 }) {
   const [request, setRequest] = useState("");
-  const [module, setModule] = useState(modules[0]?.id ?? "");
+  const [module, setModule] = useState(initial ?? modules[0]?.id ?? "");
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (initial) field.current?.focus();
+  }, [initial]);
   return (
-    <details className="ai-change">
+    <details className="ai-change" open={initial ? true : undefined}>
       <summary>Ask for a change</summary>
       <form
         onSubmit={(e) => {
@@ -773,6 +754,7 @@ function Change({
         <label>
           {label}
           <textarea
+            ref={field}
             rows={3}
             maxLength={2000}
             value={request}

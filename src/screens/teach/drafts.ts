@@ -2,6 +2,7 @@ import type { AiPart } from "../../ipc/bindings/AiPart";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { Usage } from "../../ipc/bindings/Usage";
 import type { AiStepKind } from "../../ipc/bindings/AiStepKind";
+import type { AiWork } from "../../ipc/bindings/AiWork";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 
@@ -19,7 +20,7 @@ export function stageLabel(draft: DraftSummary): string {
         ? `${written} of ${String(draft.modules_planned)} modules written`
         : `${written} modules written`;
     case "course":
-      return "Ready to check";
+      return draft.sent ? `Version ${draft.sent.version} sent` : "Ready to check";
   }
 }
 
@@ -213,5 +214,83 @@ export function progressText(p: AiProgress): string {
       return "Stopped. Finished parts are saved.";
     case "failed":
       return `${p.message ?? "The AI could not go on."}${p.saved ? " Finished parts are saved." : ""}`;
+  }
+}
+
+/** The five stages of a course in Teach, in order. */
+export type StageId = "plan" | "outline" | "modules" | "check" | "submit";
+
+export const STAGES: readonly { id: StageId; label: string }[] = [
+  { id: "plan", label: "Lesson plan" },
+  { id: "outline", label: "Outline" },
+  { id: "modules", label: "Modules" },
+  { id: "check", label: "Check and preview" },
+  { id: "submit", label: "Submit" },
+];
+
+/** The stage the course is at, read from its files. A missing folder has none. */
+export function currentStage(draft: DraftSummary): StageId | null {
+  switch (draft.stage) {
+    case "missing":
+      return null;
+    case "brief":
+      return "plan";
+    case "outline":
+      return "outline";
+    case "modules":
+      return "modules";
+    case "course":
+      return draft.sent ? "submit" : "check";
+  }
+}
+
+/** The stage where a job of the AI shows its progress. */
+export function jobStage(work: AiWork): StageId {
+  switch (work.kind) {
+    case "outline":
+    case "change_outline":
+      return "outline";
+    case "next_module":
+    case "rest":
+    case "change_module":
+      return "modules";
+    case "fix":
+      return "check";
+  }
+}
+
+export type StageState = "done" | "now" | "later";
+
+/** Whether a stage is behind the course, where it is, or still to come. */
+export function stageState(stage: StageId, draft: DraftSummary): StageState {
+  const now = currentStage(draft);
+  if (!now) return "later";
+  const at = STAGES.findIndex((s) => s.id === now);
+  const i = STAGES.findIndex((s) => s.id === stage);
+  return i < at ? "done" : i === at ? "now" : "later";
+}
+
+/** The short line under a stage's name. */
+export function stageNote(stage: StageId, draft: DraftSummary): string {
+  const state = stageState(stage, draft);
+  if (stage === "modules" && draft.modules_planned !== null && state !== "later")
+    return `${String(draft.modules_written)} of ${String(draft.modules_planned)} written`;
+  if (stage === "submit" && draft.sent) return `Version ${draft.sent.version} sent`;
+  return state === "done" ? "Done" : state === "now" ? "Next" : "Not yet";
+}
+
+/** What a stage that is still to come waits for. */
+export function stageWaitsFor(stage: StageId): string {
+  switch (stage) {
+    case "plan":
+      return "";
+    case "outline":
+      return "The outline comes after the lesson plan. Describe the course first.";
+    case "modules":
+      return "The modules are written after you agree with the outline.";
+    case "check":
+      return "The check and the preview open once every module is written and the course is put together.";
+    case "submit":
+      return "You can submit once the course is put together. Check it and go through it as a student first.";
   }
 }

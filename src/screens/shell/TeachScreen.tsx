@@ -4,6 +4,7 @@ import { routes } from "../../app/routes";
 import { githubSignInStart, githubStatus } from "../../ipc/commands";
 import { GitHubCard } from "../github/GitHubCard";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
+import { DraftPage } from "../teach/DraftPage";
 import { DraftsPage } from "../teach/DraftsPage";
 import { GradebookPage } from "../teach/GradebookPage";
 import { StudentPage } from "../teach/StudentPage";
@@ -18,7 +19,14 @@ export function TeachScreen() {
   const account = useQuery({ queryKey: GITHUB_STATUS_KEY, queryFn: githubStatus });
   const user = account.data?.account;
   const services = useGitHubServices();
-  const creating = useLocation().pathname === routes.teachCreate;
+  const location = useLocation();
+  const creating =
+    location.pathname === routes.teachCreate ||
+    location.pathname.startsWith(`${routes.teachCreate}/`);
+  const draft =
+    location.pathname === "/teach/create/course"
+      ? new URLSearchParams(location.search).get("id")
+      : null;
   return (
     <main className="page teaching">
       <header className="teach-bar">
@@ -38,7 +46,11 @@ export function TeachScreen() {
         </span>
       </header>
       {creating ? (
-        <DraftsPage />
+        draft ? (
+          <DraftPage key={draft} id={draft} />
+        ) : (
+          <DraftsPage />
+        )
       ) : user ? (
         <TeachRoutes key={user.id} login={user.login} id={user.id} />
       ) : account.isPending ? (

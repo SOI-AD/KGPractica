@@ -9,7 +9,16 @@ import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import { APP_INFO, course, mockCommands, type Handler } from "../../test/ipc";
 import { TeachScreen } from "../shell/TeachScreen";
 import { requestSend, resetAutoSubmit } from "../submissions/autoSubmit";
-import { draftReport, nextStep, stageLabel } from "./drafts";
+import {
+  STAGES,
+  currentStage,
+  draftReport,
+  jobStage,
+  nextStep,
+  stageLabel,
+  stageNote,
+  stageState,
+} from "./drafts";
 
 const draft = (over: Partial<DraftSummary> = {}): DraftSummary => ({
   id: "d1",
@@ -49,7 +58,8 @@ const good: DraftCheck = {
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-function open(handlers: Record<string, Handler>) {
+/** Opens the list of courses, or `at`: `/teach/create/course?id=d1` is the first course's page. */
+function open(handlers: Record<string, Handler>, at = "/teach/create") {
   mockCommands({
     get_ai_setup: () => ({ connected: false, model: null }),
     get_ai_progress: () => null,
@@ -65,12 +75,14 @@ function open(handlers: Record<string, Handler>) {
   });
   render(
     <QueryClientProvider client={newClient()}>
-      <MemoryRouter initialEntries={["/teach/create"]}>
+      <MemoryRouter initialEntries={[at]}>
         <TeachScreen />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+
+const COURSE = "/teach/create/course?id=d1";
 
 describe("Create a course", () => {
   it("saves the template to a chosen folder, without signing in", async () => {
@@ -88,9 +100,16 @@ describe("Create a course", () => {
     expect(await screen.findByText("No courses in progress")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save as…" })).toBeDisabled();
     await user.type(screen.getByLabelText("New course"), "Python for Banks{Enter}");
-    expect(await screen.findByRole("heading", { name: "Python for Banks" })).toBeVisible();
+    // The new course opens on its own page, at its first stage.
+    expect(
+      await screen.findByRole("heading", { name: "Python for Banks", level: 1 }),
+    ).toBeVisible();
     expect(titles).toEqual(["Python for Banks"]);
-    expect(screen.getByText(/^Saved in C:/)).toBeVisible();
+    expect(screen.getByText("C:\\Courses\\python-for-banks-course")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Lesson plan/ })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     expect(screen.getByText("Read AGENTS.md and do step 1.")).toBeVisible();
     // Nothing to preview yet.
     expect(screen.queryByRole("button", { name: /Preview/ })).toBeNull();
@@ -105,7 +124,7 @@ describe("Create a course", () => {
     await user.click(screen.getByRole("button", { name: "Save as…" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save as…" })).toBeEnabled());
     expect(field).toHaveValue("Maths");
-    expect(screen.queryByText(/^Saved in/)).toBeNull();
+    expect(screen.getByText("No courses in progress")).toBeVisible();
 
     answer = () => {
       throw { code: "already_installed", message: "There is already a folder there." };
@@ -117,13 +136,16 @@ describe("Create a course", () => {
   it("opens the preview of a finished course", async () => {
     const user = userEvent.setup();
     const ids: unknown[] = [];
-    open({
-      list_drafts: () => [draft({ stage: "course" })],
-      preview_draft: ({ id }) => {
-        ids.push(id);
-        return { status: "opened" };
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        preview_draft: ({ id }) => {
+          ids.push(id);
+          return { status: "opened" };
+        },
       },
-    });
+      COURSE,
+    );
     await user.click(await screen.findByRole("button", { name: "Preview as a student" }));
     expect(await screen.findByText(/opened in its own window/)).toBeVisible();
     expect(ids).toEqual(["d1"]);
@@ -131,11 +153,14 @@ describe("Create a course", () => {
 
   it("lists what must be fixed when the preview cannot open", async () => {
     const user = userEvent.setup();
-    open({
-      list_drafts: () => [draft({ stage: "course" })],
-      preview_draft: () => ({ status: "invalid", diagnostics: problems.diagnostics }),
-      check_draft: () => problems,
-    });
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        preview_draft: () => ({ status: "invalid", diagnostics: problems.diagnostics }),
+        check_draft: () => problems,
+      },
+      COURSE,
+    );
     await user.click(await screen.findByRole("button", { name: "Preview as a student" }));
     const result = await screen.findByRole("region", { name: "Check result" });
     expect(within(result).getByText("The preview needs these fixed first")).toBeVisible();
@@ -145,7 +170,7 @@ describe("Create a course", () => {
   it("copies the check for the AI", async () => {
     const user = userEvent.setup();
     const write = vi.spyOn(navigator.clipboard, "writeText");
-    open({ list_drafts: () => [draft({ stage: "course" })], check_draft: () => good });
+    open({ list_drafts: () => [draft({ stage: "course" })], check_draft: () => good }, COURSE);
     await user.click(await screen.findByRole("button", { name: "Check my course" }));
     expect(await screen.findByText("Nothing has to be fixed")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Copy this list for the AI" }));
@@ -163,8 +188,10 @@ describe("Create a course", () => {
         return null;
       },
     });
-    expect(await screen.findByText("Folder not found")).toBeVisible();
+    await user.click(await screen.findByRole("link", { name: /Folder not found/ }));
+    expect(await screen.findByText("The course’s folder was not found")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Open folder" })).toBeNull();
+    await user.click(screen.getByText("More"));
     await user.click(screen.getByRole("button", { name: "Remove from list" }));
     expect(await screen.findByText("No courses in progress")).toBeVisible();
   });
@@ -187,12 +214,15 @@ describe("Submit", () => {
       list = [draft({ stage: "course", sent })];
       return sent;
     });
-    open({
-      list_drafts: () => list,
-      plan_submission: () => ready,
-      submit_draft: submit,
-      draft_approval: () => "waiting",
-    });
+    open(
+      {
+        list_drafts: () => list,
+        plan_submission: () => ready,
+        submit_draft: submit,
+        draft_approval: () => "waiting",
+      },
+      COURSE,
+    );
     await user.click(await screen.findByRole("button", { name: "Submit…" }));
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -209,10 +239,13 @@ describe("Submit", () => {
 
   it("lists what must be fixed instead of sending", async () => {
     const user = userEvent.setup();
-    open({
-      list_drafts: () => [draft({ stage: "course" })],
-      plan_submission: () => ({ status: "blocked", check: problems }),
-    });
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        plan_submission: () => ({ status: "blocked", check: problems }),
+      },
+      COURSE,
+    );
     await user.click(await screen.findByRole("button", { name: "Submit…" }));
     expect(await screen.findByText("Fix these before you submit")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -221,15 +254,18 @@ describe("Submit", () => {
   it("warns about another teacher's course, and can continue after a problem", async () => {
     const user = userEvent.setup();
     let tries = 0;
-    open({
-      list_drafts: () => [draft({ stage: "course" })],
-      plan_submission: () => ({ ...ready, updates: "1.2.0", published_by: "ada" }),
-      submit_draft: () => {
-        tries += 1;
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        plan_submission: () => ({ ...ready, updates: "1.2.0", published_by: "ada" }),
+        submit_draft: () => {
+          tries += 1;
 
-        throw { code: "network", message: "GitHub could not be reached" };
+          throw { code: "network", message: "GitHub could not be reached" };
+        },
       },
-    });
+      COURSE,
+    );
     await user.click(await screen.findByRole("button", { name: "Submit…" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("ada first published");
@@ -242,12 +278,15 @@ describe("Submit", () => {
 
   it("keeps the sent version visible when its approval cannot be read", async () => {
     const sent = { repository: ready.repository, version: "1.0.0", request: 7 };
-    open({
-      list_drafts: () => [draft({ stage: "course", sent })],
-      draft_approval: () => {
-        throw { code: "network", message: "offline" };
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course", sent })],
+        draft_approval: () => {
+          throw { code: "network", message: "offline" };
+        },
       },
-    });
+      COURSE,
+    );
     expect(await screen.findByText(/could not be read now/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Open the request" })).toBeEnabled();
   });
@@ -262,6 +301,29 @@ describe("draft steps and report", () => {
     expect(stageLabel(draft(some))).toBe("2 of 4 modules written");
     expect(say({ ...some, modules_written: 4 })).toContain("step 3");
     expect(say({ stage: "course" })).toBeUndefined();
+  });
+
+  it("puts each course at one of five stages", () => {
+    const sent = { repository: "SOI-AD/x-course", version: "1.2.0", request: 3 };
+    const some = draft({ stage: "modules", modules_written: 2, modules_planned: 4 });
+    expect(currentStage(draft())).toBe("plan");
+    expect(currentStage(draft({ stage: "missing" }))).toBeNull();
+    expect(currentStage(draft({ stage: "course" }))).toBe("check");
+    expect(currentStage(draft({ stage: "course", sent }))).toBe("submit");
+    expect(STAGES.map((st) => stageState(st.id, some))).toEqual([
+      "done",
+      "done",
+      "now",
+      "later",
+      "later",
+    ]);
+    expect(stageNote("modules", some)).toBe("2 of 4 written");
+    expect(stageNote("check", some)).toBe("Not yet");
+    expect(stageNote("submit", draft({ stage: "course", sent }))).toBe("Version 1.2.0 sent");
+    expect(stageLabel(draft({ stage: "course", sent }))).toBe("Version 1.2.0 sent");
+    expect(jobStage({ kind: "change_outline", request: "x" })).toBe("outline");
+    expect(jobStage({ kind: "rest" })).toBe("modules");
+    expect(jobStage({ kind: "fix" })).toBe("check");
   });
 
   it("puts what must be fixed first", () => {

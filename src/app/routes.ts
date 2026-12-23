@@ -3,6 +3,8 @@ export const routes = {
   teach: "/teach",
   /** Courses the teacher is writing on this computer (ADR-0043). */
   teachCreate: "/teach/create",
+  /** One course being written on this computer, with its stages. */
+  teachDraft: (id: string) => `/teach/create/course?id=${encodeURIComponent(id)}`,
   /** Teach's course list, for the account (`null`) or an organization. */
   teachHome: (org?: string | null) => (org ? `/teach?org=${encodeURIComponent(org)}` : "/teach"),
   /** A course's gradebook in Teach; `repository` is `owner/name`. `org` is where Back returns. */

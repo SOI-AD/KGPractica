@@ -8,7 +8,7 @@ import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
 import { mockCommands, type Handler } from "../../test/ipc";
-import { DraftsPage } from "./DraftsPage";
+import { TeachScreen } from "../shell/TeachScreen";
 import {
   duration,
   jobSize,
@@ -83,7 +83,12 @@ const outline = (written: boolean[]): OutlineView => ({
 
 const CONNECTED = { connected: true, model: "gemini-3.8-flash" };
 
-function open(handlers: Record<string, Handler>, list: DraftSummary[] = [draft()]) {
+/** Opens the first course's page, or `at`. */
+function open(
+  handlers: Record<string, Handler>,
+  list: DraftSummary[] = [draft()],
+  at = `/teach/create/course?id=${list[0]?.id ?? ""}`,
+) {
   mockCommands({
     list_drafts: () => list,
     get_ai_setup: () => CONNECTED,
@@ -103,14 +108,16 @@ function open(handlers: Record<string, Handler>, list: DraftSummary[] = [draft()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <DraftsPage />
+      <MemoryRouter initialEntries={[at]}>
+        <TeachScreen />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
+/** A stage of the course page; its button's name is the stage and how far it is. */
+const stage = (name: string) => button(new RegExp(`^${name}`));
 
 describe("the Gemini key", () => {
   it("is typed into a password field, tried, and never shown again", async () => {
@@ -237,10 +244,16 @@ describe("writing with AI", () => {
       },
       [draft({ stage: "course" })],
     );
-    await user.click(await screen.findByText("Ask for a change"));
-    await user.selectOptions(screen.getByLabelText("Module"), "Module 2");
-    await user.type(screen.getByLabelText("What should change in this module?"), "Shorter");
+    // A finished course opens at the check; its modules are one stage back.
+    expect(await button("Check my course")).toBeVisible();
+    await user.click(await stage("Modules"));
+    await user.click(await button("Change “Module 2”"));
+    expect(screen.getByLabelText("Module")).toHaveValue("m2-x");
+    const field = screen.getByLabelText("What should change in this module?");
+    expect(field).toHaveFocus();
+    await user.type(field, "Shorter");
     await user.click(await button("Change it"));
+    await user.click(await stage("Check and preview"));
     await user.click(await button("Check my course"));
     await user.click(await button("Let the AI correct this"));
     await waitFor(() =>
@@ -267,20 +280,62 @@ describe("writing with AI", () => {
           return null;
         },
       },
-      [draft({ stage: "course" }), draft({ id: "d2", title: "Other", stage: "outline" })],
+      [draft({ stage: "course" })],
     );
+    // The page follows the job to its stage.
     const box = await screen.findByRole("region", { name: "AI progress" });
+    expect(await stage("Modules")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("button", { name: /^Modules Writing now/ })).toBeVisible();
     expect(within(box).getByText("Writing file 2: lesson.md")).toBeVisible();
     expect(within(box).getByText("Part 2 of 3")).toBeVisible();
     expect(within(box).getByText(/^1 min 1[0-2] s on this part$/)).toBeVisible();
     expect(within(box).getByText(/^3 min 2[0-2] s in all$/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Submit…" })).toBeNull();
-    expect(screen.getByText("The AI is writing another course now.")).toBeVisible();
     await user.click(within(box).getByRole("button", { name: "Stop now" }));
     expect(stops).toEqual([{ afterPart: false }]);
     expect(await screen.findByText("Stopped. Finished parts are saved.")).toBeVisible();
     expect(screen.getByText("Check the sums.")).toBeVisible();
+    await user.click(await stage("Check and preview"));
     expect(await button("Submit…")).toBeVisible();
+  });
+
+  it("hides the check and Submit while it writes", async () => {
+    const user = userEvent.setup();
+    open({ get_outline: () => outline([true, false]), get_ai_progress: () => progress() }, [
+      draft({ stage: "course" }),
+    ]);
+    await user.click(await stage("Check and preview"));
+    expect(
+      await screen.findByText(/Check the course again when the AI has finished/),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Submit…" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Preview as a student" })).toBeNull();
+    await user.click(await stage("Submit"));
+    expect(screen.getByText("You can submit when the AI has finished.")).toBeVisible();
+  });
+
+  it("says when the AI is writing another course, and lists where each course is", async () => {
+    const list = [
+      draft({ stage: "modules", modules_written: 1, modules_planned: 3 }),
+      draft({ id: "d2", title: "Other", stage: "outline" }),
+    ];
+    const user = userEvent.setup();
+    open(
+      { get_ai_progress: () => progress(), get_outline: () => outline([false, false]) },
+      list,
+      "/teach/create",
+    );
+    const rows = await screen.findAllByRole("link", { name: /Python for Banks|Other/ });
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining("Stage 3 of 5: Modules"),
+      expect.stringContaining("Stage 2 of 5: Outline"),
+    ]);
+    const [writing, other] = rows;
+    if (!writing || !other) throw new Error("two rows");
+    expect(within(writing).getByText("The AI is writing")).toBeVisible();
+    await user.click(other);
+    expect(await screen.findByRole("heading", { name: "Other", level: 1 })).toBeVisible();
+    expect(screen.getByText("The AI is writing another course now.")).toBeVisible();
+    expect(await button("Write “Module 1”")).toBeDisabled();
   });
 
   it("shows that Gemini is still working, and when nothing has come for a while", async () => {

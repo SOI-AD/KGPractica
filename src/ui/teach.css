@@ -949,7 +949,7 @@ table.gradebook {
   border-radius: var(--radius-md);
 }
 .draft-new p:empty,
-.draft-card > p:empty {
+.draft-stage p[role="status"]:empty {
   display: none;
 }
 .draft-list {
@@ -959,22 +959,297 @@ table.gradebook {
   display: grid;
   gap: var(--space-4);
 }
-.draft-card {
-  padding: var(--space-5);
+/* One row per course being written; the whole row opens the course. */
+.draft-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  color: inherit;
+  text-decoration: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  transition:
+    border-color var(--duration-fast) ease-out,
+    box-shadow var(--duration-fast) ease-out;
 }
-.draft-card > header {
+.draft-row:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-1);
+}
+.draft-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.draft-row-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.draft-row-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draft-row-title {
+  font-size: 1.08rem;
+  font-weight: 650;
+}
+.draft-row-stage {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.draft-row > svg {
+  color: var(--color-text-muted);
+}
+@media (max-width: 720px) {
+  .draft-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .draft-row-stage {
+    grid-column: 1;
+  }
+  .draft-row > svg {
+    display: none;
+  }
+}
+
+/* One course: its name, its five stages, the stage's work and the AI beside it. */
+.draft-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-6);
+}
+.draft-head h1 {
+  margin: 0 0 var(--space-1);
+  text-wrap: balance;
+}
+.draft-head small {
+  overflow-wrap: anywhere;
+}
+.draft-head-end {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
 }
-.draft-card h2 {
+.draft-more {
+  position: relative;
+}
+.draft-more > summary {
+  list-style: none;
+  padding: 0.45rem 0.85rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.draft-more > summary::-webkit-details-marker {
+  display: none;
+}
+.draft-more > summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.draft-more-menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 12rem;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.draft-more-menu .btn {
+  justify-content: start;
+}
+.course-stages {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+}
+.course-stages button {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  font: inherit;
+  text-align: start;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-top: 3px solid var(--color-border);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease-out;
+}
+.course-stages button:hover {
+  background: var(--color-surface-raised);
+}
+.course-stages button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.course-stages .is-done button {
+  border-top-color: var(--color-success);
+}
+.course-stages .is-now button,
+.course-stages .is-live button {
+  border-top-color: var(--color-primary);
+  color: var(--color-text);
+}
+.course-stages button[aria-current="step"] {
+  color: var(--color-text);
+  background: var(--color-primary-soft);
+}
+.course-stages-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--color-surface-sunken);
+}
+.course-stages-dot svg {
+  width: 14px;
+  height: 14px;
+}
+.is-done .course-stages-dot {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+.is-now .course-stages-dot,
+.is-live .course-stages-dot {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.course-stages-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.course-stages-label {
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.course-stages-note {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.is-live .course-stages-note {
+  color: var(--color-success);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .course-stages {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .course-stages button {
+    align-items: center;
+    border-top: 0;
+    border-left: 0;
+    padding: var(--space-2) var(--space-3);
+  }
+  .course-stages-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
+}
+.draft-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: var(--space-6);
+}
+@media (max-width: 1080px) {
+  .draft-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.draft-stage {
+  min-width: 0;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.draft-stage > h2 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.25rem;
+}
+.draft-stage > p,
+.draft-stage .draft-next p {
+  max-width: 70ch;
+}
+.draft-aside {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.draft-aside .ai-key,
+.draft-aside .ai-usage {
   margin: 0;
-  font-size: 1.15rem;
+}
+.draft-aside .ai-usage {
+  padding: var(--space-4) var(--space-5);
+  font-size: 0.9rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.draft-aside .ai-usage > summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.draft-aside .ai-usage table {
+  width: 100%;
+}
+.draft-aside .ai-usage th,
+.draft-aside .ai-usage td {
+  padding-inline: var(--space-1);
+}
+.draft-stage .btn-row + .muted {
+  margin-top: var(--space-2);
+}
+.draft-waits {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.draft-brief-text {
+  max-height: 24rem;
+  overflow: auto;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 .draft-next {
   margin: var(--space-4) 0;
@@ -1048,8 +1323,7 @@ table.gradebook {
 }
 
 /* Write with AI (ADR-0045). */
-.ai-key,
-.ai-write {
+.ai-key {
   margin: var(--space-4) 0;
 }
 .ai-key {
@@ -1062,7 +1336,7 @@ table.gradebook {
   margin-top: 0;
 }
 .ai-key summary,
-.ai-write summary,
+.draft-stage summary,
 .draft-next > summary {
   font-weight: 600;
   cursor: pointer;
@@ -1078,7 +1352,7 @@ table.gradebook {
 }
 .ai-key select,
 .ai-change select,
-.ai-write textarea {
+.draft-stage textarea {
   padding: 0.5rem 0.7rem;
   font: inherit;
   color: inherit;
@@ -1086,7 +1360,7 @@ table.gradebook {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
 }
-.ai-write textarea {
+.draft-stage textarea {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -1252,6 +1526,12 @@ table.gradebook {
 }
 .ai-modules-now li.now::before {
   border-color: var(--color-accent);
+}
+.ai-modules-now li .btn {
+  min-height: 0;
+  margin-block: -2px;
+  padding: 0 var(--space-2);
+  line-height: 1.5;
 }
 .ai-module-state {
   margin-left: auto;
