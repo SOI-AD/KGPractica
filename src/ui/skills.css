@@ -321,3 +321,16 @@
     flex-basis: 100%;
   }
 }
+
+/* Where each skill is taught; a done module carries a navy tick (critique F48). */
+.skill-modules {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
+}
+.skill-module-done {
+  color: var(--color-primary);
+}
+.skill-module-done svg {
+  vertical-align: -0.15em;
+}

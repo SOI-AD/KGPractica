@@ -83,9 +83,9 @@ describe("My skills (ADR-0020)", () => {
     ]);
     const items = screen.getAllByRole("listitem").filter((li) => li.classList.contains("skill"));
     expect(items.map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/store a value.*Can do$/),
-      expect.stringMatching(/repeat steps.*Practising.*Also taught in Loops$/),
-      expect.stringMatching(/read a file.*Not started$/),
+      expect.stringMatching(/store a value.*Can doTaught in Basics \(done\)$/),
+      expect.stringMatching(/repeat steps.*PractisingTaught in Basics \(done\), Loops$/),
+      expect.stringMatching(/read a file.*Not startedTaught in Files$/),
     ]);
     // Three skills need no search or filters (critique F19).
     expect(screen.queryByRole("searchbox", { name: "Search skills" })).toBeNull();

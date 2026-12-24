@@ -483,3 +483,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Remove sits apart from Switch and Current, behind its own rule (critique F22). */
+.library-rows .library-remove {
+  margin-left: var(--space-3);
+  border-left: var(--rule-thin) solid var(--color-border);
+  border-radius: 0;
+}

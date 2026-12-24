@@ -35,23 +35,28 @@ export function YourDetails() {
         <p role="alert">Your details could not be read.</p>
       ) : (
         <>
-          <div className="choice">
-            <input
-              type="checkbox"
-              id={`${id}-teacher`}
-              checked={(editing ?? role) === "teacher"}
-              aria-describedby={`${id}-teacher-hint`}
-              onChange={(e) => {
-                setSaved(false);
-                const wanted: Role = e.target.checked ? "teacher" : "student";
-                setEditing(wanted === role ? null : wanted);
-              }}
-            />
-            <label htmlFor={`${id}-teacher`}>I am a teacher</label>
-          </div>
-          <p id={`${id}-teacher-hint`} className="muted">
-            Teachers see Teach, where they make and share courses. They can learn courses too.
-          </p>
+          {/* The role changes only from inside Correct my details, and only once saved (F21). */}
+          {editing !== null && (
+            <>
+              <div className="choice">
+                <input
+                  type="checkbox"
+                  id={`${id}-teacher`}
+                  checked={(editing ?? role) === "teacher"}
+                  aria-describedby={`${id}-teacher-hint`}
+                  onChange={(e) => {
+                    setSaved(false);
+                    const wanted: Role = e.target.checked ? "teacher" : "student";
+                    setEditing(wanted === role ? null : wanted);
+                  }}
+                />
+                <label htmlFor={`${id}-teacher`}>I am a teacher</label>
+              </div>
+              <p id={`${id}-teacher-hint`} className="muted">
+                Teachers see Teach, where they make and share courses. They can learn courses too.
+              </p>
+            </>
+          )}
           {editing === "teacher" ? (
             <>
               {switching && <p>Give your employee ID and department to use Teach.</p>}
@@ -98,6 +103,10 @@ export function YourDetails() {
               ) : (
                 <p>Not given yet.</p>
               )}
+              <p>
+                You use KGPractica as a {role}.
+                {role === "teacher" ? " Teach is in the top bar." : ""}
+              </p>
               {saved && <p role="status">Saved. Your trainer will see the change.</p>}
               <p className="muted">
                 Only correct a mistake here. Your trainer sees every change with your next

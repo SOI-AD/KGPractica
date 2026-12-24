@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import { Button } from "../../ui/components/Button";
+import { Dialog } from "../../ui/components/Dialog";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 
 const pageSize = 5;
@@ -22,6 +23,8 @@ export function CourseBrowser({
   busy?: boolean;
 }) {
   const [removed, setRemoved] = useState(false);
+  // Removing asks first: it is one click away from Switch (critique F22).
+  const [confirming, setConfirming] = useState<InstalledCourse | null>(null);
   const viewingRemoved = removed && archived.length > 0;
   const { visible, search, pagination, reset } = useCoursePages(viewingRemoved ? archived : items);
   function switchList(value: boolean) {
@@ -69,9 +72,10 @@ export function CourseBrowser({
             {onRemove && !viewingRemoved && (
               <Button
                 variant="ghost"
-                title={"Remove " + c.title + " from library"}
+                className="library-remove"
+                aria-label={"Remove " + c.title + " from library"}
                 disabled={busy}
-                onClick={() => onRemove(c.content_id)}
+                onClick={() => setConfirming(c)}
               >
                 Remove from library
               </Button>
@@ -80,6 +84,31 @@ export function CourseBrowser({
         ))}
       </ul>
       {pagination}
+      {confirming && onRemove && (
+        <Dialog
+          title={`Remove ${confirming.title} from your library?`}
+          onCancel={() => setConfirming(null)}
+          actions={
+            <>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  onRemove(confirming.content_id);
+                  setConfirming(null);
+                }}
+              >
+                Remove from library
+              </Button>
+              <Button onClick={() => setConfirming(null)}>Keep it</Button>
+            </>
+          }
+        >
+          <p>
+            It moves to Removed. Your progress and submitted work are kept, and you can restore it
+            any time.
+          </p>
+        </Dialog>
+      )}
     </div>
   );
 }

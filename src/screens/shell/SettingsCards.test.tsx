@@ -238,7 +238,11 @@ describe("your details (ADR-0021)", () => {
     const card = (await screen.findByRole("heading", { name: "Your details" })).closest(
       "section",
     ) as HTMLElement;
-    const toggle = await within(card).findByRole("checkbox", { name: "I am a teacher" });
+    // The role switch is inside Correct my details, never one click from the page (F21).
+    expect(await within(card).findByText("You use KGPractica as a student.")).toBeVisible();
+    expect(within(card).queryByRole("checkbox", { name: "I am a teacher" })).toBeNull();
+    await userEvent.click(within(card).getByRole("button", { name: "Correct my details" }));
+    const toggle = within(card).getByRole("checkbox", { name: "I am a teacher" });
     expect(toggle).not.toBeChecked();
 
     await userEvent.click(toggle);
@@ -267,10 +271,12 @@ describe("your details (ADR-0021)", () => {
     expect(teacherCalls).toEqual([
       { name: "Lakshmi K", employeeId: "900001", department: "Physics" },
     ]);
-    expect(within(card).getByRole("checkbox", { name: "I am a teacher" })).toBeChecked();
+    expect(card).toHaveTextContent("You use KGPractica as a teacher.");
     expect(card).toHaveTextContent("Employee ID900001");
 
     // Back to student: the register number is asked again, not the employee ID reused.
+    await userEvent.click(within(card).getByRole("button", { name: "Correct my details" }));
+    expect(within(card).getByRole("checkbox", { name: "I am a teacher" })).toBeChecked();
     await userEvent.click(within(card).getByRole("checkbox", { name: "I am a teacher" }));
     expect(card).toHaveTextContent("Give your register number to learn as a student.");
     expect(within(card).getByLabelText("Register number")).toHaveValue("");

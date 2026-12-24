@@ -890,6 +890,8 @@ export function AssessmentScreen({ contentId }: { contentId: string }) {
         )}
         <span>Checkpoint</span>
       </nav>
+      {/* The breadcrumb is hidden while a checkpoint runs; this keeps the module named (F39). */}
+      {moduleTitle && <p className="eyebrow">{moduleTitle}</p>}
       <h1>{view.data.title}</h1>
       {error && (
         <p role="alert" className="form-error">

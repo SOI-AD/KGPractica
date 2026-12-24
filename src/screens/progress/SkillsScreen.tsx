@@ -11,7 +11,7 @@ import type { SkillProgress } from "../../ipc/bindings/SkillProgress";
 import type { SkillState } from "../../ipc/bindings/SkillState";
 import { getCourseOutcome } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
-import { ArrowRightIcon, ChevronDownIcon } from "../../ui/icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from "../../ui/icons";
 import { StatusBadge, type Tone } from "../../ui/components/StatusBadge";
 import { StateView } from "../../ui/components/StateView";
 import { Select } from "../../ui/components/Select";
@@ -452,13 +452,23 @@ function SkillRows({ items }: { items: SkillProgress[] }) {
             </p>
             <StatusBadge tone={STATE[s.state].tone}>{STATE[s.state].label}</StatusBadge>
           </div>
-          {s.modules.length > 1 && (
-            <p className="muted">
-              Also taught in{" "}
-              {s.modules.slice(1).map((m, i) => (
+          {s.modules.length > 0 && (
+            // Every module that teaches the skill, so it is clear where it comes from (F48).
+            <p className="skill-modules">
+              Taught in{" "}
+              {s.modules.map((m, i) => (
                 <span key={m.module_id}>
                   {i > 0 && ", "}
                   <Link to={routes.lesson(m.module_id)}>{m.title}</Link>
+                  {m.done && (
+                    <>
+                      {" "}
+                      <span className="skill-module-done">
+                        <CheckIcon />
+                      </span>
+                      <span className="visually-hidden">(done)</span>
+                    </>
+                  )}
                 </span>
               ))}
             </p>

@@ -591,7 +591,13 @@ it("restores the last removed course without a second GitHub sign-in", async () 
   });
   renderApp();
   await userEvent.click(await screen.findByRole("link", { name: "Settings" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Remove from library" }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Remove Python Basics from library" }),
+  );
+  // It asks first, and says nothing is lost.
+  const confirm = screen.getByRole("dialog", { name: "Remove Python Basics from your library?" });
+  expect(confirm).toHaveTextContent("Your progress and submitted work are kept");
+  await userEvent.click(within(confirm).getByRole("button", { name: "Remove from library" }));
   await userEvent.click(await screen.findByText(/Removed courses/));
   await userEvent.click(await screen.findByRole("button", { name: "Restore Python Basics" }));
   expect(
@@ -611,7 +617,7 @@ it("keeps a large library out of course setup and returns to Settings on cancel"
   renderApp();
   await userEvent.click(await screen.findByRole("link", { name: "Settings" }));
   const search = await screen.findByRole("searchbox", { name: "Search courses" });
-  expect(screen.getAllByRole("button", { name: "Remove from library" })).toHaveLength(5);
+  expect(screen.getAllByRole("button", { name: /^Remove .+ from library$/ })).toHaveLength(5);
   await userEvent.type(search, "Workshop 99");
   expect(screen.getByText("Workshop 99")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Add a course" }));
