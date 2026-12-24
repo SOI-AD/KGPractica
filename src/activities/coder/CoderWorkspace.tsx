@@ -12,7 +12,6 @@ import type { TestCase, TestOutcome } from "../../runtime/harness";
 import type { RunResult, RuntimeKind } from "../../runtime/protocol";
 import { Button } from "../../ui/components/Button";
 import { Dialog } from "../../ui/components/Dialog";
-import { StatusBadge } from "../../ui/components/StatusBadge";
 import { Tabs } from "../../ui/components/Tabs";
 import { InfoIcon, PlayIcon } from "../../ui/icons";
 import { CodeEditor } from "./CodeEditor";
@@ -20,6 +19,7 @@ import { languageForPath } from "./languages";
 import type { CodeEditorHandle, CodeLanguage } from "./CodeEditor";
 import { useCoderServices } from "./services";
 import { useDraft } from "./useDraft";
+import { TestCases } from "./TestCases";
 
 export interface CoderData {
   id: string;
@@ -643,7 +643,7 @@ function CoderBody({
             )}
           </div>
         ) : (
-          <TestList
+          <TestCases
             tests={shownTests}
             hiddenCount={hiddenCount}
             outcomes={outcomes}
@@ -671,93 +671,5 @@ function CoderBody({
         </Dialog>
       )}
     </section>
-  );
-}
-
-function TestList({
-  tests,
-  hiddenCount,
-  outcomes,
-  verdict,
-}: {
-  tests: TestCase[];
-  hiddenCount: number;
-  outcomes: TestOutcome[] | null;
-  verdict: (id: string) => boolean | undefined;
-}) {
-  const firstFailure = tests.find((t) => verdict(t.id) === false)?.id;
-  return (
-    <div>
-      <ul className="test-list">
-        {tests.map((t) => {
-          const v = verdict(t.id);
-          const outcome = outcomes?.find((o) => o.test.id === t.id);
-          return (
-            <li key={t.id}>
-              <details open={t.id === firstFailure}>
-                <summary>
-                  {v === true && <StatusBadge tone="success">Passed</StatusBadge>}
-                  {v === false && <StatusBadge tone="danger">Failed</StatusBadge>}
-                  {v === undefined && <StatusBadge tone="neutral">Not run</StatusBadge>} {t.name}
-                  {!t.visible && <span className="muted"> (hidden test)</span>}
-                </summary>
-                <TestDetail test={t} outcome={outcome} />
-              </details>
-            </li>
-          );
-        })}
-      </ul>
-      {hiddenCount > 0 && (
-        <p className="muted">
-          {hiddenCount} more {hiddenCount === 1 ? "test runs" : "tests run"} when you submit. A
-          hidden test is shown if it fails.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function TestDetail({ test, outcome }: { test: TestCase; outcome: TestOutcome | undefined }) {
-  const r = outcome?.result;
-  return (
-    <div className="test-detail">
-      {test.stdin !== "" && (
-        <>
-          <p className="muted">Input</p>
-          <pre className="console">{test.stdin}</pre>
-        </>
-      )}
-      {test.expected.stdout !== undefined && (
-        <div className="diff">
-          <div>
-            <p className="muted">Expected output</p>
-            <pre className="console">{test.expected.stdout}</pre>
-          </div>
-          {r && (
-            <div>
-              <p className="muted">Your output</p>
-              <pre className="console">{r.stdout}</pre>
-            </div>
-          )}
-        </div>
-      )}
-      {test.expected.exit_code !== undefined && (
-        <p>
-          Expected exit code {test.expected.exit_code}
-          {r && `, got ${r.exit_code === null ? "none (stopped)" : String(r.exit_code)}`}.
-        </p>
-      )}
-      {test.compare !== "exact" && (
-        <p className="muted">Compared: {test.compare.replace("_", " ")}.</p>
-      )}
-      {r?.timed_out && <p>The program ran longer than this test allows.</p>}
-      {r?.check_message && <p>Check failed: {r.check_message}</p>}
-      {r?.stderr && (
-        <>
-          <p className="muted">Error output</p>
-          <pre className="console console-error">{r.stderr}</pre>
-        </>
-      )}
-    </div>
   );
 }

@@ -5,11 +5,10 @@ import { LessonMarkdown } from "../../markdown/LessonMarkdown";
 import { checkGreen, checkRed } from "../../runtime/tdd";
 import type { GreenCheck, Harness, RedCheck, SuiteResult } from "../../runtime/tdd";
 import { Button } from "../../ui/components/Button";
-import { StatusBadge } from "../../ui/components/StatusBadge";
 import { CodeEditor } from "./CodeEditor";
 import { useCoderServices } from "./services";
 import { useDraft } from "./useDraft";
-import { CheckIcon } from "../../ui/icons";
+import { CellDoneIcon, CheckIcon, CloseIcon } from "../../ui/icons";
 
 export interface TddData {
   id: string;
@@ -40,15 +39,15 @@ function readDraft(draft: string | null, data: TddData): Draft {
   return { tests: data.starterTests, code: data.starterCode };
 }
 
+/** One check on the learner's tests, laid out like a test row: glyph, what, verdict. */
 function Check({ ok, children }: { ok: boolean; children: string }) {
   return (
-    <li>
-      {ok ? (
-        <StatusBadge tone="success">Yes</StatusBadge>
-      ) : (
-        <StatusBadge tone="danger">No</StatusBadge>
-      )}{" "}
-      {children}
+    <li className={ok ? "is-passed" : "is-failed"}>
+      <span className="test-state" aria-hidden="true">
+        {ok ? <CellDoneIcon /> : <CloseIcon />}
+      </span>
+      <span className="test-name">{children}</span>
+      <span className="test-verdict">{ok ? "Yes" : "No"}</span>
     </li>
   );
 }
@@ -56,12 +55,17 @@ function Check({ ok, children }: { ok: boolean; children: string }) {
 function SuiteDetail({ title, suite }: { title: string; suite: SuiteResult }) {
   const summary =
     suite.error ??
-    `${String(suite.ran)} tests ran, ${String(suite.failures)} failed, ${String(suite.errors)} errors.`;
+    `${String(suite.ran)} ${suite.ran === 1 ? "test" : "tests"} ran: ${String(suite.ran - suite.failures - suite.errors)} passed, ${String(suite.failures)} failed${suite.errors > 0 ? `, ${String(suite.errors)} stopped with an error` : ""}.`;
   return (
-    <details>
+    <details className="suite-detail">
       <summary>{title}</summary>
       <p>{summary}</p>
-      {suite.report && <pre className="console">{suite.report}</pre>}
+      {suite.report && (
+        <>
+          <p className="test-label">The full report from Python</p>
+          <pre className="console">{suite.report}</pre>
+        </>
+      )}
     </details>
   );
 }
@@ -221,7 +225,7 @@ export function TddWorkspace({
           </div>
           {red && (
             <div role="status">
-              <ul className="case-list">
+              <ul className="case-list is-checks">
                 <Check
                   ok={
                     red.reference.error === undefined &&
@@ -271,7 +275,7 @@ export function TddWorkspace({
           )}
           {green && (
             <div role="status">
-              <ul className="case-list">
+              <ul className="case-list is-checks">
                 <Check
                   ok={
                     green.own.error === undefined &&
