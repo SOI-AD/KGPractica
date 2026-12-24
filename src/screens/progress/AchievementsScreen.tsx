@@ -69,9 +69,9 @@ export function AchievementsScreen({ contentId }: { contentId: string }) {
                   <TrophyIcon />
                 </span>
                 <p className="badge-title">{a.title}</p>
-                <p className="muted">
-                  {a.how_to_earn} Earned {date(a.earned_at ?? "")}.
-                </p>
+                <p className="muted">{a.how_to_earn}</p>
+                {/* The date on its own ruled line, apart from how it was earned (F47). */}
+                <p className="badge-earned-on">Earned {date(a.earned_at ?? "")}</p>
               </li>
             ))}
           </ul>

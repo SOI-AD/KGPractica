@@ -286,7 +286,9 @@ describe("Achievements", () => {
     const { container } = wrap(<AchievementsScreen contentId="python-basics" />);
     const earned = await screen.findByRole("region", { name: "Earned" });
     expect(within(earned).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(earned).getByText(/Pass your first activity\. Earned/)).toBeInTheDocument();
+    // How it was earned and when are separate lines.
+    expect(within(earned).getByText("Pass your first activity.")).toBeInTheDocument();
+    expect(within(earned).getAllByText(/^Earned .*2026/)).toHaveLength(2);
     const upcoming = screen.getByRole("region", { name: "Still to earn" });
     expect(upcoming).toHaveTextContent("Course completeComplete every module.");
     expect(screen.getByText(/never taken away/)).toBeInTheDocument();

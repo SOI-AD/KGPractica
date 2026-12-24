@@ -2,7 +2,8 @@ import type { PathModule } from "../../ipc/bindings/PathModule";
 
 /**
  * The course's levels as a row of cells (ADR-0047): printed solid when done, red for the next
- * one, keyline for the rest. The visible count and the percentage carry the meaning.
+ * one, keyline for the rest. The visible count carries the meaning; the percentage (which also
+ * counts checkpoints) is left to screen readers, so two measures never sit side by side (F42).
  */
 export function LevelCells({ path, percent }: { path: PathModule[]; percent: number }) {
   const levels = path.flatMap((m) => m.levels);
@@ -20,7 +21,7 @@ export function LevelCells({ path, percent }: { path: PathModule[]; percent: num
         <span className="num-lg">
           {done} of {levels.length}
         </span>{" "}
-        levels done · {percent}% complete
+        levels done
       </p>
       <span className="level-cells-row" aria-hidden="true">
         {levels.map((l) => (

@@ -232,7 +232,17 @@ export function HomeScreen({
         </section>
       )}
 
-      {!preview && (
+      {/* With one course, the Continue card above already is the library: offer only adding
+          another, so the same course is not shown twice with two verbs (F40). */}
+      {!preview && list.length <= 1 && onAddCourse && (
+        <p className="home-add-another">
+          <button type="button" className="btn btn-ghost" onClick={onAddCourse}>
+            <PlusIcon /> Add another course
+          </button>
+          <span className="muted">Paste a course address from your trainer.</span>
+        </p>
+      )}
+      {!preview && list.length > 1 && (
         <section className="home-library" aria-labelledby="courses-title">
           <h2 id="courses-title" className="section-title">
             My courses

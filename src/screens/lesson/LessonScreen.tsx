@@ -110,7 +110,8 @@ export function LessonScreen({ contentId }: { contentId: string }) {
       )}
     </>
   );
-  const end = (
+  // Until the lesson is marked complete, marking it is the one main action; then practice is (F49).
+  const end = (lessonDone: boolean) => (
     <>
       {hasPractice && (
         <section className="practice-cta" aria-label="Levels">
@@ -119,11 +120,12 @@ export function LessonScreen({ contentId }: { contentId: string }) {
           </span>
           <div>
             <h2 className="practice-cta-title">Ready to practise?</h2>
-            <p className="muted">
-              Each level is one short task. Your answers are saved on this computer.
-            </p>
+            <p className="muted">Each level is one short task, saved as you go.</p>
           </div>
-          <Link className="btn btn-primary" to={routes.level(moduleId)}>
+          <Link
+            className={`btn ${lessonDone ? "btn-primary" : "btn-secondary"}`}
+            to={routes.level(moduleId)}
+          >
             {status?.complete
               ? "Review levels"
               : status?.started

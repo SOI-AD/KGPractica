@@ -328,7 +328,8 @@ fieldset.field {
   align-items: start;
 }
 @media (min-width: 1280px) {
-  .lesson-layout {
+  /* A side column only for the full lesson's "On this page" list. */
+  .lesson-layout:has(> .toc) {
     grid-template-columns: minmax(0, var(--article-max)) 15rem;
     justify-content: center;
   }
@@ -374,19 +375,78 @@ fieldset.field {
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
-.section-bar .progress {
-  flex: 1 1 14rem;
+/* Section cells: one numbered cell per section, done solid navy with a tick, the one on screen
+   a red frame. They are the lesson's only section list. */
+.section-cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  flex: 1 1 18rem;
+}
+.lesson .section-cells ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lesson .section-cells li {
+  margin: 0;
+  padding: 0;
+}
+.section-cells button {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 4px;
+  border: var(--rule) solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.section-cells button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+.section-cells button.is-done {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.section-cells button[aria-current="step"] {
+  border: var(--rule-heavy) solid var(--color-ink-red);
+  color: var(--color-text);
+}
+.section-cells button.is-done[aria-current="step"] {
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+  color: var(--color-on-primary);
+}
+.section-cells button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.section-cells-text {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+@media (forced-colors: active) {
+  .section-cells button.is-done {
+    background: CanvasText;
+    color: Canvas;
+  }
+  .section-cells button[aria-current="step"] {
+    border-color: Highlight;
+  }
 }
 .section-bar .btn {
   margin-left: auto;
-}
-/* After the first section the lesson title steps back for the content. */
-.is-later .lesson > h1 {
-  font-size: 1.125rem;
-  margin-bottom: var(--space-4);
-}
-.is-later .lesson-meta {
-  display: none;
 }
 .lesson-section {
   min-height: 16rem;
@@ -413,83 +473,6 @@ fieldset.field {
   margin-block: 0;
   font-weight: 600;
   color: var(--color-primary);
-}
-.section-list {
-  order: -1;
-  font-size: 0.875rem;
-}
-.section-list .toc-title,
-.section-list .section-name {
-  display: none;
-}
-.section-list ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.section-list button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 6px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-}
-.section-list button:hover,
-.section-list button[aria-current] {
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 var(--rule-thin) var(--color-ink-red);
-  color: var(--color-text);
-}
-.section-list button[aria-current] {
-  font-weight: 600;
-}
-.section-dot {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.625rem;
-  height: 1.625rem;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: 50%;
-  font-size: 0.75rem;
-}
-.section-dot svg {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-.section-list .is-done .section-dot {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-.section-list [aria-current] .section-dot {
-  border-color: var(--color-accent);
-}
-@media (min-width: 1280px) {
-  .section-list {
-    order: 0;
-    position: sticky;
-    top: var(--space-6);
-  }
-  .section-list .toc-title {
-    display: block;
-  }
-  .section-list .section-name {
-    display: inline;
-  }
-  .section-list ol {
-    display: grid;
-  }
 }
 .lesson-read {
   display: inline-flex;
@@ -752,6 +735,13 @@ fieldset.field {
   border-radius: var(--radius-md);
   background: var(--color-code-bg);
   overflow: hidden;
+}
+/* Inside a lesson (already a card), a code block is a ruled panel on the stock, not a second
+   card: rules above and below, no side frame or rounding (F50). */
+.lesson .code-block {
+  border-width: var(--rule) 0;
+  border-color: var(--color-rule);
+  border-radius: 0;
 }
 .code-head {
   font-family: var(--font-sans);
@@ -2621,6 +2611,13 @@ details[open] > summary .test-verdict::after {
   background: var(--color-surface);
   border: 4px double var(--color-primary);
 }
+.badge-earned-on {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: var(--rule-thin) solid var(--color-border);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
 .badge-medal {
   display: inline-grid;
   place-items: center;
@@ -4096,6 +4093,21 @@ a.level-pip.is-done:hover {
   }
 }
 /* The next level: one red frame, the only red on the strip (F9, F43). */
+.level-pip.is-done {
+  position: relative;
+}
+.level-pip-tick {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  line-height: 0;
+}
+.level-pip-tick svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  stroke-width: 2.6;
+}
 .level-pip.is-current {
   border: 3px solid var(--color-ink-red);
   color: var(--color-text);

@@ -404,7 +404,6 @@ textarea.input:focus-visible {
 
 /* Numbered markers are small square labels, never dots: keyline, red frame when current, solid
    ink when done. (Spinners and medals stay round: they are not labels.) */
-.section-dot,
 .side-number,
 .q-dot,
 .step-number,
@@ -438,4 +437,13 @@ textarea.input:focus-visible {
 }
 .side-status.is-done {
   color: var(--color-accent);
+}
+
+/* Home with one course: adding another is a quiet line, not a second copy of the course. */
+.home-add-another {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-6) 0 0;
 }

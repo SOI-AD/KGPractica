@@ -7,7 +7,6 @@ import { LessonContext } from "../../markdown/context";
 import type { LessonContextValue } from "../../markdown/context";
 import { LessonMarkdown } from "../../markdown/LessonMarkdown";
 import { Button } from "../../ui/components/Button";
-import { ProgressBar } from "../../ui/components/ProgressBar";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, CheckIcon } from "../../ui/icons";
 import { lessonSections } from "./sections";
 
@@ -38,7 +37,8 @@ export function LessonView({
   context: Omit<LessonContextValue, "onOpenHeading">;
   header: ReactNode;
   /** Shown after the last section: practice, and the lessons before and after. */
-  end: ReactNode;
+  /** What follows the last section; told whether the lesson is marked complete. */
+  end: (completed: boolean) => ReactNode;
   saveError: AppError | null;
   onChange: (reading: LessonReading) => void;
 }) {
@@ -167,19 +167,40 @@ export function LessonView({
   const toc = sections.flatMap((s) => s.headings);
 
   return (
-    <div className={`lesson-layout${!whole && index > 0 ? " is-later" : ""}`}>
+    <div className="lesson-layout">
       <article ref={articleRef} className="lesson" aria-labelledby="lesson-title">
         {header}
         {many && (
           <div className="section-bar">
+            {/* The one way to see and pick sections: printed cells you can press (F35, F45). */}
             {!whole && (
-              <ProgressBar
-                label="Lesson sections read"
-                percent={(100 * doneCount) / sections.length}
-                steps={{ done: doneCount, total: sections.length }}
-                text={`Section ${String(index + 1)} of ${String(sections.length)}`}
-                size="sm"
-              />
+              <nav className="section-cells" aria-label="Sections" data-section-nav="">
+                <ol>
+                  {sections.map((s, i) => {
+                    const done = completed || finished.has(s.id);
+                    return (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          title={s.title}
+                          className={done ? "is-done" : undefined}
+                          aria-current={i === index ? "step" : undefined}
+                          onClick={() => open(i)}
+                        >
+                          <span aria-hidden="true">{done ? <CheckIcon /> : i + 1}</span>
+                          <span className="visually-hidden">
+                            {`Section ${String(i + 1)}: ${s.title}${done ? ", read" : ""}`}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <span className="section-cells-text">
+                  Section {index + 1} of {sections.length}
+                  <span className="muted"> · {doneCount} read</span>
+                </span>
+              </nav>
             )}
             <Button variant="ghost" onClick={toggle}>
               {full ? "Show one section at a time" : "Show full lesson"}
@@ -248,35 +269,8 @@ export function LessonView({
             Your place in this lesson wasn&apos;t saved. It is saved again when you move on.
           </ErrorNote>
         )}
-        {last && end}
+        {last && end(completed)}
       </article>
-      {!whole && (
-        <nav className="section-list" aria-label="Sections" data-section-nav="">
-          <p className="toc-title">In this lesson</p>
-          <ol>
-            {sections.map((s, i) => {
-              const done = completed || finished.has(s.id);
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    title={s.title}
-                    className={done ? "is-done" : undefined}
-                    aria-current={i === index ? "step" : undefined}
-                    onClick={() => open(i)}
-                  >
-                    <span className="section-dot" aria-hidden="true">
-                      {done ? <CheckIcon /> : i + 1}
-                    </span>
-                    <span className="section-name">{s.title}</span>
-                    {done && <span className="visually-hidden">, read</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-      )}
       {whole && toc.length > 1 && (
         <nav className="toc" aria-label="On this page">
           <p className="toc-title">On this page</p>

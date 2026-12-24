@@ -76,6 +76,39 @@ const STATE_WORD: Record<LevelSummary["state"], string> = {
  * of ADR-0047: a label per level with its name, printed solid when done, framed in red when next,
  * and only a keyline while locked. The accessible name is the same in both.
  */
+/** Narrowest a sheet label may get before the row wraps (matches the CSS minimum). */
+const SHEET_MIN_REM = 8.75;
+
+/**
+ * Lays a press sheet out in even rows: as many columns as fit, then the fewest rows, with the
+ * labels spread evenly over them (7 labels that fit 5 a row become 4 + 3, not 5 + 2) (F46).
+ */
+function useBalancedColumns<T extends HTMLElement>(count: number) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || count === 0 || typeof ResizeObserver === "undefined") return;
+    const lay = () => {
+      const style = getComputedStyle(el);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const gap = parseFloat(style.columnGap) || 0;
+      const inner =
+        el.clientWidth -
+        (parseFloat(style.paddingLeft) || 0) -
+        (parseFloat(style.paddingRight) || 0);
+      const fits = Math.max(1, Math.floor((inner + gap) / (SHEET_MIN_REM * rem + gap)));
+      const rows = Math.ceil(count / fits);
+      const cols = Math.ceil(count / rows);
+      el.style.gridTemplateColumns = `repeat(${String(cols)}, minmax(0, 1fr))`;
+    };
+    lay();
+    const observer = new ResizeObserver(lay);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [count]);
+  return ref;
+}
+
 export function LevelTrack({
   module: m,
   activeId,
@@ -88,6 +121,8 @@ export function LevelTrack({
   variant?: "strip" | "sheet";
 }) {
   const sheet = variant === "sheet";
+  const count = m.levels.length + (m.checkpoint ? 1 : 0);
+  const sheetRef = useBalancedColumns<HTMLOListElement>(sheet ? count : 0);
   const checkpointState =
     m.checkpoint?.state === "passed"
       ? "Passed"
@@ -95,7 +130,7 @@ export function LevelTrack({
         ? "After the levels"
         : "Open";
   return (
-    <ol className={`level-track is-${variant}`} aria-label={`Levels of ${m.title}`}>
+    <ol ref={sheetRef} className={`level-track is-${variant}`} aria-label={`Levels of ${m.title}`}>
       {m.levels.map((level) => {
         const label = `Level ${String(level.number)}: ${levelName(level)}, ${STATE_TEXT[level.state]}`;
         const icon =
@@ -112,6 +147,14 @@ export function LevelTrack({
             <span className="level-label-state">
               {icon}
               {STATE_WORD[level.state]}
+            </span>
+          </>
+        ) : level.state === "done" ? (
+          // A done pip keeps its number, with a tick in the corner, so levels stay findable (F36).
+          <>
+            <span>{level.number}</span>
+            <span className="level-pip-tick">
+              <CheckIcon />
             </span>
           </>
         ) : (
