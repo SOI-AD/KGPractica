@@ -97,9 +97,13 @@ describe("Create a course", () => {
         return list[0];
       },
     });
-    expect(await screen.findByText("No courses in progress")).toBeVisible();
+    // With nothing in progress, the page leads with starting the first course (F28).
+    expect(await screen.findByLabelText("Start your first course")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save as…" })).toBeDisabled();
-    await user.type(screen.getByLabelText("New course"), "Python for Banks{Enter}");
+    await user.type(
+      screen.getByLabelText(/Start (your first|another) course/),
+      "Python for Banks{Enter}",
+    );
     // The new course opens on its own page, at its first stage.
     expect(
       await screen.findByRole("heading", { name: "Python for Banks", level: 1 }),
@@ -119,12 +123,12 @@ describe("Create a course", () => {
     const user = userEvent.setup();
     let answer: Handler = () => null;
     open({ list_drafts: () => [], create_draft: (a) => answer(a) });
-    const field = await screen.findByLabelText("New course");
+    const field = await screen.findByLabelText(/Start (your first|another) course/);
     await user.type(field, "Maths");
     await user.click(screen.getByRole("button", { name: "Save as…" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save as…" })).toBeEnabled());
     expect(field).toHaveValue("Maths");
-    expect(screen.getByText("No courses in progress")).toBeVisible();
+    expect(screen.getByLabelText("Start your first course")).toBeVisible();
 
     answer = () => {
       throw { code: "already_installed", message: "There is already a folder there." };
@@ -193,7 +197,7 @@ describe("Create a course", () => {
     expect(screen.queryByRole("button", { name: "Open folder" })).toBeNull();
     await user.click(screen.getByText("More"));
     await user.click(screen.getByRole("button", { name: "Remove from list" }));
-    expect(await screen.findByText("No courses in progress")).toBeVisible();
+    expect(await screen.findByLabelText("Start your first course")).toBeVisible();
   });
 });
 

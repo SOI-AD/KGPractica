@@ -826,3 +826,57 @@ it("switches to an organization and opens a course gradebook", async () => {
     "Organization · College",
   );
 });
+
+it("puts courses in progress first on Teach, and keeps the tools out of a short list", async () => {
+  const user = userEvent.setup();
+  mockCommands({
+    get_student_profile: TEACHER_PROFILE,
+    list_courses: () => ({ archived: [], courses: [], active: null }),
+    get_app_info: () => APP_INFO,
+    github_status: SIGNED_IN,
+    check_git: () => READY,
+    get_ai_progress: () => null,
+    list_drafts: () => [
+      {
+        id: "d1",
+        title: "Python for Banks",
+        folder: "C:\\Courses\\python-for-banks-course",
+        stage: "brief",
+        modules_written: 0,
+        modules_planned: null,
+        sent: null,
+      },
+    ],
+    sync_teaching: () => ({
+      organizations: [],
+      check_membership: false,
+      incomplete: false,
+      encrypted: {},
+      courses: [
+        {
+          repository: "me/intro",
+          title: "Personal course",
+          version: "1",
+          updated: "2026-12-18",
+          completed: null,
+          reporting: null,
+          concepts: [],
+        },
+      ],
+    }),
+  });
+  renderApp();
+  await user.click(
+    await screen.findByRole("link", { name: "Go to Teach to make or share a course" }),
+  );
+  const inProgress = await screen.findByRole("list", { name: "Courses in progress" });
+  expect(within(inProgress).getByRole("link", { name: /Python for Banks/ })).toBeVisible();
+  expect(await screen.findByText("Personal course")).toBeInTheDocument();
+  // The In progress section comes before the courses on GitHub.
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(headings.indexOf("In progress")).toBeLessThan(headings.indexOf("On GitHub"));
+  // One course from one owner: no owner choice and no search.
+  expect(screen.queryByRole("combobox", { name: "Courses from" })).toBeNull();
+  expect(screen.queryByRole("searchbox", { name: "Find a course" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+});

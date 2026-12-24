@@ -59,6 +59,33 @@ export function DraftsPage() {
         as your students will.
       </p>
 
+      {drafts.isPending ? (
+        <StateView kind="loading" title="Reading your courses…" />
+      ) : drafts.isError ? (
+        <StateView
+          kind="error"
+          title="Your list could not be read"
+          actions={<Button onClick={() => void drafts.refetch()}>Try again</Button>}
+        >
+          <p>{drafts.error.message}</p>
+        </StateView>
+      ) : !drafts.data.length ? null : (
+        <section className="teach-section" aria-labelledby="drafts-title">
+          <h2 id="drafts-title">In progress</h2>
+          <Paged items={drafts.data} perPage={10} name="Courses in progress">
+            {(page) => (
+              <ul className="draft-list" aria-label="Courses in progress">
+                {page.map((draft) => (
+                  <li key={draft.id}>
+                    <DraftRow draft={draft} ai={ai} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paged>
+        </section>
+      )}
+
       <form
         className="draft-new"
         onSubmit={(e) => {
@@ -67,7 +94,11 @@ export function DraftsPage() {
           if (title.trim()) create.mutate(title);
         }}
       >
-        <label htmlFor="draft-title">New course</label>
+        <h2 className="draft-new-title">
+          <label htmlFor="draft-title">
+            {drafts.data?.length ? "Start another course" : "Start your first course"}
+          </label>
+        </h2>
         <div className="draft-new-row">
           <input
             id="draft-title"
@@ -75,6 +106,7 @@ export function DraftsPage() {
             maxLength={120}
             placeholder="Course name"
             autoComplete="off"
+            aria-describedby="draft-title-hint"
             onChange={(e) => setTitle(e.target.value)}
           />
           <Button variant="primary" type="submit" disabled={!title.trim() || create.isPending}>
@@ -90,44 +122,23 @@ export function DraftsPage() {
             Open a folder…
           </Button>
         </div>
+        <p id="draft-title-hint" className="muted draft-new-hint">
+          Type a name, then Save as… chooses the folder for its template. Already have one? Open a
+          folder.
+        </p>
         {problem && <p role="alert">{problem.message}</p>}
       </form>
 
       <AiKey />
-
-      {drafts.isPending ? (
-        <StateView kind="loading" title="Reading your courses…" />
-      ) : drafts.isError ? (
-        <StateView
-          kind="error"
-          title="Your list could not be read"
-          actions={<Button onClick={() => void drafts.refetch()}>Try again</Button>}
-        >
-          <p>{drafts.error.message}</p>
-        </StateView>
-      ) : !drafts.data.length ? (
-        <StateView kind="empty" title="No courses in progress">
-          <p>Give your first course a name above and choose where to save it.</p>
-        </StateView>
-      ) : (
-        <Paged items={drafts.data} perPage={10} name="Courses in progress">
-          {(page) => (
-            <ul className="draft-list" aria-label="Courses in progress">
-              {page.map((draft) => (
-                <li key={draft.id}>
-                  <DraftRow draft={draft} ai={ai} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Paged>
-      )}
     </>
   );
 }
 
-/** One course in the list: how far it is, and a link to its page. */
-function DraftRow({ draft, ai }: { draft: DraftSummary; ai: AiProgress | null }) {
+/**
+ * One course in the list: how far it is, and a link to its page. The stage cells are its status;
+ * a tag shows only for what the cells can't say: the AI writing it now, or a missing folder (F27).
+ */
+export function DraftRow({ draft, ai }: { draft: DraftSummary; ai: AiProgress | null }) {
   const writing = ai?.state === "running" && ai.draft === draft.id;
   const stage = currentStage(draft);
   const at = STAGES.findIndex((s) => s.id === stage);
@@ -152,15 +163,11 @@ function DraftRow({ draft, ai }: { draft: DraftSummary; ai: AiProgress | null })
       )}
       {writing ? (
         <StatusBadge tone="info">The AI is writing</StatusBadge>
-      ) : (
-        <StatusBadge
-          tone={
-            draft.stage === "missing" ? "warning" : draft.stage === "course" ? "success" : "neutral"
-          }
-        >
+      ) : draft.stage === "missing" || !stage ? (
+        <StatusBadge tone={draft.stage === "missing" ? "warning" : "neutral"}>
           {stageLabel(draft)}
         </StatusBadge>
-      )}
+      ) : null}
       <ArrowRightIcon />
     </Link>
   );
