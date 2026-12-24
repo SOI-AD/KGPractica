@@ -412,7 +412,7 @@ fieldset.field {
   gap: var(--space-2);
   margin-block: 0;
   font-weight: 600;
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 .section-list {
   order: -1;
@@ -469,8 +469,8 @@ fieldset.field {
   height: 0.875rem;
 }
 .section-list .is-done .section-dot {
-  border-color: var(--color-success);
-  color: var(--color-success);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 .section-list [aria-current] .section-dot {
   border-color: var(--color-accent);
@@ -500,7 +500,7 @@ fieldset.field {
   color: var(--color-text-muted);
 }
 .lesson-read.is-done {
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 .lesson-read svg {
   width: 1rem;
@@ -985,7 +985,7 @@ h3 > code {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-success);
+  background: var(--color-primary);
 }
 .activity {
   background: var(--color-surface);
@@ -1263,9 +1263,10 @@ fieldset:disabled .choice-tile:not(.is-selected):not(.is-correct):not(.is-wrong)
   opacity: 0.4;
   cursor: default;
 }
+/* Chosen: a heavier navy rule, no wash (F18). */
 .ordering li.order-picked {
   border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+  box-shadow: inset 0 0 0 calc(var(--rule-heavy) - 1px) var(--color-primary);
 }
 .ordering li.order-drop-before::before,
 .ordering li.order-drop-after::after {
@@ -1312,9 +1313,10 @@ fieldset:disabled .choice-tile:not(.is-selected):not(.is-correct):not(.is-wrong)
 .hints {
   margin: var(--space-5) 0 0;
 }
+/* A hint: white paper with an amber rule, no wash (F14). */
 .hint {
-  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
-  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+  border: var(--rule) solid var(--color-warning);
+  background: var(--color-surface);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
@@ -1663,9 +1665,9 @@ textarea.mono {
   line-height: 1.5;
   margin: var(--space-3) 0 var(--space-4);
   padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
-  border-inline-start: 3px solid var(--color-primary);
+  /* A caption cell: one full rule, no wash or side stripe (F16). */
+  border: var(--rule) solid var(--color-rule);
+  background: var(--color-surface);
   overflow-wrap: anywhere;
 }
 .trace-view {
@@ -1731,13 +1733,14 @@ textarea.mono {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+/* The line running now: a red keyline (where you are). Lines already run: a navy gutter mark.
+   No tinted rows (F19). */
 .trace-code li.current {
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-code-bg));
-  border-inline-start-color: var(--color-accent);
+  box-shadow: inset 0 0 0 var(--rule) var(--color-ink-red);
+  border-inline-start-color: var(--color-ink-red);
 }
 .trace-code li.ran {
-  background: color-mix(in srgb, var(--color-success) 9%, var(--color-code-bg));
-  border-inline-start-color: var(--color-success);
+  border-inline-start-color: var(--color-primary);
 }
 .trace-code li.trace-line-error {
   background: var(--color-danger-soft);
@@ -1838,8 +1841,10 @@ textarea.mono {
   background: var(--color-surface-raised);
   overflow-wrap: anywhere;
 }
+/* Changed in this step: a red keyline around the value (F19). */
 .heap-object.changed {
-  border-inline-start: 3px solid var(--color-warning);
+  border-color: var(--color-ink-red);
+  box-shadow: inset 0 0 0 1px var(--color-ink-red);
 }
 .heap-object.heap-selected,
 .heap-object:focus-visible {
@@ -1919,8 +1924,8 @@ textarea.mono {
   color: var(--color-text-muted);
 }
 .trace-note {
-  border-left: 3px solid var(--color-warning);
-  padding-left: var(--space-3);
+  border: var(--rule-thin) solid var(--color-warning);
+  padding: var(--space-2) var(--space-3);
 }
 @media (prefers-reduced-motion: reduce) {
   .stepper * {
@@ -2456,9 +2461,7 @@ textarea.mono {
 /* Earned badges are printed labels with a marigold medal; badges still to earn are keylines. */
 .badge-list .badge-earned {
   background: var(--color-surface);
-  border: var(--rule) solid var(--color-rule);
-  outline: 1px solid var(--color-ink-red);
-  outline-offset: -6px;
+  border: 4px double var(--color-primary);
 }
 .badge-medal {
   display: inline-grid;
@@ -3177,7 +3180,7 @@ textarea.mono {
   font-size: 0.925rem;
 }
 .objectives li .icon-svg {
-  color: var(--color-success);
+  color: var(--color-primary);
   margin-top: 0.2em;
 }
 
@@ -3427,7 +3430,7 @@ h3[tabindex="-1"]:focus {
   color: var(--color-text-muted);
 }
 .setup-steps-step.is-done {
-  border-top-color: var(--color-success);
+  border-top-color: var(--color-primary);
 }
 .setup-steps-step.is-current {
   border-top-color: var(--color-primary);
@@ -3478,7 +3481,7 @@ h3[tabindex="-1"]:focus {
   top: 0.45em;
   width: 0.35em;
   height: 0.65em;
-  border: solid var(--color-success);
+  border: solid var(--color-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -3568,7 +3571,7 @@ h3[tabindex="-1"]:focus {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  color: var(--color-success);
+  color: var(--color-primary);
   font-weight: 600;
 }
 .quick-submit-done p[role="note"] {
@@ -3645,8 +3648,9 @@ h3[tabindex="-1"]:focus {
   margin: 0;
 }
 .complete-card {
-  background: color-mix(in srgb, var(--color-success) 6%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-success) 35%, transparent);
+  /* Course complete: a navy double frame, not a green wash (F15). Green stays for feedback. */
+  background: var(--color-surface);
+  border: 4px double var(--color-primary);
 }
 .summary-facts {
   list-style: none;
@@ -3716,7 +3720,7 @@ h3[tabindex="-1"]:focus {
 }
 .project-finished {
   font-weight: 700;
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 .project-code {
   max-height: 420px;
@@ -3858,7 +3862,7 @@ h3[tabindex="-1"]:focus {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-success);
+  color: var(--color-primary);
   font-size: 0.95rem;
   font-weight: 600;
   margin-top: var(--space-2);
@@ -3933,11 +3937,9 @@ a.level-pip.is-done:hover {
     background-size: 100% 100%;
   }
 }
+/* The next level: one red frame, the only red on the strip (F9, F43). */
 .level-pip.is-current {
   border: 3px solid var(--color-ink-red);
-  box-shadow:
-    inset 0 0 0 2px var(--color-surface),
-    inset 0 0 0 3px var(--color-ink-red);
   color: var(--color-text);
 }
 .level-pip.is-locked {
@@ -3957,8 +3959,9 @@ a.level-pip.is-done:hover {
   outline: var(--rule) solid var(--color-primary);
   color: var(--color-on-primary);
 }
+/* The level on screen: an ink outline, so it never competes with the red "next" frame. */
 .level-pip[aria-current="step"] {
-  outline: 2.5px solid var(--color-ink-red);
+  outline: 2px solid var(--color-text);
   outline-offset: 3px;
 }
 
@@ -4046,22 +4049,18 @@ a.level-label:hover {
 a.level-label.is-done:hover {
   background: var(--color-primary-strong);
 }
+/* Next level: one red frame with its tab, nothing else red (F9, F43). */
 .level-label.is-current {
   border: 3px solid var(--color-ink-red);
-  box-shadow:
-    inset 0 0 0 3px var(--color-surface),
-    inset 0 0 0 4px var(--color-ink-red);
-}
-.level-label.is-current .level-label-state {
-  color: var(--color-ink-red);
 }
 .level-tag {
   position: absolute;
   top: -0.8rem;
   left: var(--space-3);
   padding: 0 var(--space-2);
-  background: var(--color-ink-red);
-  color: var(--color-on-ink-red);
+  background: var(--color-surface);
+  border: var(--rule-thin) solid var(--color-ink-red);
+  color: var(--color-ink-red-text);
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.5;
@@ -4219,7 +4218,7 @@ a.level-label.is-done:hover {
   font-weight: 600;
 }
 .placed-list svg {
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 
 @media (max-width: 640px) {
@@ -4357,7 +4356,7 @@ a.level-label.is-done:hover {
   margin: 0 0 var(--space-1);
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 .project-card-state svg {
   width: 14px;
@@ -4540,73 +4539,40 @@ a.level-label.is-done:hover {
 
 /* Concept scenes (viz:scene@1, ADR-0029). Motion only shows change: a message travelling, a
    component that changed, an item arriving. Reduced motion turns it all off (tokens.css). */
+/* Concept scenes print in the three press inks (F20): navy, red and black ink, flat, with no
+   glows or drop shadows. Badge icons stay white, so the badge inks are fixed in both themes.
+   Messages keep the feedback colours, which follow the theme. Labels name every kind, so no
+   meaning rests on the ink alone. */
 .scene {
-  /* Badge colours by kind of component, and the colours of message tones. */
-  --scene-client-a: #6366f1;
-  --scene-client-b: #3730a3;
-  --scene-compute-a: #a855f7;
-  --scene-compute-b: #6d28d9;
-  --scene-data-a: #14b8a6;
-  --scene-data-b: #0f766e;
-  --scene-security-a: #f59e0b;
-  --scene-security-b: #b45309;
-  --scene-network-a: #38bdf8;
-  --scene-network-b: #0369a1;
-  --scene-neutral: #4f46e5;
-  --scene-neutral-glow: rgb(99 102 241 / 0.35);
-  --scene-success: #16a34a;
-  --scene-success-glow: rgb(22 163 74 / 0.3);
-  --scene-warning: #d97706;
-  --scene-warning-glow: rgb(217 119 6 / 0.3);
-  --scene-danger: #dc2626;
-  --scene-danger-glow: rgb(220 38 38 / 0.3);
-  --scene-canvas: var(--color-surface-raised);
-  --scene-dot: rgb(46 39 108 / 0.09);
-  --scene-card: #ffffff;
-  --scene-card-edge: rgb(46 39 108 / 0.12);
-  --scene-card-shadow: drop-shadow(0 10px 18px rgb(30 27 75 / 0.12))
-    drop-shadow(0 2px 3px rgb(30 27 75 / 0.08));
-  --scene-line: #a5a3c9;
-  --scene-track: rgb(99 102 241 / 0.08);
-  --scene-chip: #ffffff;
-}
-:root[data-theme="dark"] .scene {
-  --scene-neutral: #818cf8;
-  --scene-neutral-glow: rgb(129 140 248 / 0.45);
-  --scene-success: #4ade80;
-  --scene-success-glow: rgb(74 222 128 / 0.35);
-  --scene-warning: #fbbf24;
-  --scene-warning-glow: rgb(251 191 36 / 0.35);
-  --scene-danger: #f87171;
-  --scene-danger-glow: rgb(248 113 113 / 0.4);
-  --scene-canvas: var(--color-surface-raised);
-  --scene-dot: rgb(169 180 255 / 0.08);
-  --scene-card: #1c1c34;
-  --scene-card-edge: rgb(169 180 255 / 0.16);
-  --scene-card-shadow: drop-shadow(0 10px 22px rgb(0 0 0 / 0.45));
-  --scene-line: #4b4a78;
-  --scene-track: rgb(129 140 248 / 0.1);
-  --scene-chip: #23233f;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .scene {
-    --scene-neutral: #818cf8;
-    --scene-neutral-glow: rgb(129 140 248 / 0.45);
-    --scene-success: #4ade80;
-    --scene-success-glow: rgb(74 222 128 / 0.35);
-    --scene-warning: #fbbf24;
-    --scene-warning-glow: rgb(251 191 36 / 0.35);
-    --scene-danger: #f87171;
-    --scene-danger-glow: rgb(248 113 113 / 0.4);
-    --scene-canvas: var(--color-surface-raised);
-    --scene-dot: rgb(169 180 255 / 0.08);
-    --scene-card: #1c1c34;
-    --scene-card-edge: rgb(169 180 255 / 0.16);
-    --scene-card-shadow: drop-shadow(0 10px 22px rgb(0 0 0 / 0.45));
-    --scene-line: #4b4a78;
-    --scene-track: rgb(129 140 248 / 0.1);
-    --scene-chip: #23233f;
-  }
+  --scene-navy: #2e276c;
+  --scene-ink: #14112e;
+  --scene-red: #c42320;
+  --scene-client-a: var(--scene-navy);
+  --scene-client-b: var(--scene-navy);
+  --scene-compute-a: var(--scene-ink);
+  --scene-compute-b: var(--scene-ink);
+  --scene-data-a: var(--scene-navy);
+  --scene-data-b: var(--scene-navy);
+  --scene-security-a: var(--scene-red);
+  --scene-security-b: var(--scene-red);
+  --scene-network-a: var(--scene-ink);
+  --scene-network-b: var(--scene-ink);
+  --scene-neutral: var(--color-primary);
+  --scene-neutral-glow: transparent;
+  --scene-success: var(--color-success);
+  --scene-success-glow: transparent;
+  --scene-warning: var(--color-warning);
+  --scene-warning-glow: transparent;
+  --scene-danger: var(--color-danger);
+  --scene-danger-glow: transparent;
+  --scene-canvas: var(--color-surface);
+  --scene-dot: transparent;
+  --scene-card: var(--color-surface);
+  --scene-card-edge: var(--color-rule);
+  --scene-card-shadow: none;
+  --scene-line: var(--color-border-strong);
+  --scene-track: transparent;
+  --scene-chip: var(--color-surface);
 }
 
 /* Scenario switcher */
@@ -4689,8 +4655,8 @@ a.level-label.is-done:hover {
   font-variant-numeric: tabular-nums;
 }
 .scene-metrics div.changed {
-  border-color: var(--scene-neutral);
-  box-shadow: 0 0 0 3px var(--scene-neutral-glow);
+  border-color: var(--color-ink-red);
+  box-shadow: inset 0 0 0 1px var(--color-ink-red);
 }
 .scene-delta {
   padding: 1px 8px;
@@ -4715,12 +4681,9 @@ a.level-label.is-done:hover {
   height: auto;
   max-height: 34rem;
   overflow: visible;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background:
-    radial-gradient(circle, var(--scene-dot) 1.2px, transparent 1.4px) 0 0 / 22px 22px,
-    var(--scene-canvas);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  border: var(--rule) solid var(--color-rule);
+  border-radius: 0;
+  background: var(--scene-canvas);
   font-family: var(--font-sans);
 }
 
@@ -4807,8 +4770,7 @@ a.level-label.is-done:hover {
   stroke: var(--scene-neutral);
   stroke-width: 7;
   stroke-linecap: round;
-  filter: blur(2px);
-  opacity: 0.85;
+  opacity: 0.5;
   transition: opacity 500ms ease;
 }
 .scene-trail.done {
@@ -4888,7 +4850,7 @@ a.level-label.is-done:hover {
   stop-color: var(--scene-network-b);
 }
 .scene-badge {
-  filter: drop-shadow(0 4px 8px rgb(30 27 75 / 0.25));
+  filter: none;
 }
 .scene-badge-icon {
   color: #ffffff;
@@ -5451,9 +5413,10 @@ a.level-label.is-done:hover {
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
+/* A value that just changed: a red keyline, no stripe or wash (F19). */
 .guide-variable-changed {
-  border-inline-start: 3px solid var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 4%, var(--color-surface));
+  border-color: var(--color-ink-red);
+  box-shadow: inset 0 0 0 1px var(--color-ink-red);
 }
 .guide-variable-head {
   display: flex;
@@ -5674,6 +5637,15 @@ a.level-label.is-done:hover {
    ruled in amber and keeps its number, so it is noticed without alarm. */
 .watch-strip {
   margin: 0 0 var(--space-2);
+}
+/* The checkpoint heading, with its module on a second, quieter line. */
+.quiz-title-module {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
 }
 /* Nothing noted: one quiet line under the bar, not a panel (critique F2). */
 .watch-line {

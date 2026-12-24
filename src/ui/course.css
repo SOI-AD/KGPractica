@@ -101,7 +101,8 @@
   gap: 1.25rem 2rem;
   align-items: start;
   padding: 1.5rem 1.75rem 1.75rem;
-  border: 1px solid var(--color-ink-red);
+  /* Navy double frame; the module's only red is the next level's frame (F9). */
+  border: 1px solid var(--color-rule);
   overflow-wrap: anywhere;
 }
 .up-next-head {
@@ -129,9 +130,8 @@
   font-weight: 650;
 }
 .up-next-state.is-next {
-  border-color: var(--color-ink-red);
-  background: var(--color-ink-red);
-  color: var(--color-on-ink-red);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 .up-next-lesson {
   display: flex;

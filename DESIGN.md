@@ -28,12 +28,16 @@ KGPractica looks like a printed label: flat spot inks on white paper, ruled line
 - **Chosen** (a selected answer, version, file or option card): a heavier navy rule on white.
 - **Pressed, answered or done** (a filter that is on, an answered question, a finished module): solid navy.
 - **Notes and offers** (callouts, notices, the practice offer): white, parted by a rule in their own ink.
-- **Tags** (`StatusBadge`): done is solid navy with a tick, under way a navy keyline, anything else a grey keyline. Warnings and errors are ruled in their own ink. Only "Up next" and "Next" are red.
+- **Tags** (`StatusBadge`): done is solid navy with a tick, under way a navy keyline with a half-printed cell glyph, anything else a grey keyline with an empty cell. Warnings and errors are ruled in their own ink. "Up next" on the course card is a navy keyline.
+- **One red per group.** Within a module, a strip or a menu, red marks one thing: the next item or where you are. The level on screen is outlined in ink, not a second red.
+- **Status glyphs are square cells** (`CellIcon`, `CellHalfIcon`, `CellDoneIcon`), never circles: empty to do, half printed in progress, solid with a tick done.
+- **Done is never green.** Green stays for a correct answer, a passed test or a pass mark.
 
 **Paper and rules.**
 - The page is white (dark: `#100e24`). There are no gradients and no page shadows: `--shadow-1` and `--shadow-2` are `none`, and `--shadow-3` is kept only for overlays (dialogs, menus).
 - Panels are separated by ink rules: `--rule-thin` 1px, `--rule` 1.5px, `--rule-heavy` 3px, in `--color-rule`.
-- Important blocks get a double frame: a navy rule with a red keyline inside it (the continue card, the current module, earned badges).
+- Important blocks get a double frame. The Home continue card has a navy rule with a red keyline inside it; the course card and earned badges use a navy double rule, and course complete a navy double frame.
+- Concept scenes print in three flat inks (navy, red, black ink) with no glows, drop shadows or dotted canvas; messages in a scene keep the feedback colours.
 - Corners are almost square: `--radius-sm` 2px, `--radius-md` and `--radius-lg` 4px, `--radius-xl` 6px. Pills are not used.
 
 **The press sheet (signature).** The course path, the level row, setup steps, Teach course stages and AI-writing progress all use one system of states: a locked or open item is a keyline, the next item has a red frame (with a "Next" tag where there is room), and a done item is solid navy with a drawn tick. Counts are printed as cells, one per item (`LevelCells`, the My skills cells, AI parts), always with the same number written out and a `progressbar` role for screen readers. There are no continuous bars: `ProgressBar` draws cells too, one per item when it is given a count of 40 or fewer (lesson sections), otherwise 20 cells of 5% each (course sidebar, course and project cards, gradebook). Draft rows in Teach show their five stages as cells. Passing a level prints its cell: navy wipes in from the left in 180 ms, only on that change, and at once under reduced motion.

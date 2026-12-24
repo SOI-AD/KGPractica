@@ -49,6 +49,28 @@ export const QuizIcon = () => (
     <path d="M8.5 16.5h7" />
   </Icon>
 );
+/* Square cells: the press vocabulary for state (DESIGN §2). Empty = to do, half printed = in
+   progress, solid with a tick = done. */
+export const CellIcon = () => (
+  <Icon>
+    <rect x="4.5" y="4.5" width="15" height="15" />
+  </Icon>
+);
+
+export const CellHalfIcon = () => (
+  <Icon>
+    <rect x="4.5" y="4.5" width="15" height="15" />
+    <rect x="4.5" y="4.5" width="7.5" height="15" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const CellDoneIcon = () => (
+  <Icon>
+    <rect x="4" y="4" width="16" height="16" fill="currentColor" />
+    <path d="m8 12.5 3 3 5.5-6" stroke="var(--color-surface)" strokeWidth={2.2} />
+  </Icon>
+);
+
 export const CheckIcon = () => (
   <Icon>
     <path d="m5 12.5 4.5 4.5L19 7.5" />

@@ -8,10 +8,10 @@ import type { ModuleProgress } from "../../ipc/bindings/ModuleProgress";
 import { ProgressBar } from "../../ui/components/ProgressBar";
 import {
   BookIcon,
-  CheckCircleIcon,
+  CellDoneIcon,
   CheckIcon,
   ChevronDownIcon,
-  CircleIcon,
+  CellIcon,
   CloseIcon,
   LockIcon,
   MenuIcon,
@@ -36,13 +36,13 @@ function Status({ done, locked }: { done: boolean; locked: boolean }) {
   if (done)
     return (
       <span className="side-status is-done">
-        <CheckCircleIcon />
+        <CellDoneIcon />
         <span className="visually-hidden">, done</span>
       </span>
     );
   return (
     <span className="side-status muted">
-      <CircleIcon />
+      <CellIcon />
     </span>
   );
 }
