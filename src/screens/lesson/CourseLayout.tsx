@@ -5,6 +5,7 @@ import { NavLink, useLocation, useParams } from "react-router";
 import { routes } from "../../app/routes";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import type { ModuleProgress } from "../../ipc/bindings/ModuleProgress";
+import type { PathModule } from "../../ipc/bindings/PathModule";
 import { ProgressBar } from "../../ui/components/ProgressBar";
 import {
   BookIcon,
@@ -63,6 +64,17 @@ function checkpointDone(p: ModuleProgress | undefined): boolean {
  * The learning view (DESIGN §4): the course contents on the left, the lesson, practice or
  * checkpoint in the middle. Below 1200 px the contents fold into a button.
  */
+/** Levels done of all levels, the measure Home and the course page show (F42). */
+function levelSteps(modules: PathModule[] | undefined) {
+  if (!modules) return {};
+  const levels = modules.flatMap((m) => m.levels);
+  const done = levels.filter((l) => l.state === "done").length;
+  return {
+    steps: { done, total: levels.length },
+    text: `${String(done)} of ${String(levels.length)} levels done`,
+  };
+}
+
 export function CourseLayout({
   course,
   children,
@@ -92,7 +104,12 @@ export function CourseLayout({
           {course.title}
         </NavLink>
         {progress.data && (
-          <ProgressBar percent={coursePercent(progress.data)} label="Course progress" size="sm" />
+          <ProgressBar
+            percent={coursePercent(progress.data)}
+            label="Course progress"
+            size="sm"
+            {...levelSteps(path.data?.modules)}
+          />
         )}
       </div>
       <ol className="side-modules">

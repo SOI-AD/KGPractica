@@ -76,9 +76,18 @@
 .level-cells-row i.is-done {
   background: var(--color-primary);
 }
+/* The next level is a red frame, like every "where you are" mark; solid fill is only for done. */
 .level-cells-row i.is-current {
-  background: var(--color-ink-red);
-  border-color: var(--color-ink-red);
+  background: var(--color-surface);
+  border: 3px solid var(--color-ink-red);
+}
+@media (forced-colors: active) {
+  .level-cells-row i.is-done {
+    background: CanvasText;
+  }
+  .level-cells-row i.is-current {
+    border-color: Highlight;
+  }
 }
 .level-cells-row i.is-locked {
   border-color: var(--color-border-strong);

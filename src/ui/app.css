@@ -750,9 +750,11 @@ fieldset.field {
   background: var(--color-code-bg);
   overflow: hidden;
 }
-/* Inside a lesson (already a card), a code block is a ruled panel on the stock, not a second
-   card: rules above and below, no side frame or rounding (F50). */
-.lesson .code-block {
+/* Inside a framed card (a lesson, a level's reading, an activity), a code block is a ruled panel
+   on the stock, not a second card: rules above and below, no side frame or rounding (F50). */
+.lesson .code-block,
+.activity .code-block,
+.learn-card .code-block {
   border-width: var(--rule) 0;
   border-color: var(--color-rule);
   border-radius: 0;
@@ -1002,11 +1004,12 @@ h3 > code {
   font-size: 1.35rem;
   margin: var(--space-2) 0 var(--space-3);
 }
-.activity-kicker {
+/* What kind of task it is, under its heading (a label above a heading is banned). */
+.activity-type {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-  margin: 0;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
 }
 .type-chip {
   display: inline-flex;

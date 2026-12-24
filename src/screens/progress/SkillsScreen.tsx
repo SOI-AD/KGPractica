@@ -100,10 +100,6 @@ function SkillsDashboard({ o }: { o: CourseOutcome }) {
             aria-valuemax={100}
             aria-valuenow={percent}
           >
-            {/* The count, not a percentage: the cells and the heading already measure (F42). */}
-            <strong>
-              {o.skills_can_do}/{total}
-            </strong>
             {/* One cell per skill, printed solid once you can do it (ADR-0047). */}
             <span className="skill-cells" aria-hidden="true">
               {Array.from({ length: total }, (_, i) => (

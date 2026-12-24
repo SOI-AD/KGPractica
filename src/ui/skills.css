@@ -58,11 +58,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-  max-width: 12rem;
+  gap: 4px;
+  max-width: 13rem;
 }
+/* The cells are the gauge's figure: the heading beside them says the count, once. */
 .skill-cells i {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   border: 1px solid var(--color-on-marigold);
 }
 .skill-cells i.is-done {

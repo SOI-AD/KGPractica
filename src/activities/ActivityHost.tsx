@@ -208,7 +208,8 @@ export function ActivityHost({
         void submit();
       }}
     >
-      <p className="activity-kicker">
+      <h2 id={`${idPrefix}-title`}>{info.title ?? "Practice"}</h2>
+      <p className="activity-type">
         <span className="type-chip">{TYPE_LABEL[activity.type] ?? "Activity"}</span>
         {activity.progress.passed && (
           <span className="type-chip chip-success">
@@ -216,7 +217,6 @@ export function ActivityHost({
           </span>
         )}
       </p>
-      <h2 id={`${idPrefix}-title`}>{info.title ?? "Practice"}</h2>
       <div className="activity-prompt">
         <LessonMarkdown markdown={info.prompt} />
       </div>
