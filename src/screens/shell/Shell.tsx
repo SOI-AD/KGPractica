@@ -35,6 +35,7 @@ import { IntegrityCheck } from "../progress/IntegrityNotices";
 import { useStartupUpdateCheck } from "./AppUpdates";
 import { APP_UPDATE_SERVICES } from "./appUpdateServices";
 import { BrandMark } from "../../ui/components/BrandMark";
+import { SaveStatus } from "../submissions/SaveStatus";
 
 /** Text-only sections: icons beside every label crowded the bar on laptop screens. */
 const SECTIONS = [
@@ -112,6 +113,7 @@ export function Shell({
           </nav>
           {!preview && (
             <div className="topbar-end">
+              <SaveStatus contentId={id} />
               {teacher && (
                 <NavLink
                   to={routes.teach}

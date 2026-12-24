@@ -97,7 +97,6 @@
 
   /* Kept as names so older rules still resolve; in this world both are flat ink. */
   --gradient-wash: var(--color-surface);
-  --gradient-progress: var(--color-primary);
 
   /* Flat print: no elevation on the page. Only things that float over it (dialogs, menus,
      tooltips) keep a shadow, so they read as lifted off the sheet. */

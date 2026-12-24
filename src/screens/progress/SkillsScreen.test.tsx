@@ -87,15 +87,9 @@ describe("My skills (ADR-0020)", () => {
       expect.stringMatching(/repeat steps.*Practising.*Also taught in Loops$/),
       expect.stringMatching(/read a file.*Not started$/),
     ]);
-    // A filter narrows the list, with counts on each choice.
-    await userEvent.click(screen.getByRole("button", { name: "Practising 1" }));
-    expect(screen.getByRole("button", { name: "Practising 1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    const shown = screen.getAllByRole("listitem").filter((li) => li.classList.contains("skill"));
-    expect(shown).toHaveLength(1);
-    expect(shown[0]).toHaveTextContent("I can repeat steps with a loop");
+    // Three skills need no search or filters (critique F19).
+    expect(screen.queryByRole("searchbox", { name: "Search skills" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Show skills" })).toBeNull();
     const table = screen.getByRole("table");
     expect(within(table).getByRole("row", { name: /Basics 90% 70% .*Passed/ })).toBeInTheDocument();
     expect(
@@ -104,6 +98,28 @@ describe("My skills (ADR-0020)", () => {
     // No completion summary until the course is complete.
     expect(screen.queryByRole("heading", { name: /You finished/ })).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("offers search and filters once there are many skills, and narrows the list", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      id: `skill-${String(i)}`,
+      title: `I can do thing ${String(i)}`,
+      state: i === 5 ? ("practising" as const) : ("not_started" as const),
+      modules: [{ module_id: "basics", title: "Basics", done: false }],
+    }));
+    mockCommands({ get_course_outcome: () => outcome({ skills: many }) });
+    show();
+    await screen.findByRole("searchbox", { name: "Search skills" });
+    // A single group needs no header.
+    expect(document.querySelector("details.skill-group")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Practising 1" }));
+    expect(screen.getByRole("button", { name: "Practising 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const shown = screen.getAllByRole("listitem").filter((li) => li.classList.contains("skill"));
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toHaveTextContent("I can do thing 5");
   });
 
   it("offers to submit a completion summary once the course is complete", async () => {

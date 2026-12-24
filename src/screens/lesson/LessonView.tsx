@@ -176,6 +176,7 @@ export function LessonView({
               <ProgressBar
                 label="Lesson sections read"
                 percent={(100 * doneCount) / sections.length}
+                steps={{ done: doneCount, total: sections.length }}
                 text={`Section ${String(index + 1)} of ${String(sections.length)}`}
                 size="sm"
               />

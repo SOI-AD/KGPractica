@@ -207,6 +207,10 @@ function SkillList({ skills }: { skills: SkillProgress[] }) {
     return { modules, rows };
   }, [skills]);
   const term = query.trim().toLowerCase();
+  /** With only a few skills, search and filters are more to read than the list (critique F19). */
+  const few = rows.length < 12;
+  /** One group needs no group header ("Other skills" on its own says nothing). */
+  const lone = new Set(rows.map((r) => r.key)).size === 1;
   const { matches, counts } = useMemo(() => {
     const counts = { all: 0, can_do: 0, practising: 0, not_started: 0 };
     const matches = rows.filter(({ skill, text }) => {
@@ -252,90 +256,72 @@ function SkillList({ skills }: { skills: SkillProgress[] }) {
           </button>
         )}
       </header>
-      <div className="skill-search">
-        <input
-          type="search"
-          aria-label="Search skills"
-          placeholder="Search skills or modules"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(0);
-          }}
-        />
-        {modules.size > 1 && (
-          <Select
-            label="Filter by module"
-            value={moduleId}
-            onChange={(next) => {
-              setModuleId(next);
+      {!few && (
+        <div className="skill-search">
+          <input
+            type="search"
+            aria-label="Search skills"
+            placeholder="Search skills or modules"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
               setPage(0);
             }}
-            options={[
-              { value: "", label: "All modules" },
-              ...Array.from(modules, ([id, title]) => ({ value: id, label: title })),
-            ]}
           />
-        )}
-      </div>
-      <div className="skill-filter" role="group" aria-label="Show skills">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            className="chip-button"
-            aria-pressed={filter === f.key}
-            onClick={() => {
-              setFilter(f.key);
-              setPage(0);
-            }}
-          >
-            {f.label} <span>{counts[f.key]}</span>
-          </button>
-        ))}
-      </div>
+          {modules.size > 1 && (
+            <Select
+              label="Filter by module"
+              value={moduleId}
+              onChange={(next) => {
+                setModuleId(next);
+                setPage(0);
+              }}
+              options={[
+                { value: "", label: "All modules" },
+                ...Array.from(modules, ([id, title]) => ({ value: id, label: title })),
+              ]}
+            />
+          )}
+        </div>
+      )}
+      {!few && (
+        <div className="skill-filter" role="group" aria-label="Show skills">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className="chip-button"
+              aria-pressed={filter === f.key}
+              onClick={() => {
+                setFilter(f.key);
+                setPage(0);
+              }}
+            >
+              {f.label} <span>{counts[f.key]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <p className="muted skills-explain">
         Pass each checkpoint that covers a skill to earn <strong>Can do</strong>.
       </p>
       <div key={JSON.stringify([filter, moduleId, term, current])}>
-        {Array.from(visible, ([key, g]) => (
-          <details open key={key} className="skill-group">
-            <summary>
-              <ChevronDownIcon />
-              <span className="skill-group-title">{g.title}</span>
-              <span className="muted">
-                {g.passed} of {g.total} can do
-              </span>
-            </summary>
-            <ul className="skill-list">
-              {g.items.map((s) => (
-                <li key={s.id} className="skill">
-                  <div className="skill-head">
-                    <p className="skill-title">
-                      {s.modules[0] ? (
-                        <Link to={routes.lesson(s.modules[0].module_id)}>{s.title}</Link>
-                      ) : (
-                        s.title
-                      )}
-                    </p>
-                    <StatusBadge tone={STATE[s.state].tone}>{STATE[s.state].label}</StatusBadge>
-                  </div>
-                  {s.modules.length > 1 && (
-                    <p className="muted">
-                      Also taught in{" "}
-                      {s.modules.slice(1).map((m, i) => (
-                        <span key={m.module_id}>
-                          {i > 0 && ", "}
-                          <Link to={routes.lesson(m.module_id)}>{m.title}</Link>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
+        {Array.from(visible, ([key, g]) =>
+          lone ? (
+            <SkillRows key={key} items={g.items} />
+          ) : (
+            <details open key={key} className="skill-group">
+              <summary>
+                <ChevronDownIcon />
+                <span className="skill-group-title">{g.title}</span>
+                <span className="muted">
+                  {g.passed} of {g.total} can do
+                </span>
+              </summary>
+              <SkillRows items={g.items} />
+            </details>
+          ),
+        )}
       </div>
       {!matches.length && <p role="status">No skills match these filters.</p>}
       <Pager
@@ -447,5 +433,38 @@ function Checkpoints({ items }: { items: CourseOutcome["checkpoints"] }) {
         }}
       />
     </section>
+  );
+}
+
+/** The skills of one group, as ruled rows. */
+function SkillRows({ items }: { items: SkillProgress[] }) {
+  return (
+    <ul className="skill-list">
+      {items.map((s) => (
+        <li key={s.id} className="skill">
+          <div className="skill-head">
+            <p className="skill-title">
+              {s.modules[0] ? (
+                <Link to={routes.lesson(s.modules[0].module_id)}>{s.title}</Link>
+              ) : (
+                s.title
+              )}
+            </p>
+            <StatusBadge tone={STATE[s.state].tone}>{STATE[s.state].label}</StatusBadge>
+          </div>
+          {s.modules.length > 1 && (
+            <p className="muted">
+              Also taught in{" "}
+              {s.modules.slice(1).map((m, i) => (
+                <span key={m.module_id}>
+                  {i > 0 && ", "}
+                  <Link to={routes.lesson(m.module_id)}>{m.title}</Link>
+                </span>
+              ))}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

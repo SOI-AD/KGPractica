@@ -2634,6 +2634,27 @@ textarea.mono {
   align-items: center;
   gap: var(--space-6);
 }
+/* Saved / sending: quiet text, never a pill; the bar's own muted ink. */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-shell-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.save-status svg {
+  width: 1em;
+  height: 1em;
+}
+.save-status.is-sending svg {
+  animation: spin 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-status.is-sending svg {
+    animation: none;
+  }
+}
 /* Settings is an icon button with a name and a tooltip, so the bar keeps room to breathe. */
 .topbar-settings {
   display: inline-grid;
@@ -2709,21 +2730,25 @@ textarea.mono {
   align-items: center;
   gap: var(--space-3);
 }
+/* A row of printed cells (ADR-0047), like the levels on the Course page. */
 .progress-track {
+  display: flex;
   flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.progress-track i {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 10px;
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+.progress-sm .progress-track i {
   height: 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  overflow: hidden;
 }
-.progress-sm .progress-track {
-  height: 6px;
-}
-.progress-fill {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--gradient-progress);
-  transition: width var(--duration-normal);
+.progress-track i.is-done {
+  background: var(--color-primary);
+  box-shadow: none;
 }
 .progress-text {
   font-size: 0.85rem;
@@ -3023,9 +3048,6 @@ textarea.mono {
 .banner-progress .progress {
   flex: 1;
   min-width: 16rem;
-}
-.course-banner .progress-track {
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
 }
 .course-description {
   color: var(--color-text-muted);
@@ -3865,6 +3887,24 @@ a.level-pip:hover {
 }
 a.level-pip.is-done:hover {
   background: var(--color-primary-strong);
+}
+/* Passing a level prints its cell: navy ink wipes in from the left in 180 ms (critique F27).
+   Only on the change: a cell that is already done when the page opens is simply solid. With
+   reduced motion (the system's or the app's), it is solid at once. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .level-pip {
+    background-image: linear-gradient(var(--color-primary), var(--color-primary));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition:
+      background-size 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+  :root:not([data-motion="reduce"]) .level-pip.is-done {
+    background-color: var(--color-surface);
+    background-size: 100% 100%;
+  }
 }
 .level-pip.is-current {
   border: 3px solid var(--color-ink-red);
@@ -5282,6 +5322,13 @@ a.level-label.is-done:hover {
   }
 }
 @media (forced-colors: active) {
+  .progress-track i {
+    border: 1px solid CanvasText;
+  }
+  .progress-track i.is-done {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
   .select-option.is-active {
     outline: 2px solid Highlight;
   }

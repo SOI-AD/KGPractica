@@ -1066,9 +1066,41 @@ table.gradebook {
   font-weight: 650;
 }
 .draft-row-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.9rem;
   white-space: nowrap;
+}
+/* The five stages as printed cells (ADR-0047): done solid navy, the current one a red keyline. */
+.stage-cells {
+  display: inline-flex;
+  gap: 3px;
+}
+.stage-cells i {
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+.stage-cells i.is-done {
+  background: var(--color-primary);
+  box-shadow: none;
+}
+.stage-cells i.is-current {
+  box-shadow: inset 0 0 0 2px var(--color-ink-red);
+}
+@media (forced-colors: active) {
+  .stage-cells i {
+    border: 1px solid CanvasText;
+  }
+  .stage-cells i.is-done {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .stage-cells i.is-current {
+    border-width: 3px;
+  }
 }
 .draft-row > svg {
   color: var(--color-text-muted);

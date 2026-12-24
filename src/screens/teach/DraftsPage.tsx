@@ -139,7 +139,15 @@ function DraftRow({ draft, ai }: { draft: DraftSummary; ai: AiProgress | null })
       </span>{" "}
       {stage && (
         <span className="draft-row-stage">
-          Stage {at + 1} of {STAGES.length}: {STAGES[at]?.label}
+          <span className="stage-cells" aria-hidden="true">
+            {STAGES.map((s, i) => (
+              <i key={s.id} className={i < at ? "is-done" : i === at ? "is-current" : undefined} />
+            ))}
+          </span>
+          <span className="visually-hidden">
+            Stage {at + 1} of {STAGES.length}:{" "}
+          </span>
+          {STAGES[at]?.label}
         </span>
       )}
       {writing ? (

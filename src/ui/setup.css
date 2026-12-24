@@ -102,9 +102,8 @@
   gap: 0.65rem;
   color: var(--color-accent);
 }
+/* Settings uses the same page edge as every other screen (critique F17). */
 .preferences {
-  max-width: 66rem;
-  margin: 0 auto;
   padding: 0 0 3rem;
 }
 .preferences > header,
