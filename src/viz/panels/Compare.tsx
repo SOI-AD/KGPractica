@@ -39,7 +39,8 @@ export function Compare({ data }: { data: unknown }) {
         value={version.id}
         onChange={setId}
       />
-      <div key={version.id} className="panel-in panel-split">
+      {/* The first version is there on arrival; only a chosen one enters (F34). */}
+      <div key={version.id} className={`panel-split${id === null ? "" : " panel-in"}`}>
         {version.code !== undefined && (
           <CodeLines
             code={version.code}

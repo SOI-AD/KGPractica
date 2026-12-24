@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { HelpSheet } from "../../ui/components/HelpSheet";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ErrorBoundary } from "../../ui/components/ErrorBoundary";
 import { routes } from "../../app/routes";
@@ -58,6 +59,7 @@ export function TeachScreen() {
               </span>
             )}
             {user && <span className="muted">@{user.login}</span>}
+            <HelpSheet />
             <Link to={routes.home} className="mode-switch">
               <ArrowLeftIcon />
               Back to learning

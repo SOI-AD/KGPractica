@@ -467,13 +467,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) .panel-in {
-    animation: panel-in 220ms ease-out;
+    animation: panel-in 180ms var(--ease-out-expo);
   }
 }
 @keyframes panel-in {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    opacity: 0.4;
+    transform: translateY(6px);
   }
 }
 @media (forced-colors: active) {

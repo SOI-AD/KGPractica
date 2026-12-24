@@ -196,7 +196,18 @@ export function ActivityHost({
   const rubric = rubricOf(activity.data);
 
   return (
-    <article className="activity" aria-labelledby={`${idPrefix}-title`}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Ctrl+Enter checks the answer from anywhere in it
+    <article
+      className="activity"
+      aria-labelledby={`${idPrefix}-title`}
+      onKeyDown={(e) => {
+        // Ctrl+Enter checks the answer (F44); the code editor handles its own Ctrl+Enter.
+        if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
+        if (renderer.ownsSubmit || phase.kind !== "answering" || !response) return;
+        e.preventDefault();
+        void submit();
+      }}
+    >
       <p className="activity-kicker">
         <span className="type-chip">{TYPE_LABEL[activity.type] ?? "Activity"}</span>
         {activity.progress.passed && (
@@ -261,6 +272,8 @@ export function ActivityHost({
           <Button
             variant="primary"
             disabled={!response || phase.kind === "submitting"}
+            aria-keyshortcuts="Control+Enter"
+            title="Ctrl+Enter"
             onClick={() => void submit()}
           >
             {phase.kind === "submitting" ? "Checking…" : "Check answer"}

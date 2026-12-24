@@ -30,6 +30,7 @@ import { ProjectScreen, ProjectsScreen } from "../project/ProjectScreen";
 import { CoursePackagesNotice } from "../packages/CoursePackages";
 import { AssessmentScreen } from "../assessment/AssessmentScreen";
 import { SettingsScreen } from "./SettingsScreen";
+import { HelpSheet } from "../../ui/components/HelpSheet";
 import { HelpScreen } from "../help/HelpScreen";
 import { IntegrityCheck } from "../progress/IntegrityNotices";
 import { useStartupUpdateCheck } from "./AppUpdates";
@@ -121,6 +122,7 @@ export function Shell({
           {!preview && (
             <div className="topbar-end">
               <SaveStatus contentId={id} />
+              <HelpSheet />
               {teacher && (
                 <NavLink
                   to={routes.teach}

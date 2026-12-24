@@ -489,24 +489,38 @@ fieldset.field {
   width: 1rem;
   height: 1rem;
 }
+/* Turning a section: the new page slides a short way in from the side it comes from, like a
+   sheet laid on the press (180 ms, fast deceleration). Opening a lesson never plays it. With
+   reduced motion the page only fades, so the turn is still seen. */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lesson-section.is-turned {
+  animation: section-fade 140ms ease-out;
+}
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) .lesson-section {
-    animation: section-in 280ms ease-out;
+  :root:not([data-motion="reduce"]) .lesson-section.is-turned {
+    animation: section-in 180ms var(--ease-out-expo);
   }
-  :root:not([data-motion="reduce"]) .lesson-section.is-back {
+  :root:not([data-motion="reduce"]) .lesson-section.is-turned.is-back {
     animation-name: section-back;
+  }
+}
+@keyframes section-fade {
+  from {
+    opacity: 0.35;
   }
 }
 @keyframes section-in {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    opacity: 0.4;
+    transform: translateX(14px);
   }
 }
 @keyframes section-back {
   from {
-    opacity: 0;
-    transform: translateX(-28px);
+    opacity: 0.4;
+    transform: translateX(-14px);
   }
 }
 .toc-title {

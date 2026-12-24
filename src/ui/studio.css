@@ -447,3 +447,69 @@ textarea.input:focus-visible {
   gap: var(--space-2) var(--space-3);
   margin: var(--space-6) 0 0;
 }
+
+/* Help and keyboard shortcuts (F44). Keys are printed like type sorts: a ruled block with a
+   heavier foot, the face of the key in the mono face because it names a key on the keyboard. */
+.dialog:has(.help-sheet) {
+  width: min(46rem, calc(100vw - 2 * var(--space-6)));
+}
+.help-sheet {
+  columns: 2 18rem;
+  column-gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+.help-sheet section {
+  break-inside: avoid;
+  margin-bottom: var(--space-5);
+}
+.help-sheet h3 {
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--rule) solid var(--color-rule);
+  font-size: 0.95rem;
+}
+.help-sheet dl {
+  margin: 0;
+}
+.help-sheet dl > div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-block: 6px;
+  border-bottom: var(--rule-thin) solid var(--color-border);
+}
+.help-sheet dt {
+  white-space: nowrap;
+}
+.help-sheet dd {
+  margin: 0;
+  font-size: 0.925rem;
+}
+.help-plus {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6rem;
+  padding: 1px 6px 2px;
+  border: var(--rule-thin) solid var(--color-border-strong);
+  border-bottom-width: var(--rule-heavy);
+  border-radius: 2px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.help-sheet-more {
+  margin: var(--space-6) 0 0;
+}
+@media (forced-colors: active) {
+  kbd {
+    border-color: CanvasText;
+  }
+}

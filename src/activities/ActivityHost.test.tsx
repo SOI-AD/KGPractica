@@ -189,6 +189,25 @@ describe("ActivityHost", () => {
     expect(calls[0]?.hintsUsed).toBe(0);
   });
 
+  it("checks the answer with Ctrl+Enter, and not before there is one", async () => {
+    const calls: Record<string, unknown>[] = [];
+    mockCommands({
+      submit_attempt: (args) => (calls.push(args), result(true, [{ item: "a", correct: true }])),
+    });
+    host(MC);
+    expect(screen.getByRole("button", { name: "Check answer" })).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Control+Enter",
+    );
+    await userEvent.tab();
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    expect(calls).toHaveLength(0);
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    expect(await screen.findByRole("heading", { name: /Correct/ })).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+  });
+
   it("keeps the answer and explains when saving fails", async () => {
     mockCommands({
       submit_attempt: () => {

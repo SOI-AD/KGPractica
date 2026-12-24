@@ -376,12 +376,16 @@ it("reads a lesson one section at a time and marks it as complete", async () => 
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   expect((await axe(container)).violations).toEqual([]);
 
+  // Opening a lesson shows the page at rest; only a turned page slides in.
+  expect(container.querySelector(".lesson-section")).not.toHaveClass("is-turned");
+
   const main = screen.getByRole("main");
   main.scrollTop = 480;
   await userEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(main.scrollTop).toBe(0);
   expect(screen.getByText("Try it.")).toBeInTheDocument();
   expect(screen.getByRole("group", { name: "Section 2 of 3: Practice" })).toHaveFocus();
+  expect(screen.getByRole("group", { name: "Section 2 of 3: Practice" })).toHaveClass("is-turned");
   expect(within(list).getByRole("button", { name: /Concept.*read/ })).toBeInTheDocument();
   expect(saved.at(-1)).toEqual(READING);
 

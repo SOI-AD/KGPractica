@@ -55,6 +55,8 @@ export function LessonView({
           sections.findIndex((s) => s.id === reading?.last_section),
         ),
     back: false,
+    // Only a page the learner turns slides in; opening the lesson shows it at rest (F34).
+    turned: false,
   }));
   const whole = full || !many;
   const index = Math.min(place.index, sections.length - 1);
@@ -88,7 +90,7 @@ export function LessonView({
     (to: number, finishCurrent = false) => {
       if (to < 0 || to >= sections.length || to === index) return;
       moved.current = true;
-      setPlace({ index: to, back: to < index });
+      setPlace({ index: to, back: to < index, turned: true });
       const done = new Set(finished);
       if (finishCurrent && section) done.add(section.id);
       save(to, done, completed);
@@ -215,7 +217,7 @@ export function LessonView({
               <div
                 key={section.id}
                 ref={sectionRef}
-                className={`lesson-section${place.back ? " is-back" : ""}`}
+                className={`lesson-section${place.turned ? " is-turned" : ""}${place.back ? " is-back" : ""}`}
                 role="group"
                 aria-label={`Section ${String(index + 1)} of ${String(sections.length)}: ${section.title}`}
                 tabIndex={-1}
