@@ -64,9 +64,9 @@ async function show(connected: boolean, active = true) {
 describe("Profile & GitHub", () => {
   it("shows the active course preview, prior submission and pending work directly in Settings", async () => {
     const { container, calls } = await show(true);
-    const submit = await screen.findByRole("region", { name: "Submit your work" });
-    expect(await within(submit).findByRole("button", { name: "Submit to GitHub" })).toBeEnabled();
-    expect(within(submit).queryByText("Submitted")).toBeNull();
+    const submit = await screen.findByRole("region", { name: "Send your work" });
+    expect(await within(submit).findByRole("button", { name: "Send now" })).toBeEnabled();
+    expect(within(submit).queryByText(/^Sent/)).toBeNull();
     const last = within(submit).getByText("Last successful submission");
     expect(last).not.toBeVisible();
     await userEvent.click(within(submit).getByText("Details"));

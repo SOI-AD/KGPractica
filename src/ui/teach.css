@@ -1863,3 +1863,10 @@ table.gradebook {
     display: none;
   }
 }
+
+/* Says once what the Protected / Not protected tags on course tiles mean (F23). */
+.teach-protect-note {
+  max-width: 72ch;
+  margin: var(--space-4) 0 0;
+  font-size: 0.9rem;
+}

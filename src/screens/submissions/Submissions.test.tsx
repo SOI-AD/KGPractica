@@ -252,7 +252,7 @@ describe("Profile & GitHub submissions", () => {
         submitWork,
       });
       const { container } = setup(s);
-      const card = (await screen.findByRole("heading", { name: "Submit your work" })).closest(
+      const card = (await screen.findByRole("heading", { name: "Send your work" })).closest(
         "section",
       ) as HTMLElement;
       const files = await within(card).findByRole("list", { name: "Files to submit" });
@@ -275,9 +275,9 @@ describe("Profile & GitHub submissions", () => {
       expect(submitWork).not.toHaveBeenCalled();
       expect((await axe(container)).violations).toEqual([]);
 
-      await userEvent.click(within(card).getByRole("button", { name: "Submit to GitHub" }));
+      await userEvent.click(within(card).getByRole("button", { name: "Send now" }));
       expect(submitWork).toHaveBeenCalledWith("python-basics", expect.any(Function));
-      expect(await within(card).findByText("Submitted")).toBeInTheDocument();
+      expect(await within(card).findByText("Sent just now")).toBeInTheDocument();
       const link = await within(card).findByRole("link", { name: "abcdef1" });
       expect(link.closest("details")).not.toBeNull();
       await userEvent.click(link);
@@ -309,7 +309,9 @@ describe("Profile & GitHub submissions", () => {
             }),
         }),
       );
-      await userEvent.click(await screen.findByRole("button", { name: "Submit to GitHub" }));
+      // Before sending again, the card says when work was last sent (F29).
+      expect(await screen.findByText(/^Sent at /)).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole("button", { name: "Send now" }));
       expect(await screen.findByRole("note")).toHaveTextContent(text);
     });
 
@@ -346,10 +348,10 @@ describe("Profile & GitHub submissions", () => {
           },
         }),
       );
-      expect(await screen.findByText("You haven't submitted yet.")).toBeInTheDocument();
-      await userEvent.click(await screen.findByRole("button", { name: "Submit to GitHub" }));
+      expect(await screen.findByText("You haven't sent any work yet.")).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole("button", { name: "Send now" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Nothing is lost");
-      expect(screen.getByRole("button", { name: "Submit to GitHub" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send now" })).toBeEnabled();
     });
 
     it("shows a submission that did not reach GitHub last time", async () => {
@@ -379,15 +381,13 @@ describe("Profile & GitHub submissions", () => {
       expect(screen.getByText("Last error").closest("details")).toHaveTextContent(
         "GitHub could not be reached",
       );
-      expect(
-        await screen.findByText(/3 new records since your last submission/),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(/3 new records since you last sent/)).toBeInTheDocument();
     });
 
     it("is not offered before the submission space exists", async () => {
       setup(services({ status: () => Promise.resolve(LINKED) }));
       await screen.findByRole("heading", { name: "Your submission space" });
-      expect(screen.queryByRole("heading", { name: "Submit your work" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Send your work" })).toBeNull();
     });
   });
 });

@@ -879,4 +879,6 @@ it("puts courses in progress first on Teach, and keeps the tools out of a short 
   expect(screen.queryByRole("combobox", { name: "Courses from" })).toBeNull();
   expect(screen.queryByRole("searchbox", { name: "Find a course" })).toBeNull();
   expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+  // "Not protected" is explained once, under the list (F23).
+  expect(screen.getByText(/can be read by anyone on GitHub/)).toBeInTheDocument();
 });

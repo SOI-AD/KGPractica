@@ -214,6 +214,16 @@ export function TeachHome({ login, id }: { login: string; id: number }) {
             )}
           </Paged>
         )}
+        {/* What the protection tags mean, said once under the list (F23, ADR-0030, ADR-0033). */}
+        {view?.courses.some((c) => !view.encrypted[c.repository]) && (
+          <p className="teach-protect-note muted">
+            <strong>Not protected:</strong> what students send, including their names, attempts and
+            code, can be read by anyone on GitHub. A <strong>protected</strong> course locks those
+            so only people holding the course key can read them; a progress summary stays public.
+            The course turns it on with <code>protect_submissions</code> and{" "}
+            <code>trainer_recipients</code> in its <code>manifest.json</code>.
+          </p>
+        )}
 
         <details className="shared-entry">
           <summary>Open a shared course</summary>

@@ -194,6 +194,7 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 
 ### Submissions in Profile & GitHub
 - Show one GitHub account card. Show submission controls for the active course when signed in.
+- Learners see one verb, **send**: the card is "Send your work", the button "Send now" (ADR-0027), the state "Sent at 3:40 pm" (date and time on another day) or "Sent just now", and the top bar says "Sending to your trainer…". "Submit" and Git words stay out of student copy.
 - Explain exactly which files will be committed and pushed.
 - Show repository destination, branch, and visibility. Submissions to a fork of a public course are public (ADR-0004).
 - Only files under `submissions/` are committed (ADR-0003).

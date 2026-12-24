@@ -45,7 +45,7 @@ export function CurrentModule({
     : !item.unlocked
       ? "Locked"
       : action
-        ? "Up next"
+        ? "In progress"
         : "Open";
   return (
     <section className="up-next" aria-labelledby="up-next-title">

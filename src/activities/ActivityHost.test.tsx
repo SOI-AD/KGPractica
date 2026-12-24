@@ -421,6 +421,10 @@ describe("ActivityHost", () => {
       screen.getByText((_, el) => el?.tagName === "CODE" && el.textContent === "print(2 + 3)"),
     ).toBeInTheDocument();
     expect(screen.getByText("7")).toBeInTheDocument();
+    // The field says how to write several lines and how the answer is compared (F32).
+    expect(screen.getByRole("textbox", { name: "What it prints" })).toHaveAccessibleDescription(
+      "Put each line it prints on its own line, in order. Spaces and blank lines at the very start or end don't matter.",
+    );
     await userEvent.type(screen.getByRole("textbox", { name: "What it prints" }), "5");
     await userEvent.click(screen.getByRole("button", { name: "Check answer" }));
     await waitFor(() =>

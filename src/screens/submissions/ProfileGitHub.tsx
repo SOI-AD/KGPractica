@@ -11,7 +11,7 @@ import { GITHUB_STATUS_KEY, LINK_STAGES } from "../github/services";
 import type { GitHubServices } from "../github/services";
 import { IntegrityBanner } from "../progress/IntegrityNotices";
 import { SubmissionDetails } from "./SubmissionDetails";
-import { noticeText, SUBMIT_STAGES } from "./submitText";
+import { noticeText, sentAt, SUBMIT_STAGES } from "./submitText";
 
 function ForkCard({
   contentId,
@@ -121,18 +121,19 @@ function SubmitCard({ contentId, services }: { contentId: string; services: GitH
     <>
       <IntegrityBanner flags={s.flags} />
       <section className="card" aria-labelledby="submit-title">
-        <h2 id="submit-title">Submit your work</h2>
+        {/* One verb, "send", as in the top bar and ADR-0027; the time says how fresh it is (F29). */}
+        <h2 id="submit-title">Send your work</h2>
         {outcome || s.pending ? null : s.last ? (
-          <p>
-            <StatusBadge tone="success">Submitted</StatusBadge>
+          <p className="send-state">
+            <StatusBadge tone="success">{`Sent at ${sentAt(s.last.confirmed_at)}`}</StatusBadge>
           </p>
         ) : (
-          <p>You haven&apos;t submitted yet.</p>
+          <p>You haven&apos;t sent any work yet.</p>
         )}
         {s.pending && !outcome && (
           <p role="note">
-            <StatusBadge tone="warning">Not sent</StatusBadge> Your last submission didn&apos;t
-            reach GitHub. Your work is saved on this computer. Submit again to retry.
+            <StatusBadge tone="warning">Not sent</StatusBadge> Your last send didn&apos;t reach
+            GitHub. Nothing is lost. Press Send now to try again.
           </p>
         )}
         {preview.isError && <p role="alert">{errorText(preview.error)}</p>}
@@ -147,8 +148,8 @@ function SubmitCard({ contentId, services }: { contentId: string; services: GitH
               link, can see them.
               {s.last &&
                 (p.new_events > 0
-                  ? ` ${p.new_events} new ${p.new_events === 1 ? "record" : "records"} since your last submission.`
-                  : " Nothing new since your last submission, apart from saved code.")}
+                  ? ` ${p.new_events} new ${p.new_events === 1 ? "record" : "records"} since you last sent.`
+                  : " Nothing new since you last sent, apart from saved code.")}
             </p>
           </>
         )}
@@ -167,7 +168,7 @@ function SubmitCard({ contentId, services }: { contentId: string; services: GitH
             onClick={() => void submit()}
             disabled={progress !== null || !p}
           >
-            {progress ? "Submitting…" : "Submit to GitHub"}
+            {progress ? "Sending…" : "Send now"}
           </Button>
         </div>
         {progress && (
@@ -178,7 +179,7 @@ function SubmitCard({ contentId, services }: { contentId: string; services: GitH
         {outcome?.status === "submitted" && (
           <div role="status">
             <p>
-              <StatusBadge tone="success">Submitted</StatusBadge>
+              <StatusBadge tone="success">Sent just now</StatusBadge>
             </p>
             {outcome.notice && (
               <p role="note">
@@ -189,8 +190,8 @@ function SubmitCard({ contentId, services }: { contentId: string; services: GitH
         )}
         {outcome?.status === "pending" && (
           <p role="alert">
-            GitHub couldn&apos;t be reached, so nothing was sent. Nothing is lost: your work is
-            saved on this computer. Submit again when you&apos;re online.
+            GitHub couldn&apos;t be reached, so nothing was sent. Nothing is lost. Press Send now
+            when you&apos;re online.
           </p>
         )}
         {error && <p role="alert">{error}</p>}

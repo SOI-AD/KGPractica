@@ -8,7 +8,7 @@ import type { SubmitProgress } from "../../ipc/bindings/SubmitProgress";
 export const SUBMIT_STAGES: Record<SubmitProgress["stage"], string> = {
   checking: "Checking your work on GitHub…",
   preparing: "Getting your work ready…",
-  pushing: "Submitting to GitHub…",
+  pushing: "Sending to GitHub…",
   done: "Done.",
 };
 

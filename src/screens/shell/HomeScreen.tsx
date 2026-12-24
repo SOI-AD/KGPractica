@@ -220,7 +220,8 @@ export function HomeScreen({
               <span className="stat-label">
                 {latest ? (
                   <>
-                    Badges · latest <Link to={routes.achievements}>{latest.title}</Link>
+                    {earned.length === 1 ? "Badge" : "Badges"}. Newest:{" "}
+                    <Link to={routes.achievements}>{latest.title}</Link>
                   </>
                 ) : (
                   "Badges earned"
