@@ -5623,3 +5623,21 @@ a.level-label.is-done:hover {
   cursor: pointer;
   font-weight: 650;
 }
+
+/* A note under a row of buttons (sending to the trainer, a status line) needs its own space,
+   or it reads as part of the buttons. */
+.btn-row + p,
+.btn-row + [role="status"],
+.send-status {
+  margin-top: var(--space-4);
+}
+.send-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 0;
+  padding-top: var(--space-3);
+  border-top: var(--rule-thin) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
