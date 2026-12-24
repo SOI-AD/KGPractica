@@ -266,6 +266,43 @@ describe("writing with AI", () => {
     await waitFor(() => expect(screen.queryByText("No hints.")).toBeNull());
   });
 
+  it("takes a change in the teacher's own words beside the preview", async () => {
+    const user = userEvent.setup();
+    const work: unknown[] = [];
+    const { container } = open(
+      {
+        get_outline: () => outline([true, true]),
+        start_ai: (args) => {
+          work.push(args.work);
+          return null;
+        },
+      },
+      [draft({ stage: "course" })],
+    );
+    const field = await screen.findByLabelText("What should change in this module?");
+    expect(field).toBeVisible();
+    expect(await button("Change it")).toBeDisabled();
+    expect((await axe(container)).violations).toEqual([]);
+    await user.selectOptions(screen.getByLabelText("Module"), "m2-x");
+    await user.type(field, "Use rupees");
+    await user.click(await button("Change it"));
+    await waitFor(() =>
+      expect(work).toEqual([{ kind: "change_module", module: "m2-x", request: "Use rupees" }]),
+    );
+  });
+
+  it("says how to change the course when no AI is connected", async () => {
+    open(
+      {
+        get_ai_setup: () => ({ connected: false, model: null }),
+        get_outline: () => outline([true]),
+      },
+      [draft({ stage: "course" })],
+    );
+    expect(await screen.findByText(/in your own words, connect Gemini/)).toBeVisible();
+    expect(screen.queryByLabelText("What should change in this module?")).toBeNull();
+  });
+
   it("can be stopped, and hides Submit while it writes", async () => {
     const user = userEvent.setup();
     let job = progress({ received: 1200, files: 2, file: "lesson.md", part: 1 });

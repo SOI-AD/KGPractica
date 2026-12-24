@@ -710,10 +710,12 @@ export function Continue({
   );
 }
 
-function Change({
+/** Says what should change, in the teacher's own words. */
+export function Change({
   label,
   modules = [],
   initial = null,
+  shown = false,
   busy,
   onSend,
 }: {
@@ -721,6 +723,8 @@ function Change({
   modules?: { id: string; title: string }[];
   /** Opens the form with this module chosen. */
   initial?: string | null;
+  /** Starts open, without taking the focus. */
+  shown?: boolean;
   busy: boolean;
   onSend: (request: string, module: string) => void;
 }) {
@@ -731,7 +735,7 @@ function Change({
     if (initial) field.current?.focus();
   }, [initial]);
   return (
-    <details className="ai-change" open={initial ? true : undefined}>
+    <details className="ai-change" open={initial || shown ? true : undefined}>
       <summary>Ask for a change</summary>
       <form
         onSubmit={(e) => {

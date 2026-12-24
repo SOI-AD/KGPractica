@@ -270,9 +270,10 @@ impl GitHubHttp for World {
         let copy = "/repos/ada/course-catalogue";
 
         if path.starts_with("/repos/SOI-AD/KGPractica/contents/config.json") {
-            return file(Some(
-                json!({"format": "kgpractica-analytics-v1", "recipient": self.org_key}).to_string(),
-            ));
+            // An empty key: SOI-AD has not published one.
+            return file((!self.org_key.is_empty()).then(|| {
+                json!({"format": "kgpractica-analytics-v1", "recipient": self.org_key}).to_string()
+            }));
         }
         if path == "/orgs/SOI-AD/repos" {
             if !self.may_create {
@@ -463,6 +464,22 @@ fn a_new_course_is_published_and_waits_for_approval() {
     w.approve(sent.request);
     let state = approval(&rest(&w, "t"), sent.request).unwrap();
     assert_eq!(state, ApprovalState::Approved);
+}
+
+#[test]
+fn without_the_organization_key_nothing_is_created() {
+    let mut w = World::new();
+    w.org_key.clear();
+    let e = w.send().unwrap_err();
+    assert!(e.message.contains("Ask an SOI-AD owner"), "{}", e.message);
+    assert!(!w.bare().exists());
+    // GitHub not answering is a different problem, and worth trying again.
+    let w = World::new();
+    *w.fail_at.lock().unwrap() = Some("config.json");
+    let e = w.send().unwrap_err();
+    assert!(!e.message.contains("has not published"), "{}", e.message);
+    assert!(!w.bare().exists());
+    w.send().unwrap();
 }
 
 #[test]

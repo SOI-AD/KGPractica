@@ -684,9 +684,13 @@ fn blocked(c: &CourseState) -> Option<String> {
     }
 }
 
-/// The organization key, if the SOI-AD analytics configuration is published.
-pub(super) fn org_recipient(rest: &Rest<'_>) -> Option<String> {
-    let body = rest.get(ORG_CONFIG).ok()??;
+/// The published organization key. `None` when SOI-AD has not published a usable one; an error
+/// when GitHub could not be asked, so only that is worth trying again.
+pub(super) fn org_recipient(rest: &Rest<'_>) -> AppResult<Option<String>> {
+    Ok(rest.get(ORG_CONFIG)?.as_ref().and_then(recipient_in))
+}
+
+fn recipient_in(body: &Value) -> Option<String> {
     let bytes = STANDARD
         .decode(body["content"].as_str()?.replace('\n', ""))
         .ok()?;
@@ -990,7 +994,8 @@ pub fn sharing_with(
 ) -> AppResult<CourseSharing> {
     let rest = Rest { http, token };
     let c = load(&rest, repository)?;
-    let org = org_recipient(&rest);
+    // Sharing works without it.
+    let org = org_recipient(&rest).ok().flatten();
     Ok(CourseSharing {
         repository: c.repo.clone(),
         title: c.title.clone(),

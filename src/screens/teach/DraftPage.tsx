@@ -29,6 +29,7 @@ import {
   AiKey,
   AiUsage,
   Brief,
+  Change,
   Continue,
   ModuleList,
   Outline,
@@ -181,6 +182,7 @@ function DraftView({
     },
   });
 
+  const written = outline.data?.modules.filter((m) => m.written) ?? [];
   const missing = draft.stage === "missing";
   // The page shows the stage of this course's job, while it runs and after it ends.
   const following = mine ? jobStage(mine.work) : null;
@@ -305,6 +307,23 @@ function DraftView({
                 busy={busy || start.isPending}
               />
             )}
+            {!writing &&
+              (connected ? (
+                written.length > 0 && (
+                  <Change
+                    label="What should change in this module?"
+                    modules={written}
+                    shown
+                    busy={busy || start.isPending}
+                    onSend={(request, module) => begin({ kind: "change_module", module, request })}
+                  />
+                )
+              ) : (
+                <p className="muted">
+                  To have something changed here in your own words, connect Gemini. Or change the
+                  course’s files with another tool, then check again.
+                </p>
+              ))}
           </>
         );
       case "submit":

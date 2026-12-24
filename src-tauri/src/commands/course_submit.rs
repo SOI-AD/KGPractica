@@ -639,10 +639,9 @@ fn submit(
         let mine = mine.ok_or_else(|| {
             refused("Your teaching key is not available. Unlock this device’s password store, then try again.")
         })?;
-        let org = sharing::org_recipient(rest).ok_or_else(|| {
-            AppError::new(
-                ErrorCode::Network,
-                "The SOI-AD key could not be read from GitHub. Try again.",
+        let org = sharing::org_recipient(rest)?.ok_or_else(|| {
+            refused(
+                "SOI-AD has not published its key yet, so new courses cannot be submitted. Nothing was sent, and your course is safe on this computer. Ask an SOI-AD owner to set up the organization key, then submit again.",
             )
         })?;
         vec![org, mine]
