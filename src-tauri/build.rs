@@ -52,6 +52,7 @@ const APP_COMMANDS: &[&str] = &[
     "get_assessment",
     "record_focus",
     "set_checkpoint_lock",
+    "checkpoint_focus_owner",
     "archive_course",
     "start_assessment",
     "save_assessment_answer",

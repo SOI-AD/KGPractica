@@ -198,6 +198,10 @@ function Intro({
             <li>Copy, paste, right-click, reload, print and dropping in files don&apos;t work.</li>
             <li>If you switch to another window, the questions are hidden until you come back.</li>
             <li>
+              If Windows puts something on top, like the Start menu or a notification, come back
+              within 5 seconds and it isn&apos;t counted.
+            </li>
+            <li>
               Your trainer sees when you started, when you left the window and what didn&apos;t
               work. Nothing on your screen, camera or clipboard is recorded.
             </li>
@@ -538,8 +542,16 @@ function InProgress({
             {session.deadline ? " The timer is still running." : ""}
           </p>
         </div>
+      ) : guard.paused ? (
+        <div className="card" role="status">
+          <h2>Questions hidden</h2>
+          <p>
+            Windows put something on top of the checkpoint, like the Start menu or a notification.
+            Come back within 5 seconds and it isn&apos;t counted.
+          </p>
+        </div>
       ) : null}
-      <div hidden={guard.away}>
+      <div hidden={guard.away || guard.paused}>
         {current && (
           <LessonContextFor contentId={contentId} moduleId={moduleId}>
             <ProctoredContext.Provider value={true}>

@@ -1,6 +1,7 @@
 // Typed wrappers for every Tauri command. UI code calls these, never `invoke` directly.
 // The list must match REGISTERED_COMMANDS in src-tauri/src/commands/mod.rs (checked by a test).
 
+import type { FocusOwner } from "./bindings/FocusOwner";
 import type { AiProgress } from "./bindings/AiProgress";
 import type { AiSetup } from "./bindings/AiSetup";
 import type { AiWork } from "./bindings/AiWork";
@@ -134,6 +135,7 @@ export const COMMAND_NAMES = [
   "get_assessment",
   "record_focus",
   "set_checkpoint_lock",
+  "checkpoint_focus_owner",
   "archive_course",
   "start_assessment",
   "save_assessment_answer",
@@ -694,6 +696,10 @@ export function recordFocus(contentId: string, moduleId: string, sessionId: numb
 /** Full screen, on top and not minimisable while a checkpoint is open (ADR-0030). */
 export function setCheckpointLock(locked: boolean) {
   return call<boolean>("set_checkpoint_lock", { locked });
+}
+/** Which kind of program took the focus from a checkpoint (ADR-0049). */
+export function checkpointFocusOwner() {
+  return call<FocusOwner>("checkpoint_focus_owner");
 }
 
 export function learningView(contentId: string, action: "read" | "enable" | "disable" | "reset") {

@@ -117,6 +117,7 @@ pub fn run() {
             commands::progress::get_assessment,
             commands::progress::record_focus,
             commands::progress::set_checkpoint_lock,
+            commands::progress::checkpoint_focus_owner,
             commands::setup::archive_course,
             commands::progress::start_assessment,
             commands::progress::save_assessment_answer,

@@ -414,6 +414,21 @@ pub fn set_checkpoint_lock(window: tauri::WebviewWindow, locked: bool) -> AppRes
     Ok(window.is_fullscreen().unwrap_or(false))
 }
 
+/// Which kind of program has the focus, asked when the checkpoint window loses it (ADR-0049).
+/// Only the kind is returned; no program or window name is sent or stored.
+#[tauri::command]
+pub fn checkpoint_focus_owner(
+    window: tauri::WebviewWindow,
+) -> AppResult<crate::services::focus_owner::FocusOwner> {
+    if window.label() != "main" {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "Only the main window takes checkpoints",
+        ));
+    }
+    Ok(crate::services::focus_owner::current())
+}
+
 /// Brings the checkpoint window to the very front: off "always on top" and back on, then focus.
 fn raise(window: &tauri::WebviewWindow) {
     let _ = window.set_always_on_top(false);

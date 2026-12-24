@@ -74,6 +74,7 @@ const DEFAULTS: Record<string, Handler> = {
   save_lesson_reading: () => null,
   // A checkpoint's window lock succeeds unless a test says otherwise (ADR-0030).
   set_checkpoint_lock: (args) => Boolean(args.locked),
+  checkpoint_focus_owner: () => "unknown",
   get_course_path: () => ({
     modules: [],
     current: { kind: "done" },

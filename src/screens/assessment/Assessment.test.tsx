@@ -345,6 +345,62 @@ describe("Assessment screen", () => {
   });
 });
 
+describe("Windows pop-ups during a checkpoint (ADR-0049)", () => {
+  function leftCount() {
+    return screen.getByText("Times you left the window").nextElementSibling?.textContent;
+  }
+
+  it("doesn't count a short pop-up from Windows itself", async () => {
+    let focused = true;
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    const { calls } = setup({
+      get_assessment: () => intro({ session: SESSION, can_start: false }),
+      checkpoint_focus_owner: () => "system",
+      record_focus: () => true,
+    });
+    await screen.findByText("Is 2 even?");
+    focused = false;
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(await screen.findByText(/like the Start menu or a notification/)).toBeInTheDocument();
+    expect(screen.getByText("Is 2 even?")).not.toBeVisible();
+    focused = true;
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText("That wasn't counted.")).toBeInTheDocument();
+    expect(screen.getByText("Is 2 even?")).toBeVisible();
+    expect(leftCount()).toBe("0");
+    expect(calls.some(([name, args]) => name === "record_focus" && args.event === "away")).toBe(
+      false,
+    );
+  });
+
+  it("counts leaving when another program takes over from the Start menu", async () => {
+    let focused = true;
+    let front = "system";
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    const { calls } = setup({
+      get_assessment: () => intro({ session: SESSION, can_start: false }),
+      checkpoint_focus_owner: () => front,
+      record_focus: () => true,
+    });
+    await screen.findByText("Is 2 even?");
+    focused = false;
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    await screen.findByText(/like the Start menu or a notification/);
+    front = "other";
+    await waitFor(() => expect(leftCount()).toBe("1"));
+    expect(screen.getByText(/this was counted for your trainer/)).toBeInTheDocument();
+    expect(calls.some(([name, args]) => name === "record_focus" && args.event === "away")).toBe(
+      true,
+    );
+  });
+});
+
 describe("Timer", () => {
   it("counts down, announces 5 minutes and 1 minute, and expires once", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-14T10:00:00Z") });

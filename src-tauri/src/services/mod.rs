@@ -11,6 +11,7 @@ pub mod course_ai;
 pub mod course_packages;
 pub mod courses;
 pub mod diagnostics;
+pub mod focus_owner;
 pub mod fork;
 pub mod github;
 pub mod integrity;

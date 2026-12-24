@@ -57,6 +57,7 @@
     "allow-get-assessment",
     "allow-record-focus",
     "allow-set-checkpoint-lock",
+    "allow-checkpoint-focus-owner",
     "allow-archive-course",
     "allow-start-assessment",
     "allow-save-assessment-answer",
