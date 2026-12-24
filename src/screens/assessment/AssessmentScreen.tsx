@@ -20,6 +20,7 @@ import {
   ClockIcon,
   PlayIcon,
   QuizIcon,
+  WarningIcon,
   XCircleIcon,
 } from "../../ui/icons";
 import type { AppError } from "../../ipc/bindings/AppError";
@@ -192,13 +193,19 @@ function Intro({
         </p>
       )}
       <p>
-        Press <strong>Save answer</strong> on each question. You can change a saved answer, and go
-        back to any question, until you finish.
-        {timed && " The timer starts when you begin and keeps running, even if you close the app."}
+        Your answers save as you go. You can change any answer, and go back to any question, until
+        you finish.
+        {timed &&
+          " The timer starts when you begin and keeps going even if KGPractica closes, so take it in one sitting if you can. Every answer you gave is kept and counts, even if time runs out."}
       </p>
       {lastTry && (
-        <p className="notice-focus is-warning" role="note">
-          This is your last try. After it, this checkpoint can&apos;t be taken again.
+        <p className="quiz-last-try" role="note">
+          <WarningIcon />
+          <span>
+            <strong>This is your last try.</strong> After it, this checkpoint can&apos;t be taken
+            again. If you don&apos;t pass, your trainer sees your answers and can go through them
+            with you.
+          </span>
         </p>
       )}
       <div className="quiz-intro-rules">
@@ -297,6 +304,16 @@ function Intro({
   );
 }
 
+/** Typed answers save this long after the last key; choices save at once. */
+const TYPING_PAUSE_MS = 1200;
+const TYPED = new Set<Response["kind"]>([
+  "blanks",
+  "predicted_output",
+  "free_text",
+  "query_result",
+  "regex_checks",
+]);
+
 function Question({
   contentId,
   moduleId,
@@ -304,6 +321,7 @@ function Question({
   question,
   index,
   onSaved,
+  register,
 }: {
   contentId: string;
   moduleId: string;
@@ -311,21 +329,62 @@ function Question({
   question: QuestionView;
   index: number;
   onSaved: (activityId: string, response: Response, reviewAttempt: number | null) => void;
+  /** Gives the parent a way to save what is still waiting (before finishing). */
+  register: (activityId: string, flush: () => Promise<void>) => void;
 }) {
   const renderer = activityRegistry.resolve(question.activity.type, question.activity.version);
   const info = common(question.activity.data);
-  const [response, setResponse] = useState<Response | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(
-    question.response !== null ? "You saved an answer earlier. Saving again replaces it." : "",
+    question.response !== null ? "Your answer from before is saved. A new answer replaces it." : "",
   );
   const [error, setError] = useState<string | null>(null);
   const [met, setMet] = useState<string[]>([]);
   const [reviewAttempt, setReviewAttempt] = useState<number | null>(question.awaiting_review);
-  const onChange = useCallback((r: Response | null) => setResponse(r), []);
+  // Answers save as you go (no Save button): a choice at once, typing after a short pause. Each
+  // save is a new attempt row, so typing is not saved on every key. Saves run in order.
+  const pending = useRef<Response | null>(null);
+  // Some questions report an answer as they appear (an ordering starts in an order). Nothing is
+  // saved until the learner does something in the question.
+  const touched = useRef(false);
+  const [untouchedOrder, setUntouchedOrder] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const saveRef = useRef<(r: Response) => Promise<void>>(() => Promise.resolve());
 
-  async function save(r: Response | null) {
-    if (!r) return;
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const r = pending.current;
+    pending.current = null;
+    if (r) chain.current = chain.current.then(() => saveRef.current(r));
+    return chain.current;
+  }, []);
+
+  const onChange = useCallback(
+    (r: Response | null) => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      pending.current = r;
+      if (!r) return;
+      if (!touched.current) {
+        setUntouchedOrder(r.kind === "order");
+        return;
+      }
+      setUntouchedOrder(false);
+      setStatus("Not saved yet…");
+      timer.current = setTimeout(() => void flush(), TYPED.has(r.kind) ? TYPING_PAUSE_MS : 0);
+    },
+    [flush],
+  );
+
+  useEffect(() => {
+    register(question.activity.id, flush);
+    // A question that goes away saves what it still holds.
+    return () => void flush();
+  }, [register, question.activity.id, flush]);
+
+  async function save(r: Response) {
     setSaving(true);
     setError(null);
     try {
@@ -338,17 +397,23 @@ function Question({
       );
       setStatus(
         saved.needs_review
-          ? "Answer saved. Now check it against the rubric."
-          : "Answer saved. You can change it until you finish.",
+          ? "Saved. Now check it against the rubric."
+          : "Saved. You can change it until you finish.",
       );
       setReviewAttempt(saved.needs_review ? saved.attempt_id : null);
       onSaved(question.activity.id, r, saved.needs_review ? saved.attempt_id : null);
     } catch (e: unknown) {
       setError(errorText(e));
+      setStatus("");
+      // Kept, so "Try again" or the next change saves it.
+      pending.current ??= r;
     } finally {
       setSaving(false);
     }
   }
+  useEffect(() => {
+    saveRef.current = save;
+  });
 
   async function review(attemptId: number) {
     setSaving(true);
@@ -373,8 +438,17 @@ function Question({
   }
 
   const criteria = isObj(question.activity.data) ? (rubric(question.activity.data) ?? []) : [];
+  const touch = () => {
+    touched.current = true;
+  };
   return (
-    <article className="activity" aria-labelledby={`q-${question.activity.id}`}>
+    <article
+      className="activity"
+      aria-labelledby={`q-${question.activity.id}`}
+      onPointerDownCapture={touch}
+      onKeyDownCapture={touch}
+      onInputCapture={touch}
+    >
       <h2 id={`q-${question.activity.id}`}>
         Question {index + 1}
         <span className="muted">
@@ -396,23 +470,29 @@ function Question({
               “Submit for checking” saves your answer. Results appear after you finish.
             </p>
           )}
+          {/* Never disabled while saving: that would take the focus from someone typing. */}
           <renderer.Render
             data={question.activity.data}
             idPrefix={`q${String(index)}`}
-            disabled={saving}
+            disabled={false}
             feedback={null}
             onChange={onChange}
-            onSubmit={(r) => void save(r)}
+            onSubmit={(r) => {
+              pending.current = r;
+              void flush();
+            }}
             draft={null}
           />
-          {!renderer.ownsSubmit && (
+          {untouchedOrder && (
             <div className="btn-row">
               <Button
-                variant="primary"
-                disabled={!response || saving}
-                onClick={() => void save(response)}
+                onClick={() => {
+                  touched.current = true;
+                  setUntouchedOrder(false);
+                  void flush();
+                }}
               >
-                {saving ? "Saving…" : "Save answer"}
+                Keep this order
               </Button>
             </div>
           )}
@@ -441,13 +521,14 @@ function Question({
           </Button>
         </section>
       )}
-      <p className="muted" role="status">
-        {status}
+      <p className="muted quiz-save-status" role="status">
+        {saving ? "Saving…" : status}
       </p>
       {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
+        <div role="alert" className="form-error">
+          <p>Your answer wasn&apos;t saved: {error}</p>
+          <Button onClick={() => void flush()}>Try again</Button>
+        </div>
       )}
     </article>
   );
@@ -476,14 +557,20 @@ function InProgress({
   const [confirm, setConfirm] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const current = session.questions[index];
   const guard = useFocusGuard(contentId, moduleId, session.session_id);
+
+  // Every question's "save what is waiting", so finishing never drops a last change.
+  const flushes = useRef(new Map<string, () => Promise<void>>());
+  const register = useCallback((id: string, f: () => Promise<void>) => {
+    flushes.current.set(id, f);
+  }, []);
 
   const finish = useCallback(async () => {
     setConfirm(false);
     setFinishing(true);
     setError(null);
     try {
+      await Promise.all([...flushes.current.values()].map((f) => f()));
       onFinished(await finishAssessment(contentId, moduleId, session.session_id));
     } catch (e: unknown) {
       setError(errorText(e));
@@ -499,11 +586,10 @@ function InProgress({
         // Quiet while nothing has happened; the counts appear the moment something is noted.
         <p className="watch-line">
           {guard.lock === "locked"
-            ? "Full screen"
+            ? "Full screen is on. Stay in this window until you finish."
             : guard.lock === "locking"
               ? "Starting full screen…"
-              : "Not full screen"}{" "}
-          · nothing noted
+              : "Stay in this window until you finish."}
         </p>
       ) : (
         <dl className="fact-grid watch-strip" aria-label="Noted for your trainer">
@@ -573,28 +659,32 @@ function InProgress({
         </div>
       ) : null}
       <div hidden={guard.away || guard.paused}>
-        {current && (
-          <LessonContextFor contentId={contentId} moduleId={moduleId}>
-            <ProctoredContext.Provider value={true}>
-              <Question
-                key={current.activity.id}
-                contentId={contentId}
-                moduleId={moduleId}
-                session={session}
-                question={current}
-                index={index}
-                onSaved={(id, _r, review) =>
-                  setAnswered((set) => {
-                    const next = new Set(set);
-                    if (review === null) next.add(id);
-                    else next.delete(id);
-                    return next;
-                  })
-                }
-              />
-            </ProctoredContext.Provider>
-          </LessonContextFor>
-        )}
+        {/* Every question stays mounted, only the current one shown, so moving between them
+            never loses an answer (critique F1, F2). */}
+        <LessonContextFor contentId={contentId} moduleId={moduleId}>
+          <ProctoredContext.Provider value={true}>
+            {session.questions.map((q, i) => (
+              <div key={q.activity.id} hidden={i !== index}>
+                <Question
+                  contentId={contentId}
+                  moduleId={moduleId}
+                  session={session}
+                  question={q}
+                  index={i}
+                  register={register}
+                  onSaved={(id, _r, review) =>
+                    setAnswered((set) => {
+                      const next = new Set(set);
+                      if (review === null) next.add(id);
+                      else next.delete(id);
+                      return next;
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </ProctoredContext.Provider>
+        </LessonContextFor>
       </div>
       <div className="btn-row quiz-actions">
         <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { InActivityContext } from "../markdown/proctored";
 import { describeError } from "../app/errors";
 import type { ActivityProgress } from "../ipc/bindings/ActivityProgress";
 import type { ActivityView } from "../ipc/bindings/ActivityView";
@@ -217,28 +218,30 @@ export function ActivityHost({
           </span>
         )}
       </p>
-      <div className="activity-prompt">
-        <LessonMarkdown markdown={info.prompt} />
-      </div>
-      {activity.earlier_version && (
-        <p className="muted" role="note">
-          This activity changed in a course update. Your attempts on the earlier version are kept
-          and still count.
-        </p>
-      )}
+      <InActivityContext.Provider value={true}>
+        <div className="activity-prompt">
+          <LessonMarkdown markdown={info.prompt} />
+        </div>
+        {activity.earlier_version && (
+          <p className="muted" role="note">
+            This activity changed in a course update. Your attempts on the earlier version are kept
+            and still count.
+          </p>
+        )}
 
-      {phase.kind !== "review" && phase.kind !== "reviewing" && phase.kind !== "reviewed" && (
-        <renderer.Render
-          data={activity.data}
-          key={round}
-          idPrefix={`${idPrefix}-${String(round)}`}
-          disabled={!answering || phase.kind === "submitting"}
-          feedback={feedback}
-          onChange={onChange}
-          onSubmit={onRendererSubmit}
-          draft={activity.draft}
-        />
-      )}
+        {phase.kind !== "review" && phase.kind !== "reviewing" && phase.kind !== "reviewed" && (
+          <renderer.Render
+            data={activity.data}
+            key={round}
+            idPrefix={`${idPrefix}-${String(round)}`}
+            disabled={!answering || phase.kind === "submitting"}
+            feedback={feedback}
+            onChange={onChange}
+            onSubmit={onRendererSubmit}
+            draft={activity.draft}
+          />
+        )}
+      </InActivityContext.Provider>
 
       {info.hints.length > 0 && answering && (
         <section className="hints" aria-label="Hints">

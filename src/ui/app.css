@@ -5845,6 +5845,23 @@ a.level-label.is-done:hover {
   padding-top: var(--space-4);
   border-top: var(--rule-thin) solid var(--color-border);
 }
+/* The last try: a ruled warning with its icon, no wash (DESIGN §2). */
+.quiz-last-try {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule) solid var(--color-warning);
+  background: var(--color-surface);
+}
+.quiz-last-try svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
 .quiz-intro-result {
   font-weight: 650;
 }

@@ -208,6 +208,21 @@ describe("ActivityHost", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("never runs the code a learner is asked about (critique F3)", () => {
+    host(
+      view("predict-output", {
+        id: "p-1",
+        title: "Predict",
+        prompt: "What does this print?\n\n```python\nprint(1 + 1)\n```",
+        language: "python",
+        code: "print(2 * 3)",
+      }),
+    );
+    // Neither the code to predict nor code in the prompt can be run or stepped through.
+    expect(screen.queryByRole("button", { name: /Try it/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Copy/ }).length).toBeGreaterThan(0);
+  });
+
   it("keeps the answer and explains when saving fails", async () => {
     mockCommands({
       submit_attempt: () => {

@@ -5,7 +5,7 @@ import { TraceLauncher } from "../../viz/python/TraceLauncher";
 import { datasetFromMeta, SqlTraceBlock } from "../../viz/sql/SqlTraceBlock";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { TryIt } from "./TryIt";
-import { useProctored } from "../proctored";
+import { useInActivity, useProctored } from "../proctored";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   python: "Python",
@@ -33,11 +33,17 @@ export function CodeBlock({ lang, meta, source }: { lang: string; meta: string; 
   const [copied, setCopied] = useState(false);
   const [trying, setTrying] = useState(false);
   const proctored = useProctored();
+  const inActivity = useInActivity();
   if (lang === "mermaid") return <MermaidDiagram source={source} />;
   const words = meta.split(/\s+/);
-  const trace = !proctored && words.includes("trace") && (lang === "python" || lang === "sql");
+  const trace =
+    !proctored && !inActivity && words.includes("trace") && (lang === "python" || lang === "sql");
   const runnable =
-    !proctored && (lang === "python" || lang === "py") && !trace && !words.includes("no-run");
+    !proctored &&
+    !inActivity &&
+    (lang === "python" || lang === "py") &&
+    !trace &&
+    !words.includes("no-run");
   const isOutput = lang === "output" || lang === "console" || lang === "text";
 
   async function copy() {

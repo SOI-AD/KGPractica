@@ -172,6 +172,9 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - If the assessment is timed (ADR-0008), show the effective time limit after the learner's accommodation setting before starting, keep remaining time visible, and announce 5-minute and 1-minute warnings to assistive technology. On expiry, submit answers given so far and show the review summary.
 - Show progress through the assessment: a sticky bar with the question count and timer, and numbered question buttons (answered / current).
 - Results show a score ring with the pass mark, always with the same numbers written out, and a per-question review list.
+- Answers save as you go, with no Save button: a choice at once, typing after a short pause (each save is an attempt row, so not on every key), anything waiting before Finish or a timeout. Nothing saves until the learner acts in a question; an ordering left as shown has "Keep this order". All questions stay mounted, so moving between them never loses or hides an answer.
+- Code in a checkpoint or practice question is never runnable (no Try it, no trace): it is the question.
+- The intro says answers are kept and count even if time runs out; a last try is a ruled warning with its icon and what happens next. While running, the line reads "Full screen is on. Stay in this window until you finish." until something is counted.
 - Avoid accidental submission; confirm final submission.
 - Provide a useful review summary after submission.
 - Make clear whether results are locally recorded or submitted to GitHub.

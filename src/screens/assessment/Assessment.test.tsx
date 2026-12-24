@@ -156,7 +156,10 @@ describe("Assessment screen", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("1 used of 3")).toBeInTheDocument();
     expect(screen.getByText("70% or more")).toBeInTheDocument();
-    expect(screen.getByText(/keeps running, even if you close the app/)).toBeInTheDocument();
+    expect(screen.getByText(/Your answers save as you go/)).toBeInTheDocument();
+    expect(screen.getByText(/keeps going even if KGPractica closes/)).toHaveTextContent(
+      "Every answer you gave is kept and counts, even if time runs out.",
+    );
     await userEvent.click(screen.getByText("Earlier attempts (1)"));
     expect(screen.getByRole("row", { name: /50% Time ran out/ })).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
@@ -200,10 +203,11 @@ describe("Assessment screen", () => {
     expect(await screen.findByText("Is 2 even?")).toBeInTheDocument();
     expect(screen.getByText("Question 1 of 2 · 0 answered")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /hint/i })).toBeNull();
+    // No Save button: choosing saves.
+    expect(screen.queryByRole("button", { name: /Save answer/ })).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: "Yes" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save answer" }));
     expect(
-      await screen.findByText("Answer saved. You can change it until you finish."),
+      await screen.findByText("Saved. You can change it until you finish."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Correct")).toBeNull();
     expect(screen.queryByText("Not correct")).toBeNull();
@@ -222,7 +226,12 @@ describe("Assessment screen", () => {
       "btn-primary",
     );
     await userEvent.click(screen.getByRole("button", { name: "Next question" }));
-    expect(screen.getByText("Is 3 even?")).toBeInTheDocument();
+    expect(screen.getByText("Is 3 even?")).toBeVisible();
+    expect(screen.getByText("Is 2 even?")).not.toBeVisible();
+    // Going back shows the choice that was made; moving never loses it.
+    await userEvent.click(screen.getByRole("button", { name: "Previous question" }));
+    expect(screen.getByRole("radio", { name: "Yes" })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Next question" }));
     expect(screen.queryByRole("button", { name: "Next question" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Finish (1 not answered)" }));
     const confirm = screen.getByRole("dialog", { name: "Finish the checkpoint?" });
@@ -299,7 +308,7 @@ describe("Assessment screen", () => {
     setup({ get_assessment: () => intro({ session: saved, can_start: false }) });
     expect(await screen.findByText("Question 1 of 2 · 1 answered")).toBeInTheDocument();
     expect(
-      screen.getByText("You saved an answer earlier. Saving again replaces it."),
+      screen.getByText("Your answer from before is saved. A new answer replaces it."),
     ).toBeInTheDocument();
   });
 
@@ -351,7 +360,7 @@ describe("Assessment screen", () => {
     });
     fireEvent.pointerMove(handle, { pointerId: 1, isPrimary: true, clientX: 20, clientY: 125 });
     fireEvent.pointerUp(handle, { pointerId: 1, isPrimary: true, clientX: 20, clientY: 125 });
-    await userEvent.click(screen.getByRole("button", { name: "Save answer" }));
+    // Reordering saves by itself.
     await waitFor(() =>
       expect(calls.find(([name]) => name === "save_assessment_answer")?.[1].response).toEqual({
         kind: "order",
@@ -372,11 +381,86 @@ describe("Assessment screen", () => {
   });
 });
 
+describe("answers save as you go (critique F1)", () => {
+  function predict(id: string) {
+    const q = mc(id, "What does it print?");
+    const data = {
+      id,
+      type: "predict-output",
+      version: 1,
+      prompt: "What does it print?",
+      language: "python",
+      code: "print(2 * 3)",
+    };
+    return { ...q, activity: { ...q.activity, type: "predict-output", data } };
+  }
+
+  it("saves typing that hasn't been saved yet when the learner finishes", async () => {
+    const session = { ...SESSION, questions: [predict("q1")] };
+    const { calls } = setup({
+      get_assessment: () => intro({ session, can_start: false }),
+      set_checkpoint_lock: () => true,
+      save_assessment_answer: () => ({ attempt_id: 11, needs_review: false }),
+      finish_assessment: () => RESULT,
+    });
+    // The code is the question: it can't be run from here.
+    const box = await screen.findByRole("textbox");
+    expect(screen.queryByRole("button", { name: /Try it/ })).toBeNull();
+    await userEvent.type(box, "6");
+    // Straight to Finish, before the typing pause ends.
+    await userEvent.click(screen.getByRole("button", { name: /^Finish/ }));
+    const confirm = screen.getByRole("dialog", { name: "Finish the checkpoint?" });
+    await userEvent.click(within(confirm).getByRole("button", { name: "Finish and hand in" }));
+    await screen.findByRole("heading", { name: /Not passed yet/ });
+    const names = calls.map(([name]) => name);
+    const saved = calls.filter(([name]) => name === "save_assessment_answer");
+    expect(saved.at(-1)?.[1].response).toEqual({ kind: "predicted_output", output: "6" });
+    expect(names.lastIndexOf("save_assessment_answer")).toBeLessThan(
+      names.indexOf("finish_assessment"),
+    );
+    // One save for the typed answer, not one per key.
+    expect(saved).toHaveLength(1);
+  });
+
+  it("saves nothing before the learner acts, and keeps an untouched order on request", async () => {
+    const q = mc("q1", "Order the steps");
+    const data = {
+      id: "q1",
+      type: "ordering",
+      version: 1,
+      prompt: "Order the steps",
+      items: [
+        { id: "a", text: "Read" },
+        { id: "b", text: "Compute" },
+      ],
+    };
+    const session = {
+      ...SESSION,
+      questions: [{ ...q, activity: { ...q.activity, type: "ordering", data } }],
+    };
+    const { calls } = setup({
+      get_assessment: () => intro({ session, can_start: false }),
+      set_checkpoint_lock: () => true,
+      save_assessment_answer: () => ({ attempt_id: 11, needs_review: false }),
+    });
+    const keep = await screen.findByRole("button", { name: "Keep this order" });
+    expect(calls.some(([name]) => name === "save_assessment_answer")).toBe(false);
+    expect(screen.getByText("Question 1 of 1 · 0 answered")).toBeInTheDocument();
+    await userEvent.click(keep);
+    expect(await screen.findByText("Question 1 of 1 · 1 answered")).toBeInTheDocument();
+    expect(calls.find(([name]) => name === "save_assessment_answer")?.[1].response).toEqual({
+      kind: "order",
+      order: ["a", "b"],
+    });
+    expect(screen.queryByRole("button", { name: "Keep this order" })).toBeNull();
+  });
+});
+
 describe("Windows pop-ups during a checkpoint (ADR-0049)", () => {
   /** "0" while the quiet line says nothing is noted, otherwise the count in its cell. */
   function leftCount() {
-    if (screen.queryByText(/nothing noted/)) return "0";
-    return screen.getByText("Times you left the window").nextElementSibling?.textContent;
+    const label = screen.queryByText("Times you left the window");
+    return label ? label.nextElementSibling?.textContent : "0";
   }
 
   it("doesn't count a short pop-up from Windows itself", async () => {
