@@ -5615,6 +5615,11 @@ a.level-label.is-done:hover {
   margin: 0 0 var(--space-4);
   font-size: 0.95rem;
 }
+.attempt-history {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--rule-thin) solid var(--color-border);
+}
 .attempt-history table {
   margin-top: var(--space-2);
   max-width: 34rem;
