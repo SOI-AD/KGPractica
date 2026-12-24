@@ -113,6 +113,17 @@ export function Timer({ deadline, onExpire }: { deadline: string; onExpire: () =
   );
 }
 
+/** One earlier attempt in words: passed, not passed, time ran out, or void. */
+function attemptResult(
+  h: { percent: number | null; status: string; voided: boolean },
+  pass: number,
+) {
+  if (h.voided) return "Void: take it again";
+  if (h.status === "expired") return "Time ran out";
+  if (h.percent === null) return "No mark";
+  return h.percent >= pass ? "Passed" : "Not passed";
+}
+
 function Intro({
   view,
   starting,
@@ -207,18 +218,33 @@ function Intro({
         </div>
       )}
       {view.history.length > 0 && (
-        <details>
+        <details className="attempt-history">
           <summary>Earlier attempts ({view.history.length})</summary>
-          <ul>
-            {view.history.map((h) => (
-              <li key={h.session_id}>
-                {new Date(h.started_at).toLocaleString()}:{" "}
-                {h.percent === null ? "no score" : `${String(h.percent)}%`}
-                {h.status === "expired" && " (time ran out)"}
-                {h.voided && " (void: must be retaken)"}
-              </li>
-            ))}
-          </ul>
+          <table className="gradebook">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Mark</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.history.map((h) => (
+                <tr key={h.session_id}>
+                  <td>
+                    {new Date(h.started_at).toLocaleString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </td>
+                  <td className="num">{h.percent === null ? "—" : `${String(h.percent)}%`}</td>
+                  <td>{attemptResult(h, view.passing_percent)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </details>
       )}
       {confirm && view.effective_limit_seconds !== null && (
@@ -449,12 +475,29 @@ function InProgress({
   const unanswered = session.questions.length - answered.size;
   return (
     <div className="assessment">
-      <div className="notice-focus" role="status">
-        Proctored ·{" "}
-        {guard.lock === "locked" ? "Full screen" : guard.lock === "locking" ? "Starting" : "Window"}{" "}
-        · {guard.mode} · {guard.count} {guard.count === 1 ? "interruption" : "interruptions"}{" "}
+      <dl className="fact-grid watch-strip" aria-label="During this checkpoint">
+        <div>
+          <dt>Screen</dt>
+          <dd>
+            {guard.lock === "locked"
+              ? "Full screen"
+              : guard.lock === "locking"
+                ? "Starting…"
+                : "Not full screen"}
+          </dd>
+        </div>
+        <div className={guard.left > 0 ? "is-noted" : undefined}>
+          <dt>Times you left the window</dt>
+          <dd>{guard.left}</dd>
+        </div>
+        <div className={guard.stopped > 0 ? "is-noted" : undefined}>
+          <dt>Actions stopped</dt>
+          <dd>{guard.stopped}</dd>
+        </div>
+      </dl>
+      <p className="watch-message" role="status">
         {guard.message}
-      </div>
+      </p>
       {guard.lock === "unavailable" && (
         <p className="notice-focus is-warning" role="alert">
           This computer didn&apos;t allow full screen. Stay in this window: switching away is still

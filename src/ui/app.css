@@ -5595,3 +5595,31 @@ a.level-label.is-done:hover {
   margin: 0;
   font-size: 0.9rem;
 }
+
+/* During a checkpoint: what is noted, as printed cells (ADR-0030). A count above zero is
+   ruled in amber and keeps its number, so it is noticed without alarm. */
+.watch-strip {
+  margin: 0 0 var(--space-2);
+}
+.watch-strip dd {
+  font-variant-numeric: tabular-nums;
+}
+.watch-strip .is-noted {
+  box-shadow: inset 0 0 0 var(--rule) var(--color-warning);
+}
+.watch-strip .is-noted dd {
+  color: var(--color-warning);
+}
+.watch-message {
+  min-height: 1.5em;
+  margin: 0 0 var(--space-4);
+  font-size: 0.95rem;
+}
+.attempt-history table {
+  margin-top: var(--space-2);
+  max-width: 34rem;
+}
+.attempt-history summary {
+  cursor: pointer;
+  font-weight: 650;
+}

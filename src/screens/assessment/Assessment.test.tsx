@@ -158,7 +158,7 @@ describe("Assessment screen", () => {
     expect(screen.getByText("70% or more")).toBeInTheDocument();
     expect(screen.getByText(/keeps running, even if you close the app/)).toBeInTheDocument();
     await userEvent.click(screen.getByText("Earlier attempts (1)"));
-    expect(screen.getByText(/50% \(time ran out\)/)).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /50% Time ran out/ })).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
 

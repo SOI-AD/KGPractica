@@ -393,12 +393,32 @@ pub fn set_checkpoint_lock(window: tauri::WebviewWindow, locked: bool) -> AppRes
         ));
     }
     let _ = window.set_minimizable(!locked);
-    let _ = window.set_always_on_top(locked);
-    let _ = window.set_fullscreen(locked);
-    if locked {
-        let _ = window.set_focus();
+    if !locked {
+        let _ = window.set_always_on_top(false);
+        let _ = window.set_fullscreen(false);
+        return Ok(false);
     }
+    // Full screen first, then on top. Windows hides the taskbar over a full-screen window only
+    // when it next looks at which window is in front, so a window that was already in front
+    // went full screen with the taskbar still showing until it was clicked. Raising the window
+    // again after full screen, and once more a moment later, makes Windows look again.
+    let _ = window.set_fullscreen(true);
+    raise(&window);
+    let later = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if later.is_fullscreen().unwrap_or(false) {
+            raise(&later);
+        }
+    });
     Ok(window.is_fullscreen().unwrap_or(false))
+}
+
+/// Brings the checkpoint window to the very front: off "always on top" and back on, then focus.
+fn raise(window: &tauri::WebviewWindow) {
+    let _ = window.set_always_on_top(false);
+    let _ = window.set_always_on_top(true);
+    let _ = window.set_focus();
 }
 
 #[cfg(test)]

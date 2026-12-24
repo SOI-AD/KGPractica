@@ -21,6 +21,9 @@ const REPEAT_MS = 800;
 export function useFocusGuard(contentId: string, moduleId: string, id: number) {
   const [away, setAway] = useState(false);
   const [count, setCount] = useState(0);
+  /** Times the learner left the window, and actions that were stopped, counted apart. */
+  const [left, setLeft] = useState(0);
+  const [stopped, setStopped] = useState(0);
   const [message, setMessage] = useState("");
   const [mode, setMode] = useState("Checking review status");
   const [lock, setLock] = useState<LockState>("locking");
@@ -72,8 +75,11 @@ export function useFocusGuard(contentId: string, moduleId: string, id: number) {
       if (outside === next) return;
       outside = next;
       setAway(next);
-      if (next) setCount((n) => n + 1);
-      setMessage(next ? "" : "· Welcome back");
+      if (next) {
+        setCount((n) => n + 1);
+        setLeft((n) => n + 1);
+      }
+      setMessage(next ? "" : "Welcome back. Your answers are as you left them.");
       report(next ? "away" : "returned");
       if (!next) holdWindow();
     }
@@ -93,20 +99,26 @@ export function useFocusGuard(contentId: string, moduleId: string, id: number) {
     function blocked(action: "clipboard" | "drop" | "shortcut", text: string) {
       if (performance.now() - last < REPEAT_MS) return;
       last = performance.now();
-      setMessage("· " + text);
+      setMessage(text);
       setCount((n) => n + 1);
+      setStopped((n) => n + 1);
       report(action);
     }
     function block(e: Event) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      blocked(e.type === "drop" ? "drop" : "clipboard", "Transfer blocked");
+      blocked(
+        e.type === "drop" ? "drop" : "clipboard",
+        e.type === "drop"
+          ? "Dropping in files doesn't work during the checkpoint."
+          : "Copy and paste don't work during the checkpoint.",
+      );
     }
     function key(e: KeyboardEvent) {
       if (!blockedShortcut(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      blocked("shortcut", "Shortcut blocked");
+      blocked("shortcut", "That shortcut doesn't work during the checkpoint.");
     }
     const menu = (e: Event) => e.preventDefault();
     const dragover = (e: Event) => e.preventDefault();
@@ -136,7 +148,7 @@ export function useFocusGuard(contentId: string, moduleId: string, id: number) {
       transfers.forEach((t) => window.removeEventListener(t, block, true));
     };
   }, [contentId, moduleId, id]);
-  return { away, count, message, mode, lock };
+  return { away, count, left, stopped, message, mode, lock };
 }
 
 /**
