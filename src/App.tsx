@@ -19,6 +19,7 @@ import { turnSendingOff } from "./screens/submissions/autoSubmit";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
 import { Button } from "./ui/components/Button";
 import { StateView } from "./ui/components/StateView";
+import { ErrorBoundary } from "./ui/components/ErrorBoundary";
 
 const COURSES_KEY = ["courses"] as const;
 
@@ -117,7 +118,9 @@ export function App({ client }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={["/home"]}>
-        <Root />
+        <ErrorBoundary scope="app">
+          <Root />
+        </ErrorBoundary>
       </MemoryRouter>
     </QueryClientProvider>
   );

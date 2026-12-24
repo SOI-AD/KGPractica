@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { ErrorBoundary } from "../../ui/components/ErrorBoundary";
 import { routes } from "../../app/routes";
 import { getStudentProfile, githubSignInStart, githubStatus } from "../../ipc/commands";
 import { STUDENT_PROFILE_KEY } from "../welcome/AboutYouStep";
@@ -26,6 +27,7 @@ export function TeachScreen() {
   const teacher = me?.role === "teacher" ? me : null;
   const services = useGitHubServices();
   const location = useLocation();
+  const navigate = useNavigate();
   const creating =
     location.pathname === routes.teachCreate ||
     location.pathname.startsWith(`${routes.teachCreate}/`);
@@ -45,7 +47,12 @@ export function TeachScreen() {
           </span>
           <span className="teach-bar-end">
             {teacher && (
-              <span className="teach-who">
+              <span
+                className="teach-who"
+                title={
+                  teacher.department ? `${teacher.name} · ${teacher.department}` : teacher.name
+                }
+              >
                 {teacher.name}
                 {teacher.department && <span className="muted"> · {teacher.department}</span>}
               </span>
@@ -59,29 +66,35 @@ export function TeachScreen() {
         </div>
       </header>
       <div className="page teach-page">
-        {creating ? (
-          draft ? (
-            <DraftPage key={draft} id={draft} />
+        <ErrorBoundary
+          scope="page"
+          resetKey={location.pathname + location.search}
+          onHome={() => void navigate(routes.teach)}
+        >
+          {creating ? (
+            draft ? (
+              <DraftPage key={draft} id={draft} />
+            ) : (
+              <DraftsPage />
+            )
+          ) : user ? (
+            <TeachRoutes key={user.id} login={user.login} id={user.id} />
+          ) : account.isPending ? (
+            <StateView kind="loading" title="Checking GitHub…" />
           ) : (
-            <DraftsPage />
-          )
-        ) : user ? (
-          <TeachRoutes key={user.id} login={user.login} id={user.id} />
-        ) : account.isPending ? (
-          <StateView kind="loading" title="Checking GitHub…" />
-        ) : (
-          <section className="teach-signin">
-            <h1>Sign in to teach</h1>
-            <p>
-              Sign in with the GitHub account that owns your courses. KGPractica also asks to read
-              your organization memberships, to find your organization’s courses.
-            </p>
-            <GitHubCard services={{ ...services, start: () => githubSignInStart(true) }} />
-            <p>
-              You can <Link to={routes.teachCreate}>create a course</Link> without signing in.
-            </p>
-          </section>
-        )}
+            <section className="teach-signin">
+              <h1>Sign in to teach</h1>
+              <p>
+                Sign in with the GitHub account that owns your courses. KGPractica also asks to read
+                your organization memberships, to find your organization’s courses.
+              </p>
+              <GitHubCard services={{ ...services, start: () => githubSignInStart(true) }} />
+              <p>
+                You can <Link to={routes.teachCreate}>create a course</Link> without signing in.
+              </p>
+            </section>
+          )}
+        </ErrorBoundary>
       </div>
     </main>
   );

@@ -180,9 +180,35 @@ describe("sort", () => {
     const target = screen.getByRole("region", { name: "Number" });
     document.elementsFromPoint = () => [target];
     const item = screen.getByRole("button", { name: "42" });
-    fireEvent.pointerDown(item, { clientX: 0, clientY: 0, pointerId: 1 });
-    fireEvent.pointerMove(item, { clientX: 40, clientY: 90, pointerId: 1 });
-    fireEvent.pointerUp(item, { clientX: 40, clientY: 90, pointerId: 1 });
+    const mouse = { pointerId: 1, isPrimary: true, button: 0 };
+    fireEvent.pointerDown(item, { ...mouse, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(item, { ...mouse, clientX: 40, clientY: 90 });
+    fireEvent.pointerUp(item, { ...mouse, clientX: 40, clientY: 90 });
+    expect(within(target).getByText("42")).toBeInTheDocument();
+  });
+
+  it("ignores a second finger and calls a drag off when it is interrupted", () => {
+    show("sort", fixture("try-sort"));
+    const target = screen.getByRole("region", { name: "Number" });
+    document.elementsFromPoint = () => [target];
+    const item = screen.getByRole("button", { name: "42" });
+    const finger = { pointerId: 1, isPrimary: true, button: 0 };
+    const second = { pointerId: 2, isPrimary: false, button: 0 };
+    fireEvent.pointerDown(item, { ...finger, clientX: 0, clientY: 0 });
+    fireEvent.pointerDown(item, { ...second, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(item, { ...finger, clientX: 40, clientY: 90 });
+    // The second finger lifting doesn't drop the item the first finger holds.
+    fireEvent.pointerUp(item, { ...second, clientX: 40, clientY: 90 });
+    expect(within(target).queryByText("42")).toBeNull();
+    // The system takes the pointer away mid-drag: the drag ends without dropping.
+    fireEvent.lostPointerCapture(item, finger);
+    fireEvent.pointerUp(item, { ...finger, clientX: 40, clientY: 90 });
+    expect(within(target).queryByText("42")).toBeNull();
+    expect(item).not.toHaveClass("is-dragging");
+    // The next drag works.
+    fireEvent.pointerDown(item, { ...finger, pointerId: 3, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(item, { ...finger, pointerId: 3, clientX: 40, clientY: 90 });
+    fireEvent.pointerUp(item, { ...finger, pointerId: 3, clientX: 40, clientY: 90 });
     expect(within(target).getByText("42")).toBeInTheDocument();
   });
 });
@@ -200,6 +226,25 @@ describe("points", () => {
     expect(point).toHaveAccessibleName("Point 2: Hours 5, Marks 100");
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(screen.getByText(/error: 0\./)).toBeInTheDocument();
+  });
+
+  it("drags with one pointer only, and stops when the window loses focus", () => {
+    show("points", fixture("try-points"));
+    const point = screen.getByRole("button", { name: "Point 2: Hours 5, Marks 60" });
+    const chart = screen.getByRole("group", { name: "Marks against Hours" });
+    const finger = { pointerId: 1, isPrimary: true, button: 0 };
+    fireEvent.pointerDown(point, { ...finger, clientX: 0, clientY: 0 });
+    // A second finger on the chart doesn't take over the drag.
+    fireEvent.pointerDown(point, { pointerId: 2, isPrimary: false, button: 0 });
+    fireEvent.pointerMove(chart, { pointerId: 2, clientX: 0.1, clientY: 0.1 });
+    expect(point).toHaveAccessibleName("Point 2: Hours 5, Marks 60");
+    fireEvent.pointerMove(chart, { ...finger, clientX: 0.1, clientY: 0.1 });
+    const moved = point.getAttribute("aria-label");
+    expect(moved).not.toBe("Point 2: Hours 5, Marks 60");
+    // Switching windows ends the drag: later moves don't carry the point.
+    fireEvent.blur(window);
+    fireEvent.pointerMove(chart, { ...finger, clientX: 0.9, clientY: 0.9 });
+    expect(point).toHaveAttribute("aria-label", moved);
   });
 
   it("finds the nearest group as the new item moves", async () => {

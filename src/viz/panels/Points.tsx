@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { isObj, optStr, str } from "../../activities/guards";
 import type { Obj } from "../../activities/guards";
@@ -54,7 +54,16 @@ export function Points({ data }: { data: unknown }) {
   const panel = useMemo(() => parse(data), [data]);
   const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({});
   const svg = useRef<SVGSVGElement>(null);
-  const dragging = useRef<string | null>(null);
+  /** The point being dragged and the one pointer moving it; a second finger is ignored. */
+  const dragging = useRef<{ id: string; pointer: number } | null>(null);
+  // Switching windows mid-drag ends the drag, so the next drag starts clean.
+  useEffect(() => {
+    const end = () => {
+      dragging.current = null;
+    };
+    window.addEventListener("blur", end);
+    return () => window.removeEventListener("blur", end);
+  }, []);
   if (!panel) return <NotAPanel />;
   const { x, y, model, groups } = panel;
   const points = panel.points.map((p) => ({ ...p, ...moved[p.id] }));
@@ -64,11 +73,12 @@ export function Points({ data }: { data: unknown }) {
     setMoved((old) => ({ ...old, [id]: { x: clamp(to.x, x), y: clamp(to.y, y) } }));
 
   const onPointerMove = (e: PointerEvent) => {
-    if (dragging.current && svg.current)
-      place(dragging.current, valueAt(svg.current, e.clientX, e.clientY, x, y));
+    const d = dragging.current;
+    if (d && d.pointer === e.pointerId && svg.current)
+      place(d.id, valueAt(svg.current, e.clientX, e.clientY, x, y));
   };
-  const drop = () => {
-    dragging.current = null;
+  const drop = (e: PointerEvent) => {
+    if (dragging.current?.pointer === e.pointerId) dragging.current = null;
   };
   const onKeyDown = (e: KeyboardEvent, p: Point) => {
     const part = e.shiftKey ? 100 : 20;
@@ -136,6 +146,7 @@ export function Points({ data }: { data: unknown }) {
         onPointerMove={onPointerMove}
         onPointerUp={drop}
         onPointerCancel={drop}
+        onLostPointerCapture={drop}
       >
         {line && <BestLine line={line} x={x} y={y} />}
         {line &&
@@ -178,7 +189,8 @@ export function Points({ data }: { data: unknown }) {
             transform={`translate(${String(plotX(x, p.x))} ${String(plotY(y, p.y))})`}
             onKeyDown={(e) => onKeyDown(e, p)}
             onPointerDown={(e) => {
-              dragging.current = p.id;
+              if (e.button !== 0 || !e.isPrimary || dragging.current) return;
+              dragging.current = { id: p.id, pointer: e.pointerId };
               svg.current?.setPointerCapture(e.pointerId);
             }}
           >

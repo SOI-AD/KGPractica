@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { isObj, str } from "../../activities/guards";
 import { each, named } from "./data";
@@ -27,7 +27,22 @@ export function Sort({ data }: { data: unknown }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ right: boolean; text: string } | null>(null);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
-  const from = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  /** Where the drag began and the one pointer moving it; -1 once the drag was called off. */
+  const from = useRef<{ x: number; y: number; moved: boolean; pointer: number } | null>(null);
+  // The drag ends if the window loses focus. `moved` is kept so the click that follows a drag
+  // still doesn't count as a choice.
+  const callOff = () => {
+    if (from.current) from.current.pointer = -1;
+    setDrag(null);
+  };
+  useEffect(() => {
+    const end = () => {
+      if (from.current) from.current.pointer = -1;
+      setDrag(null);
+    };
+    window.addEventListener("blur", end);
+    return () => window.removeEventListener("blur", end);
+  }, []);
   if (!panel) return <NotAPanel />;
   const { groups, items } = panel;
   const waiting = items.filter((i) => !placed.includes(i.id));
@@ -56,7 +71,7 @@ export function Sort({ data }: { data: unknown }) {
   };
   const onPointerMove = (e: PointerEvent, id: string) => {
     const start = from.current;
-    if (!start) return;
+    if (!start || start.pointer !== e.pointerId) return;
     const [dx, dy] = [e.clientX - start.x, e.clientY - start.y];
     if (!start.moved && Math.hypot(dx, dy) < 6) return;
     start.moved = true;
@@ -64,7 +79,7 @@ export function Sort({ data }: { data: unknown }) {
   };
   const onPointerUp = (e: PointerEvent, id: string) => {
     setDrag(null);
-    if (!from.current?.moved) return;
+    if (!from.current?.moved || from.current.pointer !== e.pointerId) return;
     const over = document
       .elementsFromPoint(e.clientX, e.clientY)
       .map((el) => el.closest<HTMLElement>("[data-group]")?.dataset.group)
@@ -90,15 +105,19 @@ export function Sort({ data }: { data: unknown }) {
                       : undefined
                   }
                   onPointerDown={(e) => {
-                    from.current = { x: e.clientX, y: e.clientY, moved: false };
+                    if (e.button !== 0 || !e.isPrimary || drag) return;
+                    from.current = {
+                      x: e.clientX,
+                      y: e.clientY,
+                      moved: false,
+                      pointer: e.pointerId,
+                    };
                     e.currentTarget.setPointerCapture(e.pointerId);
                   }}
                   onPointerMove={(e) => onPointerMove(e, item.id)}
                   onPointerUp={(e) => onPointerUp(e, item.id)}
-                  onPointerCancel={() => {
-                    from.current = null;
-                    setDrag(null);
-                  }}
+                  onPointerCancel={callOff}
+                  onLostPointerCapture={callOff}
                   onClick={() => {
                     // A drag also ends in a click; only a real click selects.
                     const moved = from.current?.moved;

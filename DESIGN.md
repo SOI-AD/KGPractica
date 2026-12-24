@@ -283,6 +283,10 @@ Every data-driven screen must define:
 
 Do not show a generic spinner indefinitely. Provide retry or a safe exit path.
 
+A screen that fails while drawing never blanks the window: `ErrorBoundary` catches it around the page area (the app bar and Teach bar keep working, Try again and Go to Home are offered, and moving to another page tries again) and, as a last stop, around the whole app (Reload KGPractica). The raw message stays under Details.
+
+Long names and titles wrap; nothing is cut except the teacher's name and department in the Teach bar, which shorten with "…" (full text in the tooltip) and hide below 740px wide. Drags (ordering, sort, points) follow one pointer, ignore a second finger, and end cleanly when the pointer is taken away, cancelled or the window loses focus.
+
 ## 11. Cognitive load
 
 Rich visuals must make learning easier, not busier. These rules apply to every lesson, activity,

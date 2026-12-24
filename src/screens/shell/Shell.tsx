@@ -1,4 +1,13 @@
-import { NavLink, Navigate, Route, Routes, useParams } from "react-router";
+import {
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
+import { ErrorBoundary } from "../../ui/components/ErrorBoundary";
 import { routes } from "../../app/routes";
 import { SettingsIcon, TeachIcon } from "../../ui/icons";
 import { CourseScreen } from "../course/CourseScreen";
@@ -82,6 +91,8 @@ export function Shell({
     enabled: !preview,
   });
   const teacher = profile.data?.profile?.role === "teacher";
+  const location = useLocation();
+  const navigate = useNavigate();
   return (
     <div className={preview ? "app is-preview" : "app"}>
       <header className="topbar">
@@ -134,106 +145,112 @@ export function Shell({
       <main className="app-main">
         {!preview && <IntegrityCheck contentId={id} check={checkIntegrity} />}
         <CoursePackagesNotice contentId={id} />
-        <Routes>
-          <Route
-            path={routes.home}
-            element={
-              <HomeScreen
-                course={course}
-                courses={courses}
-                onSelectCourse={onSelectCourse}
-                onAddCourse={onAddCourse}
-                preview={preview}
-              />
-            }
-          />
-          <Route path={routes.course} element={<CourseScreen course={course} />} />
-          <Route
-            path="/learn/:moduleId"
-            element={
-              <CourseLayout course={course}>
-                <LessonScreen key={id} contentId={id} />
-              </CourseLayout>
-            }
-          />
-          <Route
-            path="/learn/:moduleId/level"
-            element={
-              <CourseLayout course={course}>
-                <LevelScreen key={id} contentId={id} />
-              </CourseLayout>
-            }
-          />
-          <Route path={routes.placement} element={<PlacementScreen key={id} contentId={id} />} />
-          <Route
-            path="/learn/:moduleId/quiz"
-            element={
-              <CourseLayout course={course}>
-                <AssessmentScreen key={id} contentId={id} />
-              </CourseLayout>
-            }
-          />
-          <Route
-            path={routes.skills}
-            element={
-              <Page>
-                <SkillsScreen contentId={id} />
-              </Page>
-            }
-          />
-          <Route
-            path={routes.project}
-            element={
-              <Page>
-                <ProjectsScreen courses={courses.courses} />
-              </Page>
-            }
-          />
-          <Route
-            path="/project/:contentId"
-            element={
-              <Page>
-                <ProjectScreen courses={courses.courses} activeId={id} />
-              </Page>
-            }
-          />
-          <Route
-            path={routes.achievements}
-            element={
-              <Page>
-                <AchievementsScreen contentId={id} />
-              </Page>
-            }
-          />
-          {!preview && (
+        <ErrorBoundary
+          scope="page"
+          resetKey={location.pathname}
+          onHome={() => void navigate(routes.home)}
+        >
+          <Routes>
             <Route
-              path={routes.settings}
+              path={routes.home}
+              element={
+                <HomeScreen
+                  course={course}
+                  courses={courses}
+                  onSelectCourse={onSelectCourse}
+                  onAddCourse={onAddCourse}
+                  preview={preview}
+                />
+              }
+            />
+            <Route path={routes.course} element={<CourseScreen course={course} />} />
+            <Route
+              path="/learn/:moduleId"
+              element={
+                <CourseLayout course={course}>
+                  <LessonScreen key={id} contentId={id} />
+                </CourseLayout>
+              }
+            />
+            <Route
+              path="/learn/:moduleId/level"
+              element={
+                <CourseLayout course={course}>
+                  <LevelScreen key={id} contentId={id} />
+                </CourseLayout>
+              }
+            />
+            <Route path={routes.placement} element={<PlacementScreen key={id} contentId={id} />} />
+            <Route
+              path="/learn/:moduleId/quiz"
+              element={
+                <CourseLayout course={course}>
+                  <AssessmentScreen key={id} contentId={id} />
+                </CourseLayout>
+              }
+            />
+            <Route
+              path={routes.skills}
               element={
                 <Page>
-                  <SettingsScreen
-                    courses={courses}
-                    onSelectCourse={onSelectCourse}
-                    onAddCourse={onAddCourse}
-                  />
+                  <SkillsScreen contentId={id} />
                 </Page>
               }
             />
-          )}
-          <Route
-            path={routes.help}
-            element={
-              <Page>
-                <HelpScreen />
-              </Page>
-            }
-          />
-          <Route path="/path" element={<Navigate to={routes.course} replace />} />
-          <Route path="/lesson/:moduleId" element={<Forward to={routes.lesson} />} />
-          <Route path="/practice/:moduleId" element={<Forward to={routes.level} />} />
-          <Route path="/learn/:moduleId/practice" element={<Forward to={routes.level} />} />
-          <Route path="/assessment/:moduleId" element={<Forward to={routes.quiz} />} />
-          <Route path="*" element={<Navigate to={routes.home} replace />} />
-        </Routes>
+            <Route
+              path={routes.project}
+              element={
+                <Page>
+                  <ProjectsScreen courses={courses.courses} />
+                </Page>
+              }
+            />
+            <Route
+              path="/project/:contentId"
+              element={
+                <Page>
+                  <ProjectScreen courses={courses.courses} activeId={id} />
+                </Page>
+              }
+            />
+            <Route
+              path={routes.achievements}
+              element={
+                <Page>
+                  <AchievementsScreen contentId={id} />
+                </Page>
+              }
+            />
+            {!preview && (
+              <Route
+                path={routes.settings}
+                element={
+                  <Page>
+                    <SettingsScreen
+                      courses={courses}
+                      onSelectCourse={onSelectCourse}
+                      onAddCourse={onAddCourse}
+                    />
+                  </Page>
+                }
+              />
+            )}
+            <Route
+              path={routes.help}
+              element={
+                <Page>
+                  <HelpScreen />
+                </Page>
+              }
+            />
+            <Route path="/path" element={<Navigate to={routes.course} replace />} />
+            <Route path="/lesson/:moduleId" element={<Forward to={routes.lesson} />} />
+            <Route path="/practice/:moduleId" element={<Forward to={routes.level} />} />
+            <Route path="/learn/:moduleId/practice" element={<Forward to={routes.level} />} />
+            <Route path="/assessment/:moduleId" element={<Forward to={routes.quiz} />} />
+            <Route path="*" element={<Navigate to={routes.home} replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );
