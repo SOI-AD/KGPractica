@@ -379,13 +379,25 @@ pub async fn record_focus(
     .await
 }
 
+/// Whether the main window was maximized before a checkpoint made it full screen, so it can be
+/// put back the way it was afterwards.
+#[derive(Default)]
+pub struct CheckpointWindow {
+    was_maximized: std::sync::atomic::AtomicBool,
+}
+
 /// Checkpoint lock (ADR-0030): while an attempt is open, the main window goes full screen, stays
 /// on top and cannot be minimised. This is not OS lockdown: the learner can still switch away
 /// (Alt+Tab, the Windows key, another device), which the page observes and records instead.
 /// Each step is best effort, because some Linux desktops refuse "always on top". Returns whether
 /// the window is now full screen.
 #[tauri::command]
-pub fn set_checkpoint_lock(window: tauri::WebviewWindow, locked: bool) -> AppResult<bool> {
+pub fn set_checkpoint_lock(
+    window: tauri::WebviewWindow,
+    saved: State<'_, CheckpointWindow>,
+    locked: bool,
+) -> AppResult<bool> {
+    use std::sync::atomic::Ordering;
     if window.label() != "main" {
         return Err(AppError::new(
             ErrorCode::InvalidArgument,
@@ -396,21 +408,21 @@ pub fn set_checkpoint_lock(window: tauri::WebviewWindow, locked: bool) -> AppRes
     if !locked {
         let _ = window.set_always_on_top(false);
         let _ = window.set_fullscreen(false);
+        if saved.was_maximized.swap(false, Ordering::SeqCst) {
+            let _ = window.maximize();
+        }
         return Ok(false);
     }
-    // Full screen first, then on top. Windows hides the taskbar over a full-screen window only
-    // when it next looks at which window is in front, so a window that was already in front
-    // went full screen with the taskbar still showing until it was clicked. Raising the window
-    // again after full screen, and once more a moment later, makes Windows look again.
+    // The window opens maximized. On Windows, a maximized window that goes full screen keeps the
+    // taskbar over it until it is clicked, so it is restored to a normal window first and
+    // maximized again when the checkpoint ends.
+    if window.is_maximized().unwrap_or(false) {
+        saved.was_maximized.store(true, Ordering::SeqCst);
+        let _ = window.unmaximize();
+    }
     let _ = window.set_fullscreen(true);
-    raise(&window);
-    let later = window.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(250));
-        if later.is_fullscreen().unwrap_or(false) {
-            raise(&later);
-        }
-    });
+    let _ = window.set_always_on_top(true);
+    let _ = window.set_focus();
     Ok(window.is_fullscreen().unwrap_or(false))
 }
 
@@ -427,13 +439,6 @@ pub fn checkpoint_focus_owner(
         ));
     }
     Ok(crate::services::focus_owner::current())
-}
-
-/// Brings the checkpoint window to the very front: off "always on top" and back on, then focus.
-fn raise(window: &tauri::WebviewWindow) {
-    let _ = window.set_always_on_top(false);
-    let _ = window.set_always_on_top(true);
-    let _ = window.set_focus();
 }
 
 #[cfg(test)]

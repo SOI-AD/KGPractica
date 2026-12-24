@@ -14,4 +14,4 @@ These can't be blocked. Windows gives apps no way to turn off its notifications 
 
 This is still not lockdown (AGENTS invariant 7). A learner can open Start and come back within 5 seconds uncounted; the window is short so that little can be done in it.
 
-The checkpoint window also goes full screen before it is raised and is raised again 250 ms later, because Windows kept the taskbar over a window that went full screen while it was already in front.
+The window opens maximized, and on Windows a maximized window that goes full screen keeps the taskbar over it until it is clicked. So the checkpoint first restores the window to normal, then makes it full screen, and maximizes it again when the checkpoint ends.

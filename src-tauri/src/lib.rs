@@ -42,6 +42,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::app_update::PendingAppUpdate::default())
         .manage(commands::authoring::PreviewWindow::default())
+        .manage(commands::progress::CheckpointWindow::default())
         .register_asynchronous_uri_scheme_protocol(protocol::SCHEME, protocol::handle)
         .setup(move |app| {
             let data_dir = app.path().app_data_dir()?;
