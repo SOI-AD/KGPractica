@@ -2813,7 +2813,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "age",
  "base64 0.23.1",
@@ -2849,7 +2849,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica-analytics"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "age",
  "base64 0.23.1",
@@ -2859,7 +2859,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica-content"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "dunce",
  "imagesize",
@@ -2876,7 +2876,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica-domain"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "proptest",
  "regex",
@@ -2890,7 +2890,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica-git"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "kgpractica-git",
  "regex",
@@ -2902,7 +2902,7 @@ dependencies = [
 
 [[package]]
 name = "kgpractica-store"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "kgpractica-domain",
  "rusqlite",

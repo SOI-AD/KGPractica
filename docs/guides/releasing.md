@@ -40,6 +40,12 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.7.1** (upgrade from 0.7.0). No migrations, no native changes.
+
+- [ ] Start 0.7.0 online after 0.7.1 is published: it asks "A new version of KGPractica is ready" by itself (ADR-0050); Install and restart reopens on 0.7.1.
+- [ ] In a checkpoint, pick an option, go to the next question and back: the choice is still there and the question shows as answered, with no Save button. Type an answer and press Finish at once: the confirm counts it as answered.
+- [ ] A Predict the output level and a checkpoint question with code show Copy but no Try it.
+
 **New in 0.7.0** (upgrade from 0.6.1). A new look only (ADR-0047): no migrations, no native changes.
 
 - [ ] The app opens in the new look: navy top bar, Anek Latin text (titles wide, numbers narrow). If the text falls back to a plain system font, the bundled font did not load.
