@@ -40,7 +40,7 @@ function PredictOutput({ data, disabled, feedback, onChange }: RendererProps<Pre
         <label htmlFor={id}>What it prints</label>
         <textarea
           id={id}
-          className="mono"
+          className="input mono"
           rows={5}
           value={output}
           disabled={disabled}

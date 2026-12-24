@@ -106,7 +106,14 @@ export function Shell({
             <ul>
               {sections.map(({ path, label }) => (
                 <li key={path}>
-                  <NavLink to={path}>{label}</NavLink>
+                  {/* Lessons, levels and checkpoints live under /learn: they are the course. */}
+                  {path === routes.course && location.pathname.startsWith("/learn/") ? (
+                    <NavLink to={path} aria-current="page">
+                      {label}
+                    </NavLink>
+                  ) : (
+                    <NavLink to={path}>{label}</NavLink>
+                  )}
                 </li>
               ))}
             </ul>

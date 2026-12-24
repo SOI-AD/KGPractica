@@ -48,6 +48,42 @@ fn practise(store: &mut Store, model: &CourseModel, module: &str, activity: &str
     .unwrap();
 }
 
+/// Opens every module's checkpoint, as finishing all its levels would (here through a placement
+/// that placed out every module), so a test can go straight to the checkpoint.
+fn levels_done(store: &Store, model: &CourseModel) {
+    placed_until(store, model, None);
+}
+
+/// Places out every module before `module` (all of them for `None`).
+fn placed_until(store: &Store, model: &CourseModel, module: Option<&str>) {
+    store
+        .record_placement(
+            &model.manifest.content_id,
+            &kgpractica_store::placements::PlacementRecord {
+                taken_at: T0.into(),
+                placed_module: module.map(str::to_owned),
+                answers: "[]".into(),
+            },
+        )
+        .unwrap();
+}
+
+#[test]
+fn the_checkpoint_waits_for_every_level() {
+    let model = fixture();
+    let mut store = Store::open_in_memory(T0).unwrap();
+    let v = view(&mut store, &model, "m1-basics", T0).unwrap();
+    assert!(!v.can_start);
+    assert!(v.blocked_reason.unwrap().contains("Finish every level"));
+    assert!(start(&mut store, &model, "m1-basics", T0).is_err());
+    // One level passed is not enough.
+    practise(&mut store, &model, "m1-basics", "mc-1", choose("a"));
+    assert!(!view(&mut store, &model, "m1-basics", T0).unwrap().can_start);
+    levels_done(&store, &model);
+    let v = view(&mut store, &model, "m1-basics", T0).unwrap();
+    assert!(v.can_start && v.blocked_reason.is_none());
+}
+
 #[test]
 fn accommodation_setting() {
     let store = Store::open_in_memory(T0).unwrap();
@@ -66,6 +102,7 @@ fn accommodation_setting() {
 fn intro_shows_the_effective_limit() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let v = view(&mut store, &model, "m1-basics", T0).unwrap();
     assert_eq!(
         (v.question_count, v.passing_percent, v.time_limit_minutes),
@@ -97,6 +134,7 @@ fn intro_shows_the_effective_limit() {
 fn a_session_keeps_its_order_hides_hints_and_reveals_nothing_while_open() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     assert_eq!(s.deadline.as_deref(), Some(at(1200).as_str()));
     let order: Vec<String> = s.questions.iter().map(|q| q.activity.id.clone()).collect();
@@ -184,6 +222,7 @@ fn a_session_keeps_its_order_hides_hints_and_reveals_nothing_while_open() {
 fn scoring_unanswered_questions_and_retakes() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     save_answer(
         &mut store,
@@ -270,6 +309,7 @@ fn scoring_unanswered_questions_and_retakes() {
 fn closing_the_app_does_not_pause_the_clock() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     save_answer(
         &mut store,
@@ -305,6 +345,7 @@ fn prerequisites_and_attempt_limits() {
     assert!(locked.blocked_reason.unwrap().contains("earlier modules"));
     assert!(start(&mut store, &model, "m2-data", T0).is_err());
 
+    levels_done(&store, &model);
     // Complete module 1, then use up module 2's three attempts.
     practise(&mut store, &model, "m1-basics", "mc-1", choose("a"));
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
@@ -403,6 +444,7 @@ fn progression_from_first_lesson_to_the_next_module() {
             .any(|a| a.title == "First steps" && a.earned_at.is_some())
     );
 
+    placed_until(&store, &model, Some("m2-data"));
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     save_answer(
         &mut store,
@@ -477,6 +519,7 @@ fn progression_from_first_lesson_to_the_next_module() {
 fn self_review_only_for_answers_in_the_open_attempt() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     let saved = save_answer(
         &mut store,
@@ -504,6 +547,7 @@ fn self_review_only_for_answers_in_the_open_attempt() {
 fn finishing_after_the_deadline_counts_as_expired() {
     let model = fixture();
     let mut store = Store::open_in_memory(T0).unwrap();
+    levels_done(&store, &model);
     let s = start(&mut store, &model, "m1-basics", T0).unwrap();
     // Within the grace period an answer is still accepted...
     save_answer(

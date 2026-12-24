@@ -364,12 +364,26 @@ pub fn view(
         .into_iter()
         .find(|m| m.module_id == module_id)
         .is_none_or(|m| m.unlocked);
+    // The checkpoint opens when every level is done (ADR-0025), or when the module was placed out
+    // or finished; the course path decides, so the page, the sidebar and here agree.
+    let levels_waiting = unlocked
+        && super::levels::course_path(store, model)?
+            .modules
+            .iter()
+            .find(|m| m.module_id == module_id)
+            .and_then(|m| m.checkpoint.as_ref())
+            .is_some_and(|c| c.state == super::levels::CheckpointState::Locked);
     let blocked_reason = if !unlocked {
         Some("Complete the earlier modules this one builds on first.".to_owned())
     } else if open.is_some() {
         None
+    } else if levels_waiting {
+        Some(
+            "Finish every level in this module first. The checkpoint opens after the last one."
+                .to_owned(),
+        )
     } else if a.attempt_limit.is_some_and(|limit| attempts_used >= limit) {
-        Some("You have used all the attempts for this assessment.".to_owned())
+        Some("You have used all the attempts for this checkpoint.".to_owned())
     } else {
         None
     };

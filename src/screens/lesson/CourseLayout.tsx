@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation, useParams } from "react-router";
@@ -18,6 +19,8 @@ import {
   QuizIcon,
 } from "../../ui/icons";
 import { coursePercent } from "../progress/coursePercent";
+import { getCoursePath } from "../../ipc/commands";
+import { coursePathKey } from "../level/LevelScreen";
 import { useCourseProgress } from "../progress/useCourseProgress";
 import { useLessonReading } from "./useLessonReading";
 import { useOutline } from "./useOutline";
@@ -71,6 +74,11 @@ export function CourseLayout({
   const location = useLocation();
   const outline = useOutline(course.content_id);
   const progress = useCourseProgress(course.content_id);
+  // Which checkpoints are open: only after every level of the module is done (ADR-0025).
+  const path = useQuery({
+    queryKey: coursePathKey(course.content_id),
+    queryFn: () => getCoursePath(course.content_id),
+  });
   const reading = useLessonReading(course.content_id);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [drawer, setDrawer] = useState(false);
@@ -91,6 +99,9 @@ export function CourseLayout({
         {modules.map((m, i) => {
           const p = byId.get(m.id);
           const locked = p?.unlocked === false;
+          const checkpointLocked =
+            locked ||
+            path.data?.modules.find((pm) => pm.module_id === m.id)?.checkpoint?.state === "locked";
           const expanded = open[m.id] ?? m.id === moduleId;
           const listId = `side-${m.id}`;
           return (
@@ -151,9 +162,9 @@ export function CourseLayout({
                       </li>
                     ))}
                   {p?.has_assessment &&
-                    (locked ? (
+                    (checkpointLocked ? (
                       <li>
-                        <span className="side-locked">
+                        <span className="side-locked" title="Opens after the last level">
                           <QuizIcon />
                           <span>Checkpoint</span>
                           <Status done={false} locked />

@@ -193,6 +193,70 @@ describe("Course overview and lessons", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("keeps a checkpoint locked in the contents until every level is done", async () => {
+    setup({
+      get_course_progress: () => ({
+        content_id: "python-basics",
+        xp: 0,
+        frozen_xp: 0,
+        integrity_flags: [],
+        completed_modules: 0,
+        achievements: [],
+        next: { kind: "level", module_id: "m1", title: "Values", activity_id: "v-2", number: 2 },
+        modules: [
+          {
+            module_id: "m1",
+            title: "Values",
+            unlocked: true,
+            waiting_for: [],
+            activities_total: 3,
+            activities_passed: 1,
+            activities_mastered: 0,
+            required_total: 1,
+            required_passed: 0,
+            started: true,
+            has_assessment: true,
+            minimum_assessment_percent: 70,
+            best_assessment_percent: null,
+            complete: false,
+            mastered: false,
+          },
+        ],
+      }),
+      get_course_path: () => ({
+        modules: [
+          {
+            module_id: "m1",
+            title: "Values",
+            description: "",
+            estimated_minutes: 10,
+            unlocked: true,
+            waiting_for: [],
+            placed_out: false,
+            complete: false,
+            mastered: false,
+            levels: [],
+            checkpoint: { state: "locked", best_percent: null, minimum_percent: 70 },
+          },
+        ],
+        current: { kind: "done" },
+        placement: {
+          available: false,
+          offered: false,
+          taken: false,
+          question_count: 0,
+          placed_module_title: null,
+        },
+      }),
+    });
+    await userEvent.click(await screen.findByRole("link", { name: "Course" }));
+    await userEvent.click(await screen.findByRole("link", { name: /^Read the lesson: Values/ }));
+    const side = await screen.findByRole("navigation", { name: "Course contents" });
+    expect(await within(side).findByText("Checkpoint")).not.toHaveAttribute("href");
+    expect(within(side).queryByRole("link", { name: /^Checkpoint/ })).toBeNull();
+    expect(side).toHaveTextContent("Checkpoint, locked");
+  });
+
   it("lists modules in order and opens a lesson", async () => {
     const { container } = setup();
     await userEvent.click(await screen.findByRole("link", { name: "Course" }));

@@ -2284,21 +2284,34 @@ textarea.mono {
 .assessment-count {
   font-weight: 700;
 }
+/* Time left: an ink-ruled cell, labelled; amber only from 5 minutes left. */
 .timer {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 1.05rem;
-  font-weight: 700;
+  gap: var(--space-2);
   padding: 4px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
+  border: var(--rule) solid var(--color-rule);
+  background: var(--color-surface);
+}
+.timer svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--color-text-muted);
+}
+.timer-label {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+.timer-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .timer-low {
-  background: var(--color-warning-soft, var(--color-surface-raised));
+  border-color: var(--color-warning);
 }
-.timer-low .timer-value {
+.timer-low .timer-value,
+.timer-low svg {
   color: var(--color-warning);
 }
 .question-nav ol {
@@ -2309,12 +2322,15 @@ textarea.mono {
   padding: 0;
   margin: var(--space-4) 0;
 }
+/* Question cells (press grammar): unanswered a keyline, answered solid navy with a tick, the
+   one you are on a red frame. */
 .q-dot {
+  position: relative;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 0;
   border: 1.5px solid var(--color-border-strong);
   background: var(--color-surface);
   color: var(--color-text-muted);
@@ -2331,10 +2347,21 @@ textarea.mono {
   border-color: var(--color-primary);
   color: var(--color-on-primary);
 }
+.q-dot svg {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+}
 .q-dot[aria-current="step"] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
+  border: 3px solid var(--color-ink-red);
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+}
+.q-dot.is-answered[aria-current="step"] {
+  box-shadow:
+    inset 0 0 0 2px var(--color-surface),
+    inset 0 0 0 40px var(--color-primary);
 }
 .quiz-actions {
   margin-top: var(--space-5);
@@ -5647,6 +5674,20 @@ a.level-label.is-done:hover {
    ruled in amber and keeps its number, so it is noticed without alarm. */
 .watch-strip {
   margin: 0 0 var(--space-2);
+}
+/* Nothing noted: one quiet line under the bar, not a panel (critique F2). */
+.watch-line {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+/* The checkpoint rules sit in the intro card under a rule, without a box of their own (F51). */
+.quiz-intro-rules {
+  padding-top: var(--space-4);
+  border-top: var(--rule-thin) solid var(--color-border);
+}
+.quiz-intro-result {
+  font-weight: 650;
 }
 .watch-strip dd {
   font-variant-numeric: tabular-nums;

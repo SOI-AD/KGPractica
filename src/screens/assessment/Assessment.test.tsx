@@ -162,6 +162,27 @@ describe("Assessment screen", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("says the result in words and warns before the last try", async () => {
+    setup({ get_assessment: () => intro({ attempts_used: 2 }) });
+    expect(
+      await screen.findByText("Not passed yet: your best is 50%, and 70% passes."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("This is your last try.");
+  });
+
+  it("won't start before the levels are done, and says why", async () => {
+    setup({
+      get_assessment: () =>
+        intro({
+          can_start: false,
+          blocked_reason:
+            "Finish every level in this module first. The checkpoint opens after the last one.",
+        }),
+    });
+    expect(await screen.findByText(/Finish every level in this module first/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start the checkpoint" })).toBeNull();
+  });
+
   it("asks before starting the timer, then saves answers without revealing them", async () => {
     const { calls } = setup({
       get_assessment: () => intro(),
@@ -195,9 +216,15 @@ describe("Assessment screen", () => {
       response: { kind: "choice", selected: "a" },
     });
 
+    // Next is the main action until the last question; there, Finish says what is unanswered.
+    expect(screen.getByRole("button", { name: "Next question" })).toHaveClass("btn-primary");
+    expect(screen.getByRole("button", { name: "Finish the checkpoint" })).not.toHaveClass(
+      "btn-primary",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Next question" }));
     expect(screen.getByText("Is 3 even?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Finish the checkpoint" }));
+    expect(screen.queryByRole("button", { name: "Next question" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Finish (1 not answered)" }));
     const confirm = screen.getByRole("dialog", { name: "Finish the checkpoint?" });
     expect(confirm).toHaveTextContent("1 question has no saved answer and will score 0.");
     await userEvent.click(within(confirm).getByRole("button", { name: "Finish and hand in" }));
@@ -346,7 +373,9 @@ describe("Assessment screen", () => {
 });
 
 describe("Windows pop-ups during a checkpoint (ADR-0049)", () => {
+  /** "0" while the quiet line says nothing is noted, otherwise the count in its cell. */
   function leftCount() {
+    if (screen.queryByText(/nothing noted/)) return "0";
     return screen.getByText("Times you left the window").nextElementSibling?.textContent;
   }
 

@@ -1,3 +1,4 @@
+import { useOutline } from "../lesson/useOutline";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -14,7 +15,9 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircleIcon,
+  CheckIcon,
   CircleIcon,
+  ClockIcon,
   PlayIcon,
   QuizIcon,
   XCircleIcon,
@@ -103,8 +106,8 @@ export function Timer({ deadline, onExpire }: { deadline: string; onExpire: () =
           : "";
   return (
     <div className={`timer${remaining <= 300 ? " timer-low" : ""}`}>
-      <span className="visually-hidden">Time left: </span>
-      <span aria-hidden="true">⏱ </span>
+      <ClockIcon />
+      <span className="timer-label">Time left</span>
       <span className="timer-value">{clock(remaining)}</span>
       <span className="visually-hidden" role="status">
         {announcement}
@@ -135,6 +138,8 @@ function Intro({
 }) {
   const [confirm, setConfirm] = useState(false);
   const timed = view.effective_limit_seconds !== null;
+  const lastTry =
+    view.can_start && view.attempt_limit !== null && view.attempt_limit - view.attempts_used === 1;
   return (
     <section className="card quiz-intro" aria-labelledby="intro-title">
       <div className="quiz-intro-head">
@@ -181,12 +186,22 @@ function Intro({
           </div>
         )}
       </dl>
+      {view.best_percent !== null && view.best_percent < view.passing_percent && (
+        <p className="quiz-intro-result">
+          Not passed yet: your best is {view.best_percent}%, and {view.passing_percent}% passes.
+        </p>
+      )}
       <p>
-        Each answer is saved as soon as you give it, and you can go back to any question before you
-        finish.
+        Press <strong>Save answer</strong> on each question. You can change a saved answer, and go
+        back to any question, until you finish.
         {timed && " The timer starts when you begin and keeps running, even if you close the app."}
       </p>
-      <div className="notice-focus">
+      {lastTry && (
+        <p className="notice-focus is-warning" role="note">
+          This is your last try. After it, this checkpoint can&apos;t be taken again.
+        </p>
+      )}
+      <div className="quiz-intro-rules">
         <p>
           While you take it, KGPractica fills the screen, and your trainer sees if you switch to
           another window.
@@ -477,28 +492,31 @@ function InProgress({
   }, [contentId, moduleId, session.session_id, onFinished]);
 
   const unanswered = session.questions.length - answered.size;
+  const last = index >= session.questions.length - 1;
   return (
     <div className="assessment">
-      <dl className="fact-grid watch-strip" aria-label="During this checkpoint">
-        <div>
-          <dt>Screen</dt>
-          <dd>
-            {guard.lock === "locked"
-              ? "Full screen"
-              : guard.lock === "locking"
-                ? "Starting…"
-                : "Not full screen"}
-          </dd>
-        </div>
-        <div className={guard.left > 0 ? "is-noted" : undefined}>
-          <dt>Times you left the window</dt>
-          <dd>{guard.left}</dd>
-        </div>
-        <div className={guard.stopped > 0 ? "is-noted" : undefined}>
-          <dt>Actions stopped</dt>
-          <dd>{guard.stopped}</dd>
-        </div>
-      </dl>
+      {guard.left + guard.stopped === 0 ? (
+        // Quiet while nothing has happened; the counts appear the moment something is noted.
+        <p className="watch-line">
+          {guard.lock === "locked"
+            ? "Full screen"
+            : guard.lock === "locking"
+              ? "Starting full screen…"
+              : "Not full screen"}{" "}
+          · nothing noted
+        </p>
+      ) : (
+        <dl className="fact-grid watch-strip" aria-label="Noted for your trainer">
+          <div className={guard.left > 0 ? "is-noted" : undefined}>
+            <dt>Times you left the window</dt>
+            <dd>{guard.left}</dd>
+          </div>
+          <div className={guard.stopped > 0 ? "is-noted" : undefined}>
+            <dt>Copy, paste or shortcuts blocked</dt>
+            <dd>{guard.stopped}</dd>
+          </div>
+        </dl>
+      )}
       <p className="watch-message" role="status">
         {guard.message}
       </p>
@@ -525,6 +543,7 @@ function InProgress({
                 onClick={() => setIndex(i)}
               >
                 {i + 1}
+                {answered.has(q.activity.id) && <CheckIcon />}
                 <span className="visually-hidden">
                   {answered.has(q.activity.id) ? ", answered" : ", not answered"}
                 </span>
@@ -537,10 +556,12 @@ function InProgress({
         <div className="card">
           <h2>Questions hidden</h2>
           <p>
-            You switched away from the checkpoint, and this was counted for your trainer. Click here
-            to come back.
+            You switched away from the checkpoint, and this was counted for your trainer.
             {session.deadline ? " The timer is still running." : ""}
           </p>
+          <Button variant="primary" onClick={() => window.focus()}>
+            Back to the checkpoint
+          </Button>
         </div>
       ) : guard.paused ? (
         <div className="card" role="status">
@@ -579,15 +600,23 @@ function InProgress({
         <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>
           <ArrowLeftIcon /> Previous question
         </Button>
-        <Button
-          onClick={() => setIndex(index + 1)}
-          disabled={index >= session.questions.length - 1}
-        >
-          Next question <ArrowRightIcon />
-        </Button>
+        {!last && (
+          <Button variant="primary" onClick={() => setIndex(index + 1)}>
+            Next question <ArrowRightIcon />
+          </Button>
+        )}
         <span className="spacer" />
-        <Button variant="primary" onClick={() => setConfirm(true)} disabled={finishing}>
-          {finishing ? "Finishing…" : "Finish the checkpoint"}
+        {/* Finishing is the main action only on the last question, so it isn't pressed early. */}
+        <Button
+          variant={last ? "primary" : "secondary"}
+          onClick={() => setConfirm(true)}
+          disabled={finishing}
+        >
+          {finishing
+            ? "Finishing…"
+            : unanswered > 0 && last
+              ? `Finish (${String(unanswered)} not answered)`
+              : "Finish the checkpoint"}
         </Button>
       </div>
       {error && (
@@ -791,6 +820,9 @@ export function AssessmentScreen({ contentId }: { contentId: string }) {
     queryFn: () => getAssessment(contentId, moduleId),
     refetchOnWindowFocus: false,
   });
+  // The module's name, so the page says which checkpoint this is.
+  const outline = useOutline(contentId);
+  const moduleTitle = outline.data?.modules.find((m) => m.id === moduleId)?.title;
   const [session, setSession] = useState<SessionView | null>(null);
   const [result, setResult] = useState<AssessmentResult | null>(null);
   const [starting, setStarting] = useState(false);
@@ -850,6 +882,12 @@ export function AssessmentScreen({ contentId }: { contentId: string }) {
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link to={routes.course}>Course</Link>
         <span aria-hidden="true"> / </span>
+        {moduleTitle && (
+          <>
+            <Link to={routes.lesson(moduleId)}>{moduleTitle}</Link>
+            <span aria-hidden="true"> / </span>
+          </>
+        )}
         <span>Checkpoint</span>
       </nav>
       <h1>{view.data.title}</h1>
