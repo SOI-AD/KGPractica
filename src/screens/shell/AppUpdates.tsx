@@ -5,7 +5,10 @@ import type { AppError } from "../../ipc/bindings/AppError";
 import type { AvailableUpdate } from "../../ipc/bindings/AvailableUpdate";
 import type { DownloadProgress } from "../../ipc/bindings/DownloadProgress";
 import type { UpdaterStatus } from "../../ipc/bindings/UpdaterStatus";
+import { useLocation } from "react-router";
+import { routes } from "../../app/routes";
 import { Button } from "../../ui/components/Button";
+import { Dialog } from "../../ui/components/Dialog";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 
 export interface AppUpdateServices {
@@ -37,7 +40,7 @@ function percent(p: DownloadProgress | null): string {
   return `Downloading… ${String(Math.round(p.downloaded / 1024 / 1024))} MB`;
 }
 
-/** Settings → App updates: manual by default; installing is always the learner's choice. */
+/** Settings → App updates: a check at every start unless turned off; installing is always the learner's choice. */
 export function AppUpdates({
   services,
   version,
@@ -158,19 +161,102 @@ export function AppUpdates({
   );
 }
 
-/** Runs the opt-in startup check once; the result shows on Home and in Settings. */
-export function useStartupUpdateCheck(services: AppUpdateServices): void {
+/**
+ * Checks once at start and returns a newer signed version if there is one (ADR-0050). On unless
+ * the learner turned it off in Settings. A failed check (offline) stays quiet.
+ */
+export function useStartupUpdateCheck(services: AppUpdateServices): AvailableUpdate | null {
   const queryClient = useQueryClient();
   const status = useQuery({ queryKey: APP_UPDATE_KEY, queryFn: services.status });
   const done = useRef(false);
+  const [found, setFound] = useState<AvailableUpdate | null>(null);
   useEffect(() => {
     const s = status.data;
     if (done.current || !s?.configured || !s.auto_check) return;
     done.current = true;
-    // A failed check (offline) stays quiet; the learner can check from Settings.
     services
       .check()
-      .then(() => queryClient.invalidateQueries({ queryKey: APP_UPDATE_KEY }))
+      .then((update) => {
+        setFound(update);
+        return queryClient.invalidateQueries({ queryKey: APP_UPDATE_KEY });
+      })
       .catch(() => undefined);
   }, [status.data, services, queryClient]);
+  return found;
+}
+
+/** True while a checkpoint or the placement test is open: nothing may interrupt it. */
+function inTest(pathname: string): boolean {
+  return (
+    document.documentElement.dataset.checkpoint === "locked" ||
+    /^\/learn\/[^/]+\/quiz/.test(pathname) ||
+    pathname.startsWith(routes.placement)
+  );
+}
+
+/**
+ * Asks to install a newer version when the app starts (ADR-0050), so nobody stays on an old one
+ * without knowing. It waits until any checkpoint is over. "Later" asks again at the next start;
+ * installing is always the learner's choice, and nothing installs by itself.
+ */
+export function UpdatePrompt({ services }: { services: AppUpdateServices }) {
+  const found = useStartupUpdateCheck(services);
+  const location = useLocation();
+  const [later, setLater] = useState(false);
+  const [progress, setProgress] = useState<DownloadProgress | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  if (!found || later || inTest(location.pathname)) return null;
+  const installing = progress !== undefined;
+
+  async function install() {
+    setError(null);
+    setProgress(null);
+    try {
+      // KGPractica restarts when this finishes.
+      await services.install(setProgress);
+    } catch (e: unknown) {
+      setError(errorText(e));
+      setProgress(undefined);
+    }
+  }
+
+  return (
+    <Dialog
+      title="A new version of KGPractica is ready"
+      onCancel={() => {
+        if (!installing) setLater(true);
+      }}
+      actions={
+        <>
+          <Button variant="primary" disabled={installing} onClick={() => void install()}>
+            {installing ? "Installing…" : "Install and restart"}
+          </Button>
+          <Button disabled={installing} onClick={() => setLater(true)}>
+            Later
+          </Button>
+        </>
+      }
+    >
+      <p>
+        Version {found.version} is ready. You have {found.current_version}. Please install it so you
+        have the latest fixes and course features.
+      </p>
+      {found.notes && (
+        <>
+          <h3>What&apos;s new</h3>
+          <p className="release-notes">{found.notes}</p>
+        </>
+      )}
+      <p className="muted">
+        It takes a minute. KGPractica saves your progress and restarts. Your courses and answers
+        stay as they are.
+      </p>
+      {installing && <p role="status">{percent(progress)}</p>}
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+    </Dialog>
+  );
 }

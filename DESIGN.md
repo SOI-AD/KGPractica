@@ -114,6 +114,7 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - If an integrity flag exists (ADR-0014), a banner that cannot be dismissed states factually what was detected, when, and which assessments are void and must be retaken.
 - Separate GitHub status: not connected, connected, pending submission, or up to date.
 - App update status must not be confused with content update status.
+- When a newer app version exists, a dialog asks at start (ADR-0050): "A new version of KGPractica is ready", the release notes as plain text, then **Install and restart** or **Later**. It waits while a checkpoint or the placement test is open. Later asks again at the next start.
 
 ### Course overview: the path (ADR-0025)
 - A banner with the course title, description, facts (modules, time, level, version), progress as level cells, and Continue.

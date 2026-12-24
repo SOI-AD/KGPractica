@@ -14,6 +14,8 @@ import type { CourseList } from "./ipc/bindings/CourseList";
 import { getDisplaySettings, listCourses, selectCourse } from "./ipc/commands";
 import { routes } from "./app/routes";
 import { Shell } from "./screens/shell/Shell";
+import { UpdatePrompt } from "./screens/shell/AppUpdates";
+import { APP_UPDATE_SERVICES } from "./screens/shell/appUpdateServices";
 import { CourseGate } from "./screens/welcome/FinishSetup";
 import { turnSendingOff } from "./screens/submissions/autoSubmit";
 import { WelcomeScreen } from "./screens/welcome/WelcomeScreen";
@@ -27,7 +29,19 @@ const TeachScreen = lazy(async () => ({
   default: (await import("./screens/shell/TeachScreen")).TeachScreen,
 }));
 
+/** The screens, and the app-wide prompt to install a newer version (ADR-0050). */
 function Root() {
+  const courses = useQuery<CourseList, AppError>({ queryKey: COURSES_KEY, queryFn: listCourses });
+  return (
+    <>
+      <Screens />
+      {/* Not in a teacher's preview window: it does nothing in the background (ADR-0043). */}
+      {courses.data && !courses.data.preview && <UpdatePrompt services={APP_UPDATE_SERVICES} />}
+    </>
+  );
+}
+
+function Screens() {
   const location = useLocation();
   const navigate = useNavigate();
   const client = useQueryClient();

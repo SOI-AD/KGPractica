@@ -6,7 +6,8 @@ export type UpdaterStatus = {
  */
 configured: boolean, 
 /**
- * Check once at startup (off unless the learner turns it on).
+ * Check once at every start, and ask to install a newer version (ADR-0050). On unless the
+ * learner turns it off in Settings.
  */
 auto_check: boolean, last_checked: string | null, 
 /**

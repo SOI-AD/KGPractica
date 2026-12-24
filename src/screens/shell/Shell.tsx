@@ -33,8 +33,6 @@ import { SettingsScreen } from "./SettingsScreen";
 import { HelpSheet } from "../../ui/components/HelpSheet";
 import { HelpScreen } from "../help/HelpScreen";
 import { IntegrityCheck } from "../progress/IntegrityNotices";
-import { useStartupUpdateCheck } from "./AppUpdates";
-import { APP_UPDATE_SERVICES } from "./appUpdateServices";
 import { BrandMark } from "../../ui/components/BrandMark";
 import { SaveStatus } from "../submissions/SaveStatus";
 
@@ -62,7 +60,6 @@ const nothing = () => undefined;
 
 /** What the app does by itself while a student learns. */
 function Background({ contentId }: { contentId: string }) {
-  useStartupUpdateCheck(APP_UPDATE_SERVICES);
   // A send that couldn't reach GitHub earlier goes now (ADR-0027).
   useRetryWaitingSend(contentId, GITHUB_SERVICES);
   return null;

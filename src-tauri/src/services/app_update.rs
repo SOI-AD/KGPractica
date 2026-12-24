@@ -48,7 +48,8 @@ impl UpdaterConfig {
 pub struct UpdaterStatus {
     /// Updates are set up in this build.
     pub configured: bool,
-    /// Check once at startup (off unless the learner turns it on).
+    /// Check once at every start, and ask to install a newer version (ADR-0050). On unless the
+    /// learner turns it off in Settings.
     pub auto_check: bool,
     pub last_checked: Option<String>,
     /// The newest version found at the last check, if newer than this one.
@@ -59,7 +60,10 @@ const KEY: &str = "app_updates";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Saved {
-    auto_check: bool,
+    /// The learner's choice about the startup check; `None` (never chosen) means on. A new key,
+    /// so the `auto_check: false` that earlier versions saved by default doesn't keep it off.
+    #[serde(default)]
+    check_at_start: Option<bool>,
     last_checked: Option<String>,
     available: Option<String>,
 }
@@ -80,7 +84,7 @@ pub fn status(store: &Store, configured: bool) -> AppResult<UpdaterStatus> {
     let s = saved(store)?;
     Ok(UpdaterStatus {
         configured,
-        auto_check: s.auto_check,
+        auto_check: s.check_at_start.unwrap_or(true),
         last_checked: s.last_checked,
         // A version installed since is no longer "available".
         available: s
@@ -91,7 +95,7 @@ pub fn status(store: &Store, configured: bool) -> AppResult<UpdaterStatus> {
 
 pub fn set_auto_check(store: &Store, on: bool, configured: bool) -> AppResult<UpdaterStatus> {
     let mut s = saved(store)?;
-    s.auto_check = on;
+    s.check_at_start = Some(on);
     save(store, &s)?;
     status(store, configured)
 }
@@ -162,10 +166,14 @@ mod tests {
     }
 
     #[test]
-    fn auto_check_is_off_until_chosen_and_checks_are_remembered() {
+    fn startup_check_is_on_until_turned_off_and_checks_are_remembered() {
         let store = Store::open_in_memory("2026-12-14T00:00:00Z").unwrap();
         let s = status(&store, true).unwrap();
-        assert!(s.configured && !s.auto_check && s.last_checked.is_none());
+        assert!(s.configured && s.auto_check && s.last_checked.is_none());
+        assert!(!set_auto_check(&store, false, true).unwrap().auto_check);
+        // A check doesn't undo the learner's choice.
+        record_check(&store, "2026-12-14T08:00:00Z", None).unwrap();
+        assert!(!status(&store, true).unwrap().auto_check);
         assert!(set_auto_check(&store, true, true).unwrap().auto_check);
         record_check(&store, "2026-12-14T09:00:00Z", Some("999.0.0")).unwrap();
         let s = status(&store, true).unwrap();
@@ -174,6 +182,21 @@ mod tests {
         // Once this version is current (or newer), it is no longer offered.
         record_check(&store, "2026-12-14T10:00:00Z", Some("0.0.1")).unwrap();
         assert!(status(&store, true).unwrap().available.is_none());
+    }
+
+    #[test]
+    fn a_setting_saved_by_an_earlier_version_turns_the_startup_check_on() {
+        // Earlier versions saved `auto_check: false` with every check, chosen or not.
+        let store = Store::open_in_memory("2026-12-14T00:00:00Z").unwrap();
+        store
+            .set_setting(
+                KEY,
+                r#"{"auto_check":false,"last_checked":"2026-12-01T09:00:00Z","available":null}"#,
+            )
+            .unwrap();
+        let s = status(&store, true).unwrap();
+        assert!(s.auto_check);
+        assert_eq!(s.last_checked.as_deref(), Some("2026-12-01T09:00:00Z"));
     }
 
     #[test]

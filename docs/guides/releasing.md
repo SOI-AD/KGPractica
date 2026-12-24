@@ -34,6 +34,7 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 **Upgrade from the previous release** (at least on Windows; ideally on Linux too):
 
 - [ ] Install the previous published release, install a course, complete activities, start and finish an assessment, and submit once.
+- [ ] Start the previous release (0.7.0 or later) online: the "A new version of KGPractica is ready" dialog appears by itself, with the notes (ADR-0050). Later closes it; it asks again at the next start.
 - [ ] Settings → App updates → Check: the new version is offered, with its notes.
 - [ ] Install and restart: the app reopens on the new version.
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
