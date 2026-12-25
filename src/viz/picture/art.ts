@@ -1,5 +1,5 @@
 /**
- * Ready-made objects and backdrops for viz:picture@1 (ADR-0056), drawn like a Sivakasi matchbox
+ * Ready-made objects and backdrops for viz:picture@1 (ADR-0056), drawn like a matchbox
  * label: flat ink, a bold line, halftone shade, and colour printed slightly off its line.
  *
  * An object is 100 high. It stands on y = 0, y is negative above it, and x = 0 is its middle.

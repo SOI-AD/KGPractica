@@ -1,4 +1,4 @@
-# 0047 · Visual identity for 0.7: Sivakasi Press
+# 0047 · Visual identity for 0.7: Offset Print
 
 Accepted. Replaces the visual direction in DESIGN.md §2 (the light, airy navy-gradient look of 0.1 to 0.6). Behaviour, wording, the information architecture and the accessibility rules do not change.
 
@@ -6,11 +6,11 @@ Accepted. Replaces the visual direction in DESIGN.md §2 (the light, airy navy-g
 
 The 0.6 interface reads as a generic learning app: white cards with soft shadows, lavender gradient washes, gradient initials on course covers, and an icon tile beside each number. Nothing in it belongs to KGPractica or to KiTE. For 0.7 the trainer asked for a full redesign with an identity of its own, keeping the KiTE navy and red.
 
-Three directions were sketched on the Course screen and compared with the category standard: Sivakasi Press, Record Note (the college lab record book), and Terminal Wayfinding (airport sign bands). The trainer chose Sivakasi Press.
+Three directions were sketched on the Course screen and compared with the category standard: Offset Print, Record Note (the college lab record book), and Terminal Wayfinding (airport sign bands). The trainer chose Offset Print.
 
 ## Decision
 
-The app is drawn like Tamil Nadu offset print (Sivakasi matchbox labels and uncut label sheets): flat spot ink on white stock.
+The app is drawn like Tamil Nadu offset print (matchbox labels and uncut label sheets): flat spot ink on white stock.
 
 - **Three inks.** KiTE navy `#2E276C` for the shell, finished work and the primary action. KiTE red `#DA2A28` for keylines, the current item and the "Next" tag. Red may now appear on controls, which replaces the 0.6 rule that kept it on the brand mark only. Red is never a fill for whole regions. Marigold (about `#F2A900`) is a third ink for at most one goal or reward block per screen. Exact values are set in `src/ui/tokens.css` and checked for contrast.
 - **Flat.** No gradients and no soft shadows. Panels are separated by 1 to 2 px ink rules. A label has a double frame (an outer navy rule and an inner red keyline) and cut marks at its corners.

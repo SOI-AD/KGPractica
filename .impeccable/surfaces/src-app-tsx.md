@@ -5,7 +5,7 @@ primary_target: "src/App.tsx"
 related_targets: ["src/screens/course/CourseScreen.tsx","src/screens/shell/HomeScreen.tsx","src/screens/level/LevelScreen.tsx","src/screens/teach","src/ui/tokens.css"]
 ---
 
-# App-wide visual world for 0.7 (Sivakasi Press)
+# App-wide visual world for 0.7 (Offset Print)
 
 Scope: every screen of the app (student side, Teach, Settings, first run). Mode: Operate. The lesson article is Read.
 Audience and job: see PRODUCT.md. Constraints: WCAG 2.1 AA, light, dark and high-contrast themes, reduced motion, plain language, offline (fonts bundled, nothing fetched).
@@ -21,7 +21,7 @@ STORY: a student sees at once what is printed (done), what is framed in red (nex
 
 FIRST VIEWPORT: a solid navy top bar, with the active link underlined in red. The course header is a double-framed label holding the title in wide type, with a 24-cell level counter on its right. Below it, the current module is a press sheet of seven level labels: done ones solid navy, the next one red-framed with Start, locked ones as keylines. Other modules are rows with mini cells. A marigold goal block sits on the right.
 
-FORM: candidate 6 of 7, Sivakasi offset print (matchbox labels, uncut label sheets). seed:f6faaa4a461cdadd
+FORM: candidate 6 of 7, offset print (matchbox labels, uncut label sheets). seed:f6faaa4a461cdadd
 
 SIGNATURE MOVE: the press sheet. Progress is drawn as a sheet of labels that get printed one by one: keyline, then red frame, then solid ink. It appears on the Course path, the level stepper, Home's continue block and the Teach course stages.
 

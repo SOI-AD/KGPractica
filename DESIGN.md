@@ -12,7 +12,7 @@
 6. **Accessible by default:** keyboard operation, readable contrast, scalable text, and reduced motion.
 7. **Content-driven:** screens render course data; they do not assume a Python-specific syllabus.
 
-## 2. Visual direction: Sivakasi Press (0.7, ADR-0047)
+## 2. Visual direction: Offset Print (0.7, ADR-0047)
 
 KGPractica looks like a printed label: flat spot inks on white paper, ruled lines, and square marks, in the KiTE college colours (PRODUCT.md). Progress is something you can count, printed cell by cell. Tokens live in `src/ui/tokens.css`; the shared press layer (top bar, buttons, badges, progress, tabs, markers) is in `src/ui/studio.css`; screens use only tokens.
 

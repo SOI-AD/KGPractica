@@ -52,7 +52,7 @@ not edited in substance; a later ADR supersedes them.
 | [0044](0044-submitting-a-course.md) | Submitting a course for approval | Accepted |
 | [0045](0045-writing-a-course-with-gemini.md) | Writing a course with Gemini in Teach | Accepted |
 | [0046](0046-approving-courses-in-teach.md) | Approving courses in Teach | Accepted |
-| [0047](0047-visual-identity-0-7.md) | Visual identity for 0.7: Sivakasi Press | Accepted |
+| [0047](0047-visual-identity-0-7.md) | Visual identity for 0.7: Offset Print | Accepted |
 | [0048](0048-teacher-setup.md) | Teachers set up the app too | Accepted |
 | [0049](0049-windows-popups-during-a-checkpoint.md) | Windows pop-ups during a checkpoint | Accepted |
 | [0050](0050-ask-to-update-at-start.md) | Ask to update when the app starts | Accepted |

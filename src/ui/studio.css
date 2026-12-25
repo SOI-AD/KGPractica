@@ -1,5 +1,5 @@
 /*
- * The press layer (ADR-0047, Sivakasi Press). Loaded after app.css: it prints the shared parts
+ * The press layer (ADR-0047, Offset Print). Loaded after app.css: it prints the shared parts
  * of every screen in flat spot ink (the app bar, type, buttons, labels, badges, progress, tabs,
  * dialogs, the setup steps) and holds a few layout rules that belong to no single screen.
  * Colours come from tokens.css only.
