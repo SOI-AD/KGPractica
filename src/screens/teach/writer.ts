@@ -16,7 +16,7 @@ export const WRITERS: Record<
   gemini: {
     name: "Gemini",
     about:
-      "Google’s AI writes the course here, inside KGPractica. You need a key; a free one works.",
+      "The easiest to start with. Google’s AI writes the course here, with no other window. You need a key; a free one works.",
     sent: "KGPractica sends this lesson plan, and later the course itself, to Google. With a free key, Google may use what you send to improve its products.",
   },
   claude_code: {
@@ -88,7 +88,7 @@ export interface Task {
   /** "Send this change to Codex", not "in Codex". */
   to?: boolean;
   /** For Gemini, when it reads better inside KGPractica. */
-  here?: string;
+  here?: string | undefined;
   /** The button that copies the instructions. */
   copy: string;
   /** What to say to a program or another tool. */
@@ -108,11 +108,14 @@ export interface HandOff {
   text: string;
   /** A change or correction, which does not move the course to a new stage. */
   change: boolean;
+  /** All that is left, so one finished module is not the end of it. */
+  all: boolean;
   before: Pick<DraftSummary, "stage" | "modules_written" | "modules_planned">;
 }
 
-/** Something new was written since the work was handed over. */
+/** The work that was handed over is written. A module counts once its last file is there. */
 export function hasArrived(work: HandOff, now: DraftSummary): boolean {
+  if (work.all) return now.stage === "course";
   return (
     work.before.stage !== now.stage ||
     work.before.modules_written !== now.modules_written ||
@@ -203,6 +206,7 @@ export function useSender({
         copied,
         text: task.say,
         change: ["change_outline", "change_module", "fix"].includes(task.work.kind),
+        all: task.work.kind === "rest",
         before: { stage, modules_written, modules_planned },
       });
     },

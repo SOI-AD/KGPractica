@@ -79,7 +79,7 @@ export function WriterQuestion({
   const programs = usePrograms();
   const save = useSetWriter(id);
   const [picked, setPicked] = useState<AiWriter | null>(null);
-  const value = picked ?? chosen ?? (connected ? "gemini" : (programs.data?.[0] ?? "gemini"));
+  const value = picked ?? chosen ?? "gemini";
   const state = (w: AiWriter) => {
     if (w === "gemini") return connected ? "Connected" : "Needs a key";
     if (!isProgram(w) || !programs.data) return null;
@@ -151,10 +151,9 @@ function Instructions({ text, start }: { text: string; start: boolean }) {
 }
 
 /** What to do in the program or tool that has the work now, until the teacher closes it. */
-export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: () => void }) {
+export function HandOffPanel({ draft }: { draft: DraftSummary }) {
   const [work, setWork] = useHandOff(draft.id);
   const [again, setAgain] = useState<boolean | null>(null);
-  const [looked, setLooked] = useState(false);
   if (!work) return null;
   const { name } = WRITERS[work.writer];
   const tool = work.writer === "other" ? "your AI tool" : name;
@@ -205,7 +204,7 @@ export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: (
           <li>
             {work.change
               ? "When it says that it is done, come back and check the course again."
-              : "When it says that it is done, come back here."}
+              : "Leave its window open while it works. What it finishes appears here by itself."}
           </li>
         </ol>
       )}
@@ -218,22 +217,16 @@ export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: (
         <Button onClick={() => void copyText(work.text).then(setAgain)}>
           {again ? "Copied" : "Copy the instructions again"}
         </Button>
-        {!work.change && !isNew && (
-          <Button
-            onClick={() => {
-              setLooked(true);
-              onLook();
-            }}
-          >
-            Look for new files
-          </Button>
-        )}
         <Button variant="ghost" onClick={() => setWork(null)}>
           {isNew || work.change ? "Done" : "Close"}
         </Button>
       </div>
       <p role="status" className="muted">
-        {looked && !isNew && "Nothing finished yet. This page also looks when you come back to it."}
+        {!isNew &&
+          !work.change &&
+          (work.all && draft.modules_planned !== null
+            ? `${String(draft.modules_written)} of ${String(draft.modules_planned)} modules finished. If ${tool} stopped early, close this box and go on from there.`
+            : "Nothing finished yet.")}
       </p>
     </section>
   );

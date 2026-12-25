@@ -74,15 +74,21 @@ export interface FullCheck {
   solutions: SolutionReport | null;
 }
 
+/** How often to look for what another program finished, in milliseconds. */
+const LOOK_EVERY = 3000;
+
 export const DRAFTS_KEY = ["drafts"] as const;
 
 /** The courses on this computer. The files change outside KGPractica, so focus reads them again. */
-export function useDrafts() {
+export function useDrafts(waiting?: (drafts: DraftSummary[]) => boolean) {
   return useQuery<DraftSummary[], AppError>({
     queryKey: DRAFTS_KEY,
     queryFn: listDrafts,
     refetchOnWindowFocus: "always",
     networkMode: "always",
+    // The teacher is in the other program's window meanwhile.
+    refetchInterval: ({ state }) => (state.data && waiting?.(state.data) ? LOOK_EVERY : false),
+    refetchIntervalInBackground: true,
   });
 }
 
@@ -92,7 +98,11 @@ export function useDrafts() {
  */
 export function DraftPage({ id }: { id: string }) {
   const client = useQueryClient();
-  const drafts = useDrafts();
+  const [away] = useHandOff(id);
+  const drafts = useDrafts((all) => {
+    const now = all.find((d) => d.id === id);
+    return !!now && !!away && !away.change && !hasArrived(away, now);
+  });
   const refresh = () => void client.invalidateQueries({ queryKey: DRAFTS_KEY });
   const ai = useAiProgress(refresh);
   const draft = drafts.data?.find((d) => d.id === id);
@@ -591,13 +601,7 @@ function DraftView({
               </div>
             )}
             {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
-            <HandOffPanel
-              draft={draft}
-              onLook={() => {
-                onChanged();
-                void outline.refetch();
-              }}
-            />
+            <HandOffPanel draft={draft} />
             {!choosing && asks && !writer && (
               <WriterQuestion id={draft.id} chosen={null} connected={connected} />
             )}

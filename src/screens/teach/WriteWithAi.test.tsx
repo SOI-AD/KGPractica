@@ -467,11 +467,11 @@ describe("writing with AI", () => {
 
   it("keeps the work in a program in sight until something new is there", async () => {
     const user = userEvent.setup();
-    let list = [draft({ stage: "modules", modules_written: 1, modules_planned: 2 })];
+    let list = [draft({ stage: "modules", modules_written: 1, modules_planned: 3 })];
     const got: unknown[] = [];
     open({
       ...OWN("codex"),
-      get_outline: () => outline([true, list[0]?.modules_written === 2]),
+      get_outline: () => outline([1, 2, 3].map((n) => n <= (list[0]?.modules_written ?? 0))),
       list_drafts: () => list,
       open_ai_program: ({ text }) => {
         got.push(text);
@@ -490,15 +490,53 @@ describe("writing with AI", () => {
     expect(screen.queryByRole("button", { name: /^Write “Module 2”/ })).toBeNull();
     await user.click(await stage("Outline"));
     expect(screen.getByText(opened)).toBeVisible();
-    await user.click(await button("Look for new files"));
-    expect(await screen.findByText(/Nothing finished yet/)).toBeVisible();
-    list = [draft({ stage: "modules", modules_written: 2, modules_planned: 2 })];
-    await user.click(await button("Look for new files"));
-    expect(await screen.findByText("New from Codex: 2 of 2 modules written.")).toBeVisible();
+    expect(screen.getByText("Nothing finished yet.")).toBeVisible();
+    // The page looks by itself; nobody has to ask for it.
+    list = [draft({ stage: "modules", modules_written: 2, modules_planned: 3 })];
+    expect(
+      await screen.findByText("New from Codex: 2 of 3 modules written.", {}, { timeout: 5000 }),
+    ).toBeVisible();
     await user.click(await button("Done"));
     await user.click(await stage("Modules"));
+    expect(await button("Write everything that is left in Codex")).toBeVisible();
+    // Back from another window with every module written: only the finish is left.
+    list = [draft({ stage: "modules", modules_written: 3, modules_planned: 3 })];
+    window.dispatchEvent(new Event("visibilitychange"));
     expect(await button("Put the course together in Codex")).toBeVisible();
   });
+
+  it("lets a program write everything that is left in one go", async () => {
+    const user = userEvent.setup();
+    let list = [draft({ stage: "outline", modules_written: 0, modules_planned: 2 })];
+    const got: string[] = [];
+    open({
+      ...OWN("codex"),
+      get_outline: () =>
+        outline([(list[0]?.modules_written ?? 0) > 0, (list[0]?.modules_written ?? 0) > 1]),
+      list_drafts: () => list,
+      open_ai_program: ({ text }) => {
+        got.push(String(text));
+        return true;
+      },
+    });
+    expect(await button("Write “Module 1” in Codex")).toBeVisible();
+    await user.click(await button("Write the whole course in Codex"));
+    expect(await screen.findByText(/^0 of 2 modules finished/)).toBeVisible();
+    expect(got[0]).toMatch(/each module that is not written yet.*then step 3/);
+    // One finished module can be read, but it is not the end of the work.
+    list = [draft({ stage: "modules", modules_written: 1, modules_planned: 2 })];
+    expect(
+      await screen.findByText(/^1 of 2 modules finished/, {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(await button("Read “Module 1”")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /in Codex$/ })).toBeNull();
+    // It stopped early: closing the box offers the rest.
+    await user.click(await button("Close"));
+    await user.click(await button("Write everything that is left in Codex"));
+    list = [draft({ stage: "course", modules_written: 2, modules_planned: 2 })];
+    expect(await screen.findByText(/^New from Codex/, {}, { timeout: 5000 })).toBeVisible();
+    expect(await button("Check my course")).toBeVisible();
+  }, 20_000);
 
   it("shows the text when it cannot be copied", async () => {
     const user = userEvent.setup();

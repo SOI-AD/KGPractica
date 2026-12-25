@@ -30,6 +30,7 @@ import {
   jobSize,
   limitText,
   liveText,
+  ALL_STEPS,
   nextStep,
   partLabel,
   progressText,
@@ -645,11 +646,26 @@ export function NextPart({
   const say = nextStep(draft);
   const copy = "Copy the instructions";
   const rest: Task = {
-    label: next ? "Write everything that is left" : "Put the course together",
-    copy,
-    say,
+    label: !next
+      ? "Put the course together"
+      : left.length === outline.modules.length
+        ? "Write the whole course"
+        : "Write everything that is left",
+    here: next ? "Write everything that is left" : undefined,
+    copy: next ? "Copy the instructions for everything" : copy,
+    say: next ? ALL_STEPS : say,
     work: { kind: "rest" },
   };
+  const one: Task = next
+    ? {
+        label: `Write “${next.title}”`,
+        copy: "Copy the instructions for one module",
+        say,
+        work: { kind: "next_module" },
+      }
+    : rest;
+  // Inside KGPractica one module at a time costs a click; in a program it costs a trip there.
+  const [first, second] = sender.mode === "here" ? [one, rest] : [rest, one];
   return (
     <>
       {onChangeFirst && (
@@ -658,19 +674,16 @@ export function NextPart({
         </p>
       )}
       <div className="btn-row">
-        <SendButton
-          sender={sender}
-          task={
-            next
-              ? { label: `Write “${next.title}”`, copy, say, work: { kind: "next_module" } }
-              : rest
-          }
-        />
-        {next && left.length > 1 && sender.mode === "here" && (
-          <SendButton sender={sender} task={rest} secondary />
-        )}
+        <SendButton sender={sender} task={first} />
+        {next && left.length > 1 && <SendButton sender={sender} task={second} secondary />}
         {onChangeFirst && <Button onClick={onChangeFirst}>Change something first</Button>}
       </div>
+      {sender.mode === "program" && next && (
+        <p className="muted">
+          You can leave it to work, and read each module here as it is finished. A long course can
+          reach your plan’s limit; then go on later from where it stopped.
+        </p>
+      )}
       {sender.mode === "here" && (
         <p className="muted">
           {next && jobSize(left.length)} If the limit is reached, everything written so far is kept

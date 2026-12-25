@@ -39,6 +39,10 @@ export function nextStep(draft: DraftSummary): string {
     : "Read AGENTS.md and do steps 2A, 2B and 2C for the next module.";
 }
 
+/** Everything after the outline in one go, which AGENTS.md otherwise stops after each step. */
+export const ALL_STEPS =
+  "Read AGENTS.md. Do steps 2A, 2B and 2C for each module that is not written yet, one module after another, and then step 3. The teacher asks for all of these now, so go on from one step to the next without stopping.";
+
 /** Step 5 of the template, with what the teacher wrote. */
 export function changeText(request: string, module = ""): string {
   const place = module ? ` for the module \`${module}\`` : "";
