@@ -769,6 +769,32 @@ fn every_step_only_sends_files_the_template_has() {
 }
 
 #[test]
+fn a_later_module_is_told_what_is_already_explained() {
+    let w = World::with_outline();
+    let mut outline: Value = serde_json::from_str(&w.get(OUTLINE)).unwrap();
+    outline["modules"][0]["sections"][0]["introduces"] = json!(["frame"]);
+    w.put(OUTLINE, &outline.to_string());
+    w.put(
+        "course/modules/m1-a/lesson.md",
+        "# A\n\nA **pixel** and **Frames**.\n",
+    );
+    let folder = w.folder();
+    let course = Course {
+        folder: &folder,
+        staging: w.dir.path(),
+    };
+    let plan = course.outline().unwrap().unwrap();
+    let prompt = |step: Step| course.prompt(&step, Some(&plan)).unwrap();
+    for step in [Step::Tasks(1), Step::Lesson(1), Step::Cards(1)] {
+        assert!(prompt(step).contains("do not explain them again: frame, pixel."));
+    }
+    assert!(!prompt(Step::Lesson(0)).contains("already explained these words"));
+    // The app writes the other files itself.
+    let cards = prompt(Step::Cards(0));
+    assert!(cards.contains("## `module.json`") && !cards.contains("## `course/manifest.json`"));
+}
+
+#[test]
 fn a_step_is_sent_only_the_formats_it_needs() {
     let w = World::with_outline();
     let folder = w.folder();

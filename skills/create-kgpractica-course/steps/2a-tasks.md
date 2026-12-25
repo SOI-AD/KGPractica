@@ -12,6 +12,7 @@ You work on **one** module. Its ID is written as `<module>` below.
 ## Do this in order
 
 1. Find the module in the blueprint. Its `levels` and `checkpoint` are your list of tasks. Use the same IDs and types. Do not add or leave out any.
+   Then list what students know by now: `introduces` of this module's sections and of all earlier modules. Your tasks may use only this. If a task needs something else, make the task simpler.
 2. **Datasets** first, if there are any.
 3. For each `code-editor`, `debugging`, `project-step` and `sql-query`:
    1. Write the **correct solution**. Save it as `authoring/solutions/<module>/<task-id>.py`, `.sql` or `.c`. For a project step, save the folder `authoring/solutions/<module>/<task-id>/` with **all** project files as they are after this step.
@@ -58,7 +59,8 @@ You work on **one** module. Its ID is written as `<module>` below.
 - [ ] Does every task have `title`, `prompt`, 2 or 3 `hints` and `explanation`?
 - [ ] Does the prompt say exactly what to write: the function's name, its inputs, what it returns or prints?
 - [ ] Is every expected output exactly what the solution prints?
-- [ ] Does the task use only what this module or an earlier one teaches?
+- [ ] Is every technical word, formula, unit and Python feature in a task introduced in this module or an earlier one?
+- [ ] Does each hands-on task ask for one new thing at most, in plain words?
 - [ ] Does every `dataset` have a file with that name?
 - [ ] Is the JSON correct? Look at the table in `AGENTS.md` again, above all `\n`, `\"` and `\\`.
 

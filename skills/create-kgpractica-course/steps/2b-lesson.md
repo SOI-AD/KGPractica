@@ -9,7 +9,7 @@ The tasks of this module already exist. The lesson teaches what they need, and n
 
 ## Do this in order
 
-1. Read the module's `sections` in the blueprint and its tasks in `activities.json`.
+1. Read the module's `sections` in the blueprint and its tasks in `activities.json`. List every technical word, formula, unit and Python feature that the tasks and the checkpoint use. What earlier modules explained is known. **Everything else must be explained in this lesson**, with a small example, in the section where it fits.
 2. Write one `## ` section for each entry of `sections`, in the same order. Use the pattern in `guide/lesson.md`.
 3. For each section, add the visual that the blueprint names. The names `python-trace`, `sql-steps`, `mermaid` and `code` are code blocks inside `lesson.md`. All others are `:::interactive` blocks with a data file.
 4. Write the data file for each block. Copy the fields from `guide/visuals.md` and change all the content. Take the most time for each `picture`, and go through the five questions in `guide/picture.md`.
@@ -27,6 +27,7 @@ The tasks of this module already exist. The lesson teaches what they need, and n
 - [ ] Does every slider change something that can be seen?
 - [ ] Are there at least 3 different kinds of visuals?
 - [ ] Is every number and output in a visual correct?
-- [ ] Is every new word explained?
+- [ ] Is everything that the tasks need explained here or in an earlier module?
+- [ ] Is every new word explained and written in **bold** once, and nothing explained again that an earlier module explained?
 
 Then stop.

@@ -1243,6 +1243,33 @@ fn quality_reports_what_validation_allows() {
 }
 
 #[test]
+fn quality_finds_words_taught_twice_and_unprepared_project_steps() {
+    use kgpractica_content::quality::check;
+    let c = Course::new();
+    let find = |code: &str| -> Vec<(Option<String>, String)> {
+        check(&c.load().model.expect("still valid"))
+            .findings
+            .into_iter()
+            .filter(|f| f.code == code)
+            .map(|f| (f.module_id, f.message))
+            .collect()
+    };
+    assert_eq!(find("explained_twice"), []);
+    append_lesson(&c, "## New\n\nA **zebra word** is new.\n");
+    let later = "modules/m2-data/lesson.md";
+    let text = std::fs::read_to_string(c.root.join(later)).unwrap();
+    c.write(
+        later,
+        format!("{text}\n\nAgain, **zebra words** are new.\n"),
+    );
+    let found = find("explained_twice");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0.as_deref(), Some("m2-data"));
+    assert!(found[0].1.contains("zebra words"), "{found:?}");
+    assert!(!find("no_card_before_project").is_empty());
+}
+
+#[test]
 fn quality_asks_for_pictures_that_work() {
     use kgpractica_content::quality::check;
     let codes = |c: &Course, module: &str| -> Vec<String> {

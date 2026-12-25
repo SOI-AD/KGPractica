@@ -104,6 +104,9 @@ pub struct SectionPlan {
     /// The kind of visual, such as `lab`.
     #[serde(default)]
     pub visual: String,
+    /// What it explains for the first time in the course.
+    #[serde(default)]
+    pub introduces: Vec<String>,
 }
 
 /// A level, or a checkpoint task (which has no rating).
@@ -173,6 +176,17 @@ pub fn parse(text: &str) -> Result<Blueprint, Vec<String>> {
     }
 }
 
+/// A word in the form in which two spellings are the same: "Pixels" and "pixel".
+pub fn term(word: &str) -> String {
+    let word = word
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != ')')
+        .to_lowercase();
+    match word.strip_suffix('s') {
+        Some(one) if one.len() > 2 && !one.ends_with('s') => one.to_owned(),
+        _ => word,
+    }
+}
+
 /// What the schema cannot say. A mistake here would break every module written from the outline.
 fn rules(plan: &Blueprint) -> Vec<String> {
     let mut out = Vec::new();
@@ -182,6 +196,7 @@ fn rules(plan: &Blueprint) -> Vec<String> {
     }
     let mut modules: HashMap<&str, &ModulePlan> = HashMap::new();
     let mut tasks: HashSet<&str> = HashSet::new();
+    let mut explained: HashMap<String, &str> = HashMap::new();
     for (i, m) in plan.modules.iter().enumerate() {
         let id = &m.id;
         if usize::try_from(m.order) != Ok(i + 1) {
@@ -193,6 +208,13 @@ fn rules(plan: &Blueprint) -> Vec<String> {
                 "The ID of module `{id}` must start with `m{}-`.",
                 i + 1
             ));
+        }
+        for word in m.sections.iter().flat_map(|s| &s.introduces) {
+            if let Some(first) = explained.insert(term(word), id) {
+                out.push(format!(
+                    "“{word}” is under `introduces` in module `{first}` and again in module `{id}`. Introduce it once, where it is needed first. Later sections only use it."
+                ));
+            }
         }
         for p in &m.prerequisites {
             if !modules.contains_key(p.as_str()) {
@@ -334,6 +356,19 @@ mod tests {
     fn a_sound_outline_is_read() {
         let plan = parse(&outline().to_string()).unwrap();
         assert_eq!(plan.modules[0].levels.len(), 3);
+    }
+
+    #[test]
+    fn a_word_is_introduced_only_once() {
+        let mut plan = outline();
+        let section = |words: Value| json!({"title": "t", "idea": "i", "visual": "sort", "student_does": "d", "introduces": words});
+        plan["modules"][0]["sections"] =
+            json!([section(json!(["Pixel", "int()"])), section(json!(["mask"]))]);
+        assert!(parse(&plan.to_string()).is_ok());
+        plan["modules"][0]["sections"][1] = section(json!(["pixels"]));
+        let problems = parse(&plan.to_string()).unwrap_err();
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("“pixels”"), "{problems:?}");
     }
 
     #[test]

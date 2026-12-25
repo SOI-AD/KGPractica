@@ -30,6 +30,8 @@ You get a report. Each line names a file or module and a problem.
 | Nothing to try | A section has only text | Add a panel that fits the idea |
 | Levels hands-on | Too many quiz levels | Replace a quiz with a task from the level plan |
 | Without an explanation, without hints | The field is missing | Write it |
+| `explained_twice` | An earlier module explained this word | Use the word without its definition and without bold, and say what is new here |
+| `no_card_before_project` | The student starts a project step unprepared | Write a learn card that shows the technique on a smaller example, and name it in `module.json` |
 | `solution_fails` | One of the two is wrong | Read the prompt, work out the right result, and correct the wrong one |
 | `starter_passes` | The student has nothing to do | Take the important part out of the starter |
 

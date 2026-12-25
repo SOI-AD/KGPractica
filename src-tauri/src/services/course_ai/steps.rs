@@ -163,6 +163,26 @@ impl Course<'_> {
         last.map_or_else(|| Ok(Files::new()), |dir| self.files_in(&dir))
     }
 
+    /// What the modules before module `i` explain: as planned, and as their lessons really do.
+    fn explained_before(&self, plan: &Blueprint, i: usize) -> Vec<String> {
+        let mut seen = BTreeSet::new();
+        plan.modules[..i]
+            .iter()
+            .flat_map(|m| {
+                let lesson = self
+                    .read(&format!("{}/lesson.md", module_dir(m)))
+                    .unwrap_or_default();
+                m.sections
+                    .iter()
+                    .flat_map(|s| s.introduces.clone())
+                    .chain(quality::explained(&lesson))
+                    .collect::<Vec<_>>()
+            })
+            .filter(|word| seen.insert(blueprint::term(word)))
+            .take(MAX_KNOWN_WORDS)
+            .collect()
+    }
+
     /// The instructions and the files for one step. `plan` is the outline, for module steps.
     pub fn prompt(&self, step: &Step, plan: Option<&Blueprint>) -> AppResult<String> {
         let (guides, task): (&[&str], String) = match step {
@@ -266,6 +286,13 @@ impl Course<'_> {
                     task += FOCUSED;
                     focused_outline(&outline, &m.id)
                 };
+                let known = self.explained_before(plan, i);
+                if !known.is_empty() {
+                    task += &format!(
+                        "\n\nEarlier modules already explained these words. Use them, but do not explain them again: {}.",
+                        known.join(", ")
+                    );
+                }
                 files.insert(OUTLINE.to_owned(), outline);
                 if !matches!(step, Step::Lesson(_) | Step::Cards(_)) {
                     files.extend(self.project_before(plan, i)?);
@@ -682,6 +709,9 @@ fn place(d: &Diagnostic) -> String {
     format!("{file}{location}: {}", d.message)
 }
 
+/// Enough for a long course, and still a short line in a request.
+const MAX_KNOWN_WORDS: usize = 200;
+
 const FOCUSED: &str = "\n\nThe blueprint shows only this module in full. The other modules are shortened to their title and objectives, so that you know what the learners meet before and after it.";
 
 /// The outline for one module's step: that module in full, the others by title and objectives,
@@ -750,6 +780,7 @@ struct Needs {
     /// `None`: everything, because a teacher may ask for anything.
     kinds: Option<BTreeSet<String>>,
     pictures: bool,
+    cards: bool,
 }
 
 impl Needs {
@@ -757,6 +788,7 @@ impl Needs {
         let all = Self {
             kinds: None,
             pictures: true,
+            cards: false,
         };
         let Some(m) = step.module().and_then(|i| plan?.modules.get(i)) else {
             return all;
@@ -800,6 +832,7 @@ impl Needs {
         Self {
             kinds: Some(kinds),
             pictures,
+            cards: matches!(step, Step::Cards(_)),
         }
     }
 
@@ -809,6 +842,10 @@ impl Needs {
         match (guide, &self.kinds) {
             ("guide/picture.md" | "guide/objects.md", _) => self.pictures.then(|| text.to_owned()),
             ("guide/tasks.md" | "guide/visuals.md", Some(kinds)) => Some(only(text, kinds)),
+            // KGPractica writes the course's other files itself.
+            ("guide/files.md", _) if self.cards => {
+                Some(only(text, &["module.json".to_owned()].into()))
+            }
             _ => Some(text.to_owned()),
         }
     }

@@ -62,6 +62,7 @@ not edited in substance; a later ADR supersedes them.
 | [0054](0054-start-the-program-with-the-instruction.md) | Starting the teacher's program with the instruction | Accepted |
 | [0055](0055-living-pictures.md) | Living pictures: drawings described as data | Accepted |
 | [0056](0056-ready-made-objects.md) | Ready-made objects, and an AI that looks at its pictures | Accepted |
+| [0057](0057-teach-once-before-it-is-needed.md) | Teach once, before it is needed | Accepted |
 
 ## Open questions
 

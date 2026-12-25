@@ -2,6 +2,15 @@
 
 Students learn by doing. Text is short, and every screen gives them something to try. Make them curious first: show the real thing, let them guess, let them find out, and only then explain.
 
+## Teach it once, before it is needed
+
+The modules are one path. Students do them in order, and each module starts where the last one stopped.
+
+- **Once.** Explain a word, symbol, formula or technique only where the course needs it first. Later modules use it without explaining it, and do something new with it. A definition that comes back wastes the student's time.
+- **Before.** Students meet everything a task needs before the task: the technical words, the formula, the units, the Python function or feature. The lesson explains it with a small example, the learn card shows it once more in use, and only then they do it themselves.
+- **In small steps.** A hands-on task asks for one new thing at most. The rest is known.
+- **In plain words.** A prompt never contains a technical word that is still new. Write "the middle column of the picture, `cx`", not "principal point (cx, cy)". Write longer prompts as numbered steps.
+
 ## Level plans
 
 A module has 8 to 12 levels. **Use one of these plans.** They already have the right mix. Copy the types and ratings, and choose the ideas yourself. You may add up to 2 more hands-on levels.
@@ -89,6 +98,6 @@ Do not use silly options, "all of the above", "none of the above" or trick words
 ## Language
 
 - Short sentences. Everyday words. Call the student "you".
-- Explain a new word in the same sentence where it first appears.
+- Explain a new word in the same sentence where it first appears in the course. After that, only use it.
 - One idea per paragraph.
 - Never write "simply", "just", "obviously" or "as we all know".

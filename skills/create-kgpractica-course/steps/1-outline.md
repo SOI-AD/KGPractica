@@ -13,6 +13,7 @@
 7. **Project steps.** At least one per module, numbered 1, 2, 3… through the whole course. After each step the program runs and shows something new. Write what the student sees in `result`.
 8. **Situation.** One per module, in one sentence.
 9. **Lesson sections.** 5 to 7 per module. Each has one idea, one visual, and what the student does with it. "Reads" is not something to do. The first section of every module is a `picture` of the situation, and so is the hardest idea. For a `picture`, write in `student_does` what is drawn, what the student moves and what they find out: "Drags the trolley closer and sees its two images move apart".
+   Under `introduces`, list the words, formulas and techniques that the section explains for the first time, such as `["median", "sorted()"]`. **Each one appears only once in the whole outline.** Go through the levels, the checkpoint and the project step: whatever they need must be introduced in this module or an earlier one, or be something that students know from the start.
 10. **Levels.** Copy a level plan from `guide/teaching.md`: Plan A with code, Plan B without. Give each level an ID, the type and rating from the plan, one of the module's skills, and one sentence about the task. `lab` is the ID of the level marked "The lab".
 11. **Checkpoint.** Copy the checkpoint plan. Use new IDs that start with `m1-check-`, `m2-check-` and so on.
 12. **Placement test.** List every quick level of all modules except the last, at most 14. Allowed types: `multiple-choice`, `multi-select`, `predict-output`, `fill-blanks`, `matching`, `ordering`.
@@ -73,7 +74,8 @@ This example is shortened to one item per list. Yours has all of them. Do not co
           "title": "A reading is just text",
           "idea": "Data arrives as text, so 12 is not yet a number",
           "visual": "picture",
-          "student_does": "Moves the join of two number cards and sees 1 and 2 become 12, not 3"
+          "student_does": "Moves the join of two number cards and sees 1 and 2 become 12, not 3",
+          "introduces": ["text", "int()"]
         }
       ],
       "levels": [
@@ -114,6 +116,8 @@ Answer each question with yes before you stop.
 - [ ] Is no checkpoint task a `project-step`?
 - [ ] Does every module start with a `picture`, and have a second one?
 - [ ] Are the project steps numbered 1, 2, 3… without a gap, and is each also a level?
+- [ ] Does every section have `introduces`, and is nothing introduced twice in the course?
+- [ ] Is everything that a level needs introduced in its module or earlier?
 - [ ] Do the minutes add up to about the hours in the brief?
 - [ ] Is nothing left from the example above?
 

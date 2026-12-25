@@ -6,8 +6,15 @@
   "additionalProperties": false,
   "required": ["format", "course", "skills", "modules", "placement", "syllabus", "assumptions"],
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
-    "line": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
     "task": {
       "enum": [
         "code-editor",
@@ -28,7 +35,9 @@
     }
   },
   "properties": {
-    "format": { "const": "kgpractica-blueprint-v1" },
+    "format": {
+      "const": "kgpractica-blueprint-v1"
+    },
     "course": {
       "type": "object",
       "additionalProperties": false,
@@ -45,20 +54,45 @@
         "packages"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "title": { "$ref": "#/$defs/line" },
-        "description": { "$ref": "#/$defs/line" },
-        "subject": { "$ref": "#/$defs/line" },
-        "language": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
-        "audience": { "$ref": "#/$defs/line" },
-        "outcome": { "$ref": "#/$defs/line" },
-        "style": { "enum": ["project", "topics"] },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/line"
+        },
+        "description": {
+          "$ref": "#/$defs/line"
+        },
+        "subject": {
+          "$ref": "#/$defs/line"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "audience": {
+          "$ref": "#/$defs/line"
+        },
+        "outcome": {
+          "$ref": "#/$defs/line"
+        },
+        "style": {
+          "enum": ["project", "topics"]
+        },
         "runtimes": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["python", "sql", "c"] }
+          "items": {
+            "enum": ["python", "sql", "c"]
+          }
         },
-        "packages": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/line" } }
+        "packages": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
       }
     },
     "skills": {
@@ -70,8 +104,14 @@
         "additionalProperties": false,
         "required": ["id", "title"],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
         }
       }
     },
@@ -80,12 +120,25 @@
       "additionalProperties": false,
       "required": ["id", "title", "summary", "language", "entry", "steps"],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "title": { "$ref": "#/$defs/line" },
-        "summary": { "$ref": "#/$defs/line" },
-        "language": { "enum": ["python", "c"] },
-        "entry": { "$ref": "#/$defs/line" },
-        "web_app": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/line"
+        },
+        "summary": {
+          "$ref": "#/$defs/line"
+        },
+        "language": {
+          "enum": ["python", "c"]
+        },
+        "entry": {
+          "$ref": "#/$defs/line"
+        },
+        "web_app": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+        },
         "steps": {
           "type": "array",
           "minItems": 1,
@@ -95,9 +148,17 @@
             "additionalProperties": false,
             "required": ["step", "module", "title", "result"],
             "properties": {
-              "step": { "type": "integer", "minimum": 1, "maximum": 50 },
-              "module": { "$ref": "#/$defs/id" },
-              "title": { "$ref": "#/$defs/line" },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              },
+              "module": {
+                "$ref": "#/$defs/id"
+              },
+              "title": {
+                "$ref": "#/$defs/line"
+              },
               "result": {
                 "$ref": "#/$defs/line",
                 "description": "What the student sees when it works."
@@ -130,25 +191,49 @@
           "checkpoint"
         ],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "title": { "$ref": "#/$defs/line" },
-          "order": { "type": "integer", "minimum": 1 },
-          "minutes": { "type": "integer", "minimum": 10, "maximum": 600 },
-          "difficulty": { "enum": ["beginner", "intermediate", "advanced"] },
-          "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/line"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 600
+          },
+          "difficulty": {
+            "enum": ["beginner", "intermediate", "advanced"]
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
           "skills": {
             "type": "array",
             "minItems": 1,
             "maxItems": 4,
-            "items": { "$ref": "#/$defs/id" }
+            "items": {
+              "$ref": "#/$defs/id"
+            }
           },
           "objectives": {
             "type": "array",
             "minItems": 1,
             "maxItems": 8,
-            "items": { "$ref": "#/$defs/line" }
+            "items": {
+              "$ref": "#/$defs/line"
+            }
           },
-          "situation": { "$ref": "#/$defs/line" },
+          "situation": {
+            "$ref": "#/$defs/line"
+          },
           "sections": {
             "type": "array",
             "minItems": 1,
@@ -158,8 +243,12 @@
               "additionalProperties": false,
               "required": ["title", "idea", "visual", "student_does"],
               "properties": {
-                "title": { "$ref": "#/$defs/line" },
-                "idea": { "$ref": "#/$defs/line" },
+                "title": {
+                  "$ref": "#/$defs/line"
+                },
+                "idea": {
+                  "$ref": "#/$defs/line"
+                },
                 "visual": {
                   "enum": [
                     "picture",
@@ -179,7 +268,20 @@
                     "code"
                   ]
                 },
-                "student_does": { "$ref": "#/$defs/line" }
+                "student_does": {
+                  "$ref": "#/$defs/line"
+                },
+                "introduces": {
+                  "description": "New words, symbols and techniques that this section explains for the first time in the course.",
+                  "type": "array",
+                  "maxItems": 8,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
               }
             }
           },
@@ -192,11 +294,23 @@
               "additionalProperties": false,
               "required": ["activity", "type", "skill", "rating", "idea"],
               "properties": {
-                "activity": { "$ref": "#/$defs/id" },
-                "type": { "$ref": "#/$defs/task" },
-                "skill": { "$ref": "#/$defs/id" },
-                "rating": { "type": "integer", "minimum": 400, "maximum": 2400 },
-                "idea": { "$ref": "#/$defs/line" }
+                "activity": {
+                  "$ref": "#/$defs/id"
+                },
+                "type": {
+                  "$ref": "#/$defs/task"
+                },
+                "skill": {
+                  "$ref": "#/$defs/id"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 400,
+                  "maximum": 2400
+                },
+                "idea": {
+                  "$ref": "#/$defs/line"
+                }
               }
             }
           },
@@ -213,10 +327,18 @@
               "additionalProperties": false,
               "required": ["activity", "type", "skill", "idea"],
               "properties": {
-                "activity": { "$ref": "#/$defs/id" },
-                "type": { "$ref": "#/$defs/task" },
-                "skill": { "$ref": "#/$defs/id" },
-                "idea": { "$ref": "#/$defs/line" }
+                "activity": {
+                  "$ref": "#/$defs/id"
+                },
+                "type": {
+                  "$ref": "#/$defs/task"
+                },
+                "skill": {
+                  "$ref": "#/$defs/id"
+                },
+                "idea": {
+                  "$ref": "#/$defs/line"
+                }
               }
             }
           }
@@ -230,7 +352,14 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["module", "activity"],
-        "properties": { "module": { "$ref": "#/$defs/id" }, "activity": { "$ref": "#/$defs/id" } }
+        "properties": {
+          "module": {
+            "$ref": "#/$defs/id"
+          },
+          "activity": {
+            "$ref": "#/$defs/id"
+          }
+        }
       }
     },
     "syllabus": {
@@ -242,13 +371,32 @@
         "additionalProperties": false,
         "required": ["topic"],
         "properties": {
-          "topic": { "$ref": "#/$defs/line" },
-          "module": { "$ref": "#/$defs/id" },
-          "left_out_because": { "$ref": "#/$defs/line" }
+          "topic": {
+            "$ref": "#/$defs/line"
+          },
+          "module": {
+            "$ref": "#/$defs/id"
+          },
+          "left_out_because": {
+            "$ref": "#/$defs/line"
+          }
         },
-        "oneOf": [{ "required": ["module"] }, { "required": ["left_out_because"] }]
+        "oneOf": [
+          {
+            "required": ["module"]
+          },
+          {
+            "required": ["left_out_because"]
+          }
+        ]
       }
     },
-    "assumptions": { "type": "array", "maxItems": 40, "items": { "$ref": "#/$defs/line" } }
+    "assumptions": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/line"
+      }
+    }
   }
 }

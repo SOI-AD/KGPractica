@@ -1,7 +1,7 @@
 //! The course quality check (ADR-0041): is a valid course also good to learn from? Validation
 //! decides whether a course can open; this report is for its author and never blocks learners.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -10,6 +10,7 @@ use regex::Regex;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::blueprint::term;
 use crate::diagnostics::ContentDiagnostics;
 use crate::limits;
 use crate::model::{Activity, CourseModel, Module};
@@ -271,6 +272,7 @@ pub fn check(model: &CourseModel) -> QualityReport {
         module: None,
     };
     course(model, &mut findings);
+    explained_twice(model, &mut findings);
     let modules = model
         .modules
         .iter()
@@ -346,6 +348,56 @@ fn course(model: &CourseModel, f: &mut Findings) {
     }
 }
 
+/// The words that a lesson explains, in order: lessons write them in bold (ADR-0057).
+pub fn explained(markdown: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut code = false;
+    for line in markdown.lines() {
+        if line.trim_start().starts_with("```") {
+            code = !code;
+        } else if !code {
+            let parts: Vec<&str> = line.split("**").collect();
+            // The last part has no closing `**`.
+            for word in parts[..parts.len() - 1].iter().skip(1).step_by(2) {
+                let word = word.trim().trim_end_matches(['.', ':', ',']);
+                if (2..=40).contains(&word.chars().count())
+                    && !out.iter().any(|w| term(w) == term(word))
+                {
+                    out.push(word.to_owned());
+                }
+            }
+        }
+    }
+    out
+}
+
+fn explained_twice(model: &CourseModel, f: &mut Findings) {
+    let mut first: HashMap<String, &str> = HashMap::new();
+    for m in &model.modules {
+        let mut again: Vec<String> = Vec::new();
+        for word in explained(&m.lesson_markdown) {
+            match first.get(&term(&word)) {
+                Some(title) => again.push(format!("“{word}” (in “{title}”)")),
+                None => {
+                    first.insert(term(&word), &m.descriptor.title);
+                }
+            }
+        }
+        if !again.is_empty() {
+            f.module = Some(m.descriptor.id.clone());
+            let again: Vec<&str> = again.iter().map(String::as_str).collect();
+            f.advise(
+                "explained_twice",
+                format!(
+                    "The lesson explains {} that an earlier module already explained. Use them without explaining them again.",
+                    named("word", &again)
+                ),
+            );
+        }
+    }
+    f.module = None;
+}
+
 fn hands_on(activity: Option<&Activity>) -> bool {
     activity.is_some_and(|a| HANDS_ON.contains(&a.kind.as_str()))
 }
@@ -401,6 +453,26 @@ fn module(m: &Module, has_project: bool, f: &mut Findings) -> ModuleQuality {
     }
     if has_project && !m.activities.iter().any(|a| a.kind == "project-step") {
         f.advise("no_project_step", "It has no project step.");
+    }
+    let unprepared: Vec<&str> = m
+        .levels
+        .iter()
+        .filter(|l| l.learn_file.is_none())
+        .map(|l| l.activity.as_str())
+        .filter(|id| {
+            m.activities
+                .iter()
+                .any(|a| a.id == *id && a.kind == "project-step")
+        })
+        .collect();
+    if !unprepared.is_empty() {
+        f.advise(
+            "no_card_before_project",
+            format!(
+                "{} without a learn card. Show what it needs on a small example first.",
+                named("project step", &unprepared)
+            ),
+        );
     }
     tasks(m, f);
 
@@ -640,6 +712,12 @@ mod tests {
         );
         assert_eq!(visuals(text), 1);
         assert_eq!(visuals("```mermaid\n```\n```python trace\n```"), 2);
+    }
+
+    #[test]
+    fn words_in_bold_are_what_a_lesson_explains() {
+        let lesson = "# A\n\nA **pixel** is a dot. **Pixels** and **Frames:** too.\n\n```python\na = 2 **b** 3\n```\n\nOne ** two";
+        assert_eq!(explained(lesson), ["pixel", "Frames"]);
     }
 
     #[test]
