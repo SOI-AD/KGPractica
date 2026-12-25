@@ -40,6 +40,30 @@ describe("Python engine (real Pyodide)", () => {
     expect(r.exit_code).toBe(0);
   });
 
+  it("never gives a program the input that an earlier one left unread", () => {
+    const echo = (stdin: string) => {
+      const { out, sink } = collect();
+      py.run({ source: "print(input())", stdin }, sink);
+      return out;
+    };
+    const { sink } = collect();
+    py.run({ source: "print(input())", stdin: "0\n7\nBAA\n" }, sink);
+    expect(echo("1\n")).toEqual({ stdout: "1\n", stderr: "" });
+    // Nor after a program that never reads, stops with an error, or closes or replaces a stream.
+    for (const source of [
+      "print('no input')",
+      "input()\nraise ValueError('stop')",
+      "import sys\nsys.stdin.close()",
+      "import io, sys\nsys.stdin = io.StringIO('x')\nsys.stdout = io.StringIO()\nsys.stderr = io.StringIO()",
+    ]) {
+      py.run({ source, stdin: "5\n6\n" }, sink);
+      expect(echo("2\n"), source).toEqual({ stdout: "2\n", stderr: "" });
+    }
+    // An empty input stays empty.
+    py.run({ source: "input()", stdin: "5\n6\n" }, sink);
+    expect(echo("").stderr).toContain("EOFError");
+  });
+
   it("reads interactive input line by line, with prompts shown first", () => {
     const { out, sink } = collect();
     const lines = ["Ada\n", null];

@@ -126,6 +126,11 @@ def _kg_run(source, check, files, workdir, filename, preview_path=None, preview_
     for mod_name, mod in list(sys.modules.items()):
         if (getattr(mod, "__file__", None) or "").startswith(_KG_RUNS):
             del sys.modules[mod_name]
+    # Python keeps input that a program did not read, and the next program would get it. Each run
+    # starts with an empty standard input, and with the real output if a program replaced it.
+    sys.stdin = open(0, encoding="utf-8", closefd=False)
+    sys.stdout = sys.__stdout__
+    sys.stderr = sys.__stderr__
     ns = {"__name__": "__main__", "__file__": os.path.join(workdir, filename)}
     exit_code = 0
     page = None
