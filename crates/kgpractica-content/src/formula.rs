@@ -1,4 +1,4 @@
-//! The formula language of `viz:lab@1` (ADR-0040): arithmetic over named numbers and a fixed
+//! The formula language of `viz:lab@1` (ADR-0040) and `viz:picture@1` (ADR-0055): arithmetic over named numbers and a fixed
 //! list of functions. The frontend has the same parser in `src/viz/panels/formula.ts`; both are
 //! tested against `test-fixtures/formula-vectors.json`.
 
@@ -47,9 +47,10 @@ const SYMBOLS: &[&str] = &[
 fn arity(name: &str) -> Option<(usize, usize)> {
     Some(match name {
         "abs" | "round" | "floor" | "ceil" | "sqrt" | "exp" | "ln" | "log10" | "sin" | "cos"
-        | "tan" | "not" => (1, 1),
+        | "tan" | "not" | "smooth" | "noise" => (1, 1),
         "min" | "max" | "and" | "or" => (1, 8),
         "if" => (3, 3),
+        "pick" => (2, 33),
         _ => return None,
     })
 }
@@ -310,6 +311,22 @@ pub fn evaluate(expr: &Expr, values: &BTreeMap<String, f64>) -> Option<f64> {
                 "cos" => x.cos(),
                 "tan" => x.tan(),
                 "not" => truth(x == 0.0),
+                // An easy start and end between 0 and 1.
+                "smooth" => {
+                    let t = x.clamp(0.0, 1.0);
+                    t * t * (3.0 - 2.0 * t)
+                }
+                // Looks random and is always the same for the same number.
+                "noise" => {
+                    let n = (x * 12.9898 + 78.233).sin() * 43758.5453;
+                    n - n.floor()
+                }
+                // The value at a place in a list, counted from 0. Past the end, the last one.
+                "pick" => {
+                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                    let at = x.clamp(0.0, (args.len() - 2) as f64).floor() as usize;
+                    *args.get(at + 1)?
+                }
                 "min" => args.iter().copied().fold(f64::INFINITY, f64::min),
                 "max" => args.iter().copied().fold(f64::NEG_INFINITY, f64::max),
                 "and" => truth(args.iter().all(|a| *a != 0.0)),

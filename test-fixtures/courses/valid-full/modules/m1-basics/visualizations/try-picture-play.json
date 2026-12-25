@@ -1,0 +1,240 @@
+{
+  "description": "Press Play, or move through the loop yourself.",
+  "alt": "Six crates with their weights ride on a belt to a scanner. Crates heavier than the limit fall through a gap onto a red shelf, and the others go on.",
+  "height": 230,
+  "guess": {
+    "question": "The loop looks at each crate: if weight > 20, send it down. How many of the six crates go down?",
+    "options": [
+      {
+        "text": "2"
+      },
+      {
+        "text": "3",
+        "correct": true
+      },
+      {
+        "text": "6"
+      }
+    ],
+    "after": "Press Play and count. Then change the limit and guess again."
+  },
+  "inputs": [
+    {
+      "id": "t",
+      "label": "Time",
+      "min": 0,
+      "max": 6.5,
+      "step": 0.05,
+      "value": 0,
+      "play": 8
+    },
+    {
+      "id": "limit",
+      "label": "if weight >",
+      "min": 5,
+      "max": 40,
+      "step": 5,
+      "value": 20,
+      "unit": "kg"
+    }
+  ],
+  "shapes": [
+    {
+      "kind": "rect",
+      "repeat": [
+        {
+          "id": "part",
+          "count": 2
+        }
+      ],
+      "x": "part * 390",
+      "y": 96,
+      "w": "330 - part * 80",
+      "h": 10,
+      "fill": "navy"
+    },
+    {
+      "kind": "circle",
+      "repeat": [
+        {
+          "id": "wheel",
+          "count": 16
+        }
+      ],
+      "when": "or(wheel < 8, wheel > 9)",
+      "x": "20 + wheel * 40",
+      "y": 112,
+      "r": 6,
+      "fill": "grey"
+    },
+    {
+      "kind": "rect",
+      "x": 326,
+      "y": 14,
+      "w": 68,
+      "h": 20,
+      "round": 3,
+      "fill": "blue"
+    },
+    {
+      "kind": "poly",
+      "points": [
+        [
+          332,
+          34
+        ],
+        [
+          388,
+          34
+        ],
+        [
+          376,
+          94
+        ],
+        [
+          344,
+          94
+        ]
+      ],
+      "fill": "yellow",
+      "opacity": "if(and(t < 6, abs(t % 1 - 0.5) < 0.22), 0.65, 0.18)"
+    },
+    {
+      "kind": "rect",
+      "x": 296,
+      "y": 208,
+      "w": 128,
+      "h": 8,
+      "fill": "red"
+    },
+    {
+      "kind": "rect",
+      "repeat": [
+        {
+          "id": "k",
+          "count": 6
+        }
+      ],
+      "let": [
+        {
+          "id": "weight",
+          "formula": "pick(k, 12, 25, 8, 38, 20, 31)"
+        },
+        {
+          "id": "since",
+          "formula": "t - k"
+        },
+        {
+          "id": "side",
+          "formula": "18 + weight * 0.7"
+        },
+        {
+          "id": "down",
+          "formula": "and(weight > limit, since > 0.5)"
+        },
+        {
+          "id": "drop",
+          "formula": "max(0, since - 0.5) * 2.6"
+        },
+        {
+          "id": "fall",
+          "formula": "if(down, if(drop < 1, drop ^ 2, 1 - max(0, 0.14 - 4 * (drop - 1.19) ^ 2)), 0)"
+        },
+        {
+          "id": "cx",
+          "formula": "if(down, 360, if(since < 0, 300 + since * 56, if(since < 1, 300 + since * 120, 376 + since * 44)))"
+        },
+        {
+          "id": "mid",
+          "formula": "cx + fall * (k * 17 - 42)"
+        },
+        {
+          "id": "top",
+          "formula": "96 - side + fall * 112"
+        }
+      ],
+      "x": "mid - side / 2",
+      "y": "top",
+      "w": "side",
+      "h": "side",
+      "round": 2,
+      "fill": "sand",
+      "stroke": "brown",
+      "width": 1.5
+    },
+    {
+      "kind": "text",
+      "repeat": [
+        {
+          "id": "k",
+          "count": 6
+        }
+      ],
+      "let": [
+        {
+          "id": "weight",
+          "formula": "pick(k, 12, 25, 8, 38, 20, 31)"
+        },
+        {
+          "id": "since",
+          "formula": "t - k"
+        },
+        {
+          "id": "side",
+          "formula": "18 + weight * 0.7"
+        },
+        {
+          "id": "down",
+          "formula": "and(weight > limit, since > 0.5)"
+        },
+        {
+          "id": "drop",
+          "formula": "max(0, since - 0.5) * 2.6"
+        },
+        {
+          "id": "fall",
+          "formula": "if(down, if(drop < 1, drop ^ 2, 1 - max(0, 0.14 - 4 * (drop - 1.19) ^ 2)), 0)"
+        },
+        {
+          "id": "cx",
+          "formula": "if(down, 360, if(since < 0, 300 + since * 56, if(since < 1, 300 + since * 120, 376 + since * 44)))"
+        },
+        {
+          "id": "mid",
+          "formula": "cx + fall * (k * 17 - 42)"
+        },
+        {
+          "id": "top",
+          "formula": "96 - side + fall * 112"
+        }
+      ],
+      "x": "mid",
+      "y": "top + side / 2",
+      "text": "{weight}",
+      "size": 12
+    }
+  ],
+  "outputs": [
+    {
+      "id": "seen",
+      "label": "Crates checked",
+      "formula": "min(6, floor(t + 0.5))",
+      "decimals": 0
+    }
+  ],
+  "messages": [
+    {
+      "when": "t >= 6",
+      "text": "Done. The loop ran once for every crate.",
+      "tone": "success"
+    },
+    {
+      "when": "abs(t % 1 - 0.5) < 0.22",
+      "text": "One crate is under the scanner: is weight > limit?"
+    },
+    {
+      "when": "1",
+      "text": "The next crate moves up."
+    }
+  ]
+}

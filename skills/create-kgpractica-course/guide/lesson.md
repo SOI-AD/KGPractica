@@ -7,7 +7,7 @@ The app shows one section at a time. Every line that starts with `## ` begins a 
 - First line: `# ` and the module's title. Use it only once.
 - 5 to 7 sections, with **one idea** each and 80 to 150 words. More than 250 fails the check.
 - Every section has something to do: an `:::interactive` block, a `python trace` or `sql trace` block, or Python code to run.
-- First section: the situation, and what the student will be able to do.
+- First section: the situation as a `picture`, and what the student will be able to do.
 - Last section: a summary in 3 short points, with a `sort` or `check` panel.
 
 ### Pattern for a section
@@ -15,7 +15,7 @@ The app shows one section at a time. Every line that starts with `## ` begins a 
 1. One sentence that connects to the situation.
 2. Two to four sentences that explain the idea. Explain new words.
 3. One very small example.
-4. A question to guess: "What will happen when you move the slider to 10?"
+4. A question to guess: "What will happen when you move the slider to 10?" A `picture` asks its own, so do not repeat it.
 5. The thing to do.
 6. One sentence that says what the student just saw.
 

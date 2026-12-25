@@ -1,6 +1,6 @@
 # Visuals
 
-Use a visual when something **changes, moves or is hard to see**. One visual shows one idea. Write its data to `visualizations/<id>.json` and place it with:
+Use a visual when something **changes, moves or is hard to see**. One visual shows one idea. Draw the thing itself with `picture` before you think of cards and arrows. Write its data to `visualizations/<id>.json` and place it with:
 
 ```md
 :::interactive{type="lab" id="bill"}
@@ -11,6 +11,7 @@ The examples show the format only. Text fields are plain text, not Markdown.
 
 | To show | Use |
 |---|---|
+| **The real thing**, and what happens when you change it | `picture` |
 | Something travelling between parts, or a system in different situations | `scene` |
 | Python variables changing | `python trace` code block in the lesson |
 | A query filtering or joining rows | `sql trace` code block in the lesson |
@@ -25,7 +26,257 @@ The examples show the format only. Text fields are plain text, not Markdown.
 | A quick check in a lesson | `check` |
 | A fixed structure | `mermaid` code block in the lesson |
 
-Use at least 3 different kinds in a module. Nothing plays by itself.
+Every module has 2 or more `picture`s: one in the first section and one for its hardest idea. Use at least 3 different kinds in a module. At most a third of the visuals may be cards, arrows or text (`scene`, `explore`, `compare`, `sort`, `walkthrough`, `check`, `mermaid`). Nothing plays by itself.
+
+## `picture`: the real thing, drawn
+
+**Use it first.** A picture shows the thing itself: the tank, the trolley, the leaf, the coin, the pixels. Not a box with its name in it. The student guesses, then moves something and finds out.
+
+```json viz=picture
+{
+  "description": "Move the sun. How long is the shadow?",
+  "alt": "A tree on flat ground with the sun to its left. A ray of light passes the top of the tree and ends where the shadow ends, on the right.",
+  "height": 300,
+  "guess": {
+    "question": "The sun sinks lower. What happens to the shadow of the tree?",
+    "options": [
+      {
+        "text": "It gets shorter"
+      },
+      {
+        "text": "It gets longer",
+        "correct": true
+      },
+      {
+        "text": "It only gets darker"
+      }
+    ],
+    "after": "Lower the sun slowly. Then find the angle where the shadow is as long as the tree is high."
+  },
+  "inputs": [
+    {
+      "id": "angle",
+      "label": "Sun above the ground",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "value": 60,
+      "unit": "°"
+    },
+    {
+      "id": "tall",
+      "label": "Height of the tree",
+      "min": 60,
+      "max": 140,
+      "step": 10,
+      "value": 100,
+      "unit": "cm"
+    }
+  ],
+  "values": [
+    {
+      "id": "a",
+      "formula": "angle * 3.1416 / 180"
+    },
+    {
+      "id": "shadow",
+      "formula": "tall / tan(a)"
+    },
+    {
+      "id": "top",
+      "formula": "250 - tall"
+    },
+    {
+      "id": "sun_x",
+      "formula": "160 - 95 * cos(a)"
+    },
+    {
+      "id": "sun_y",
+      "formula": "top - 95 * sin(a)"
+    }
+  ],
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 300,
+      "fill": "sky",
+      "fill_to": "pink",
+      "mix": "(80 - angle) / 70"
+    },
+    {
+      "kind": "curve",
+      "along": {
+        "id": "s",
+        "count": 33
+      },
+      "x": "s * 20",
+      "y": "254 - 30 * abs(sin(s / 5))",
+      "fill": "teal"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 250,
+      "w": 640,
+      "h": 50,
+      "fill": "green"
+    },
+    {
+      "kind": "line",
+      "x1": 160,
+      "y1": 256,
+      "x2": "160 + shadow",
+      "y2": 256,
+      "stroke": "ink",
+      "width": 9,
+      "opacity": 0.45
+    },
+    {
+      "kind": "rect",
+      "x": 154,
+      "y": "top + 20",
+      "w": 12,
+      "h": "tall - 14",
+      "fill": "brown"
+    },
+    {
+      "kind": "poly",
+      "repeat": [
+        {
+          "id": "k",
+          "count": 3
+        }
+      ],
+      "let": [
+        {
+          "id": "tip",
+          "formula": "top + tall * 0.2 * (2 - k)"
+        },
+        {
+          "id": "side",
+          "formula": "tall * (0.3 - k * 0.06)"
+        }
+      ],
+      "points": [
+        [
+          160,
+          "tip"
+        ],
+        [
+          "160 + side",
+          "tip + tall * 0.42"
+        ],
+        [
+          "160 - side",
+          "tip + tall * 0.42"
+        ]
+      ],
+      "fill": "green",
+      "fill_to": "teal",
+      "mix": "0.6 - k * 0.2"
+    },
+    {
+      "kind": "line",
+      "x1": "sun_x",
+      "y1": "sun_y",
+      "x2": "160 + shadow",
+      "y2": 250,
+      "stroke": "yellow",
+      "width": 2
+    },
+    {
+      "kind": "circle",
+      "repeat": [
+        {
+          "id": "k",
+          "count": 8
+        }
+      ],
+      "let": [
+        {
+          "id": "way",
+          "formula": "pulse * 2 - k / 8"
+        }
+      ],
+      "when": "and(way > 0, way < 1)",
+      "x": "sun_x + way * (160 + shadow - sun_x)",
+      "y": "sun_y + way * (250 - sun_y)",
+      "r": 4,
+      "fill": "yellow"
+    },
+    {
+      "kind": "circle",
+      "x": "sun_x",
+      "y": "sun_y",
+      "r": 15,
+      "fill": "yellow",
+      "stroke": "white",
+      "width": 2
+    }
+  ],
+  "outputs": [
+    {
+      "id": "long",
+      "label": "Shadow",
+      "formula": "shadow",
+      "unit": "cm",
+      "decimals": 0
+    }
+  ],
+  "messages": [
+    {
+      "when": "angle == 45",
+      "text": "At 45 degrees the shadow is exactly as long as the tree is high.",
+      "tone": "success"
+    },
+    {
+      "when": "shadow > tall",
+      "text": "A low sun: the shadow is longer than the tree."
+    },
+    {
+      "when": "1",
+      "text": "A high sun: the shadow is shorter than the tree."
+    }
+  ]
+}
+```
+
+**The paper** is 640 wide and `height` high. `x` grows to the right, `y` grows **downwards**. Later shapes cover earlier ones, so draw the background first.
+
+| `kind` | Needs |
+|---|---|
+| `rect` | `x` `y` (top left corner), `w` `h`; optional `round` |
+| `circle` | `x` `y` (middle), `r` |
+| `line` | `x1` `y1` `x2` `y2` |
+| `poly` | `points`: 3 to 24 pairs such as `[["x1", 20], [60, 80], [20, 80]]` |
+| `curve` | `along` with `id` and `count`; `x` and `y` for each value of that id. For waves, paths and graphs. |
+| `text` | `x` `y` (middle), `text` with `{name}` for a value; optional `size` |
+
+Every shape may also have `fill`, `stroke`, `width` (of the line), `opacity` (0 to 1), `rotate` (degrees), `when` (drawn only if true), `shade` (grey from 0 black to 1 white), `fill_to` with `mix` (0 to 1, from one colour to the other) and `drag`.
+
+**Colours:** `ink white paper light grey dark navy blue sky teal green yellow orange red pink brown sand`. No others.
+
+**Formulas** are the ones of `lab`, and also `pick(k, 12, 25, 8)` (a value from a list, counted from 0), `noise(k)` (looks random, 0 to 1) and `smooth(a)` (an easy start and end between 0 and 1). At most 200 letters: give long parts a name in `values`, or in the shape's own `let`.
+
+**Many copies:** `"repeat": [{ "id": "k", "count": 6 }]` draws the shape for k = 0 to 5. Two entries make a grid. At most 1500 copies in a picture.
+
+**Movement**
+
+- Everything glides when a slider moves. Add `"whole": true` to a slider that counts things.
+- `pulse` runs from 0 to 1 once after each change. Use it for things that travel: `"way", "pulse * 2 - noise(k)"` lets them start one after another. Hide them with `when` before 0 and after 1.
+- `"play": 8` on a slider adds a Play button that takes 8 seconds. Use it for time, with `"step": 0.05`. Falling is `way ^ 2`.
+- `"drag": { "x": "cart" }` on a shape lets the student pull it. The slider `cart` is then a place on the paper, so give it `min` and `max` in paper units.
+
+**Before you finish, check each picture**
+
+1. Would a student recognise the thing with all text removed? If not, draw more of it.
+2. Does every slider visibly change the drawing, not only a number?
+3. Is the guess about what the student will see, with a wrong answer that many would choose?
+4. Work out `x`, `y` and the size of each shape at the start and at both ends of each slider. Does it stay on the paper and off the other things?
+5. Is it **true**? Take the formulas from the real rule, as `tall / tan(a)` here. A picture that looks nice and shows something false is worse than none.
 
 ## `scene`: parts with things moving between them
 

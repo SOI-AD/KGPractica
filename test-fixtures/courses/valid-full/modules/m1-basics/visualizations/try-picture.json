@@ -1,0 +1,279 @@
+{
+  "description": "Open the shutter longer, or give the sensor more squares.",
+  "alt": "A trolley with a dark marker stands beside a lamp. An arrow leads to the same scene as a grid of grey squares. Squares that received too much light are red.",
+  "height": 270,
+  "guess": {
+    "question": "The shutter stays open much longer. What happens to the marker near the lamp?",
+    "options": [
+      {
+        "text": "It gets sharper"
+      },
+      {
+        "text": "It disappears into white",
+        "correct": true
+      },
+      {
+        "text": "Only the floor gets brighter"
+      }
+    ],
+    "after": "Open the shutter and watch for red squares. They are full, so they cannot hold any more detail."
+  },
+  "inputs": [
+    {
+      "id": "exposure",
+      "label": "Shutter open",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 4,
+      "unit": "ms"
+    },
+    {
+      "id": "n",
+      "label": "Squares per side",
+      "min": 6,
+      "max": 24,
+      "step": 2,
+      "value": 16,
+      "whole": true
+    }
+  ],
+  "values": [
+    {
+      "id": "gain",
+      "formula": "exposure / 5"
+    }
+  ],
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 290,
+      "h": 270,
+      "shade": 0.12
+    },
+    {
+      "kind": "circle",
+      "repeat": [
+        {
+          "id": "ring",
+          "count": 9
+        }
+      ],
+      "x": 225,
+      "y": 45,
+      "r": "210 - ring * 22",
+      "fill": "yellow",
+      "opacity": "0.07 + 0.03 * gain"
+    },
+    {
+      "kind": "poly",
+      "points": [
+        [
+          0,
+          205
+        ],
+        [
+          290,
+          185
+        ],
+        [
+          290,
+          270
+        ],
+        [
+          0,
+          270
+        ]
+      ],
+      "fill": "brown",
+      "opacity": "min(1, 0.35 + gain / 3)"
+    },
+    {
+      "kind": "rect",
+      "x": 105,
+      "y": 95,
+      "w": 90,
+      "h": 90,
+      "round": 4,
+      "fill": "grey",
+      "opacity": "min(1, 0.5 + gain / 4)"
+    },
+    {
+      "kind": "rect",
+      "x": 128,
+      "y": 118,
+      "w": 44,
+      "h": 44,
+      "fill": "ink"
+    },
+    {
+      "kind": "circle",
+      "repeat": [
+        {
+          "id": "wheel",
+          "count": 2
+        }
+      ],
+      "x": "122 + wheel * 56",
+      "y": 192,
+      "r": 11,
+      "fill": "ink"
+    },
+    {
+      "kind": "circle",
+      "x": 225,
+      "y": 45,
+      "r": 13,
+      "fill": "yellow"
+    },
+    {
+      "kind": "rect",
+      "x": 290,
+      "y": 0,
+      "w": 350,
+      "h": 270,
+      "fill": "paper"
+    },
+    {
+      "kind": "line",
+      "x1": 302,
+      "y1": 135,
+      "x2": 345,
+      "y2": 135,
+      "width": 3,
+      "stroke": "navy"
+    },
+    {
+      "kind": "poly",
+      "points": [
+        [
+          345,
+          126
+        ],
+        [
+          361,
+          135
+        ],
+        [
+          345,
+          144
+        ]
+      ],
+      "fill": "navy"
+    },
+    {
+      "kind": "rect",
+      "repeat": [
+        {
+          "id": "i",
+          "count": 24
+        },
+        {
+          "id": "j",
+          "count": 24
+        }
+      ],
+      "when": "and(i < n, j < n)",
+      "let": [
+        {
+          "id": "u",
+          "formula": "(i + 0.5) * 290 / n"
+        },
+        {
+          "id": "v",
+          "formula": "(j + 0.5) * 270 / n"
+        },
+        {
+          "id": "lamp",
+          "formula": "exp(-((u - 225) ^ 2 + (v - 45) ^ 2) / 14000)"
+        },
+        {
+          "id": "cart",
+          "formula": "and(abs(u - 150) < 45, abs(v - 140) < 45)"
+        },
+        {
+          "id": "marker",
+          "formula": "and(abs(u - 150) < 22, abs(v - 140) < 22)"
+        },
+        {
+          "id": "thing",
+          "formula": "if(marker, 0.08, if(cart, 0.5, if(v > 205 - u * 0.07, 0.3, 0.12)))"
+        },
+        {
+          "id": "sweep",
+          "formula": "pulse * 1.6 - (i + j) / (2 * n) * 0.6"
+        },
+        {
+          "id": "dip",
+          "formula": "0.35 * sin(3.1416 * min(1, max(0, sweep)))"
+        },
+        {
+          "id": "got",
+          "formula": "(1 - dip) * gain * (thing * 0.8 + lamp * (0.35 + thing))"
+        }
+      ],
+      "x": "370 + i * 270 / n",
+      "y": "j * 270 / n",
+      "w": "270 / n - 1",
+      "h": "270 / n - 1",
+      "shade": "got",
+      "fill_to": "red",
+      "mix": "got >= 1"
+    },
+    {
+      "kind": "circle",
+      "repeat": [
+        {
+          "id": "k",
+          "count": 26
+        }
+      ],
+      "when": "and(way > 0, way < 1)",
+      "let": [
+        {
+          "id": "way",
+          "formula": "pulse * 1.9 - noise(k) * 0.9"
+        },
+        {
+          "id": "from",
+          "formula": "20 + noise(k + 50) * 230"
+        }
+      ],
+      "x": "215 + smooth(way) * 150",
+      "y": "from + (135 - from) * smooth(way)",
+      "r": "2 + 2.4 * sin(way * 3.1416)",
+      "fill": "yellow"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "squares",
+      "label": "Squares",
+      "formula": "n * n",
+      "decimals": 0
+    }
+  ],
+  "messages": [
+    {
+      "when": "exposure >= 7",
+      "text": "The red squares are full. More light cannot be stored, so the detail there is lost.",
+      "tone": "warning"
+    },
+    {
+      "when": "n <= 12",
+      "text": "Too few squares: each one keeps only one brightness, so the marker is hard to recognise."
+    },
+    {
+      "when": "exposure <= 2",
+      "text": "Too dark: the marker and the trolley are almost the same grey.",
+      "tone": "warning"
+    },
+    {
+      "when": "1",
+      "text": "You can make out the marker inside the trolley.",
+      "tone": "success"
+    }
+  ]
+}

@@ -353,7 +353,12 @@ Do not trust a renderer's claimed score. Recompute objective scoring in the appl
     - `lab` formulas are parsed by `formula.ts` in the app and `formula.rs` in the content checker; both follow `test-fixtures/formula-vectors.json`, and neither uses `eval`.
     - Dragging uses pointer events (the desktop shell takes native drag and drop); every drag also works with buttons or arrow keys.
     - Rust (`panels.rs`) checks references, ranges, line numbers, formulas and pictures.
-  - **Registry.** `interactive` blocks resolve through `VIZ_REGISTRY` (python-trace, sql-steps, dsa, regex, scene, and the panels below); `viz:mermaid@1` is rendered by the Markdown pipeline. A test requires the frontend's features to equal Rust's accepted `viz:` features exactly.
+  - **`viz:picture@1`** (`src/viz/picture/`, ADR-0055):
+    - `model.ts` reads the data and turns slider values into a list of marks, without drawing. `draw.ts` puts the marks on a canvas. `Picture.tsx` holds the guess, sliders, dragging, Play and Reset.
+    - The canvas is redrawn only while something changes. Shown values glide to the sliders; results use the sliders' real values. `pulse` runs once after a change. With reduced motion, everything jumps and Play becomes steps.
+    - Colours are a fixed list, the same in both themes. The canvas has the author's text description, and every drag also works with a slider.
+    - `picture.rs` checks references, formulas and limits for everyone, and tries the sliders for the author.
+  - **Registry.** `interactive` blocks resolve through `VIZ_REGISTRY` (python-trace, sql-steps, dsa, regex, scene, picture, and the panels); `viz:mermaid@1` is rendered by the Markdown pipeline. A test requires the frontend's features to equal Rust's accepted `viz:` features exactly.
 
 ## 8. Code execution
 

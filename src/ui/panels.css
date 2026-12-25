@@ -483,3 +483,36 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* Living pictures (ADR-0055) */
+.panel .picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--rule-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.panel .picture.can-drag {
+  touch-action: none;
+}
+.panel .picture-guess {
+  margin: var(--space-4) 0;
+}
+.panel .picture-guess p {
+  max-width: 70ch;
+  margin: 0;
+}
+.panel .picture-guess .btn-row {
+  margin-top: var(--space-3);
+}
+.panel .picture-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0 var(--space-6);
+}
+.panel .picture-inputs + .btn-row {
+  margin: 0 0 var(--space-4);
+}
+.panel .picture-answer {
+  margin: var(--space-3) 0 0;
+}

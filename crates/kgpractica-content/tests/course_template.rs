@@ -68,6 +68,12 @@ fn every_documented_format_is_accepted_by_the_app() {
         .map(|(_, body)| parse("task", body))
         .collect();
     let visuals = blocks(&read("guide/visuals.md"), "json", "viz=");
+    // The AI copies the example picture, so it must also work for a student.
+    let (_, picture) = visuals.iter().find(|(k, _)| k == "picture").unwrap();
+    assert_eq!(
+        kgpractica_content::picture::review(&parse("picture", picture)),
+        Vec::<String>::new()
+    );
 
     // Every task type and every visual the app has is documented.
     let kinds = |ns: &str| -> BTreeSet<String> {

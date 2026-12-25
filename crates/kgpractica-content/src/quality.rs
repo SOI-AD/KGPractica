@@ -13,6 +13,7 @@ use ts_rs::TS;
 use crate::diagnostics::ContentDiagnostics;
 use crate::limits;
 use crate::model::{Activity, CourseModel, Module};
+use crate::picture;
 use crate::tree;
 
 /// Tasks in which the learner makes or repairs something, rather than choosing an answer.
@@ -205,6 +206,64 @@ fn visuals(markdown: &str) -> usize {
         .count()
 }
 
+/// Visuals that show the thing itself moving or changing. The others are cards, lists and code.
+const ALIVE: &[&str] = &["picture", "lab", "points", "dsa", "regex"];
+
+/// A module needs something to be curious about, not only labelled boxes (ADR-0055).
+fn looks<'a>(texts: impl Iterator<Item = &'a str> + Clone, f: &mut Findings) {
+    let total: usize = texts.clone().map(visuals).sum();
+    let of = |line: &str, kind: &str| line.contains(&format!("type=\"{kind}\""));
+    let lines = || {
+        texts
+            .clone()
+            .flat_map(str::lines)
+            .map(str::trim)
+            .filter(|l| visuals(l) > 0)
+    };
+    if !lines().any(|l| of(l, "picture")) {
+        f.advise(
+            "no_living_picture",
+            "It has no living picture. Start the lesson with one that draws the real thing.",
+        );
+    }
+    let still = lines()
+        .filter(|l| {
+            (l.starts_with(":::interactive") && !ALIVE.iter().any(|k| of(l, k)))
+                || l.starts_with("```mermaid")
+        })
+        .count();
+    if total >= MIN_VISUALS && still * 3 > total * 2 {
+        f.advise(
+            "mostly_boxes",
+            format!("{still} of its {total} visuals are cards, arrows or text. Draw more of them."),
+        );
+    }
+}
+
+/// Living pictures that open but do not work as a student would expect.
+fn pictures(dir: &Path, f: &mut Findings) {
+    let Ok(entries) = fs::read_dir(dir.join("visualizations")) else {
+        return;
+    };
+    let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        let value = fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+        let Some(value) = value.filter(|v| v.get("shapes").is_some()) else {
+            continue;
+        };
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        for problem in picture::review(&value) {
+            f.must(
+                "picture_does_not_work",
+                format!("In the picture `{name}`, {problem}."),
+            );
+        }
+    }
+}
+
 /// Checks a course that already passed validation.
 pub fn check(model: &CourseModel) -> QualityReport {
     let mut findings = Findings {
@@ -217,6 +276,7 @@ pub fn check(model: &CourseModel) -> QualityReport {
         .iter()
         .map(|m| {
             findings.module = Some(m.descriptor.id.clone());
+            pictures(&model.root.join(&m.dir), &mut findings);
             module(m, model.course.project.is_some(), &mut findings)
         })
         .collect();
@@ -344,6 +404,11 @@ fn module(m: &Module, has_project: bool, f: &mut Findings) -> ModuleQuality {
     }
     tasks(m, f);
 
+    let texts = || {
+        std::iter::once(m.lesson_markdown.as_str())
+            .chain(m.levels.iter().filter_map(|l| l.learn_markdown.as_deref()))
+    };
+    looks(texts(), f);
     let visuals = visuals(&m.lesson_markdown)
         + m.levels
             .iter()

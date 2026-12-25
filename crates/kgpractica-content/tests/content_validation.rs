@@ -1241,3 +1241,37 @@ fn quality_reports_what_validation_allows() {
     assert!(report.must_fix() >= 3);
     assert_eq!(report.modules[0].levels, 13);
 }
+
+#[test]
+fn quality_asks_for_pictures_that_work() {
+    use kgpractica_content::quality::check;
+    let codes = |c: &Course, module: &str| -> Vec<String> {
+        check(&c.load().model.expect("still valid"))
+            .findings
+            .into_iter()
+            .filter(|f| f.module_id.as_deref() == Some(module))
+            .map(|f| f.code)
+            .collect()
+    };
+    let has = |list: &[String], code: &str| list.iter().any(|c| c == code);
+    let c = Course::new();
+    let first = codes(&c, "m1-basics");
+    for code in ["no_living_picture", "mostly_boxes", "picture_does_not_work"] {
+        assert!(!has(&first, code), "{code}: {first:?}");
+    }
+    assert!(has(&codes(&c, "m2-data"), "no_living_picture"));
+
+    append_lesson(
+        &c,
+        &"```mermaid\nflowchart LR\n  a --> b\n```\n\nOne step leads to the next.\n\n".repeat(60),
+    );
+    assert!(has(&codes(&c, "m1-basics"), "mostly_boxes"));
+
+    // Valid, but the student would see nothing change.
+    let file = "modules/m1-basics/visualizations/try-picture-play.json";
+    let mut picture: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(c.root.join(file)).unwrap()).unwrap();
+    picture["shapes"] = serde_json::json!([{ "kind": "circle", "x": 50, "y": 50, "r": 9 }]);
+    c.write(file, picture.to_string());
+    assert!(has(&codes(&c, "m1-basics"), "picture_does_not_work"));
+}

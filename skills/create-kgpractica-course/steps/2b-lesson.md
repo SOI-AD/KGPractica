@@ -12,7 +12,7 @@ The tasks of this module already exist. The lesson teaches what they need, and n
 1. Read the module's `sections` in the blueprint and its tasks in `activities.json`.
 2. Write one `## ` section for each entry of `sections`, in the same order. Use the pattern in `guide/lesson.md`.
 3. For each section, add the visual that the blueprint names. The names `python-trace`, `sql-steps`, `mermaid` and `code` are code blocks inside `lesson.md`. All others are `:::interactive` blocks with a data file.
-4. Write the data file for each block. Copy the fields from `guide/visuals.md` and change all the content.
+4. Write the data file for each block. Copy the fields from `guide/visuals.md` and change all the content. Take the most time for each `picture`, and go through its five questions there.
 5. Never show the answer of a level or checkpoint task. Use a different small example.
 
 ## Final check
@@ -22,6 +22,8 @@ The tasks of this module already exist. The lesson teaches what they need, and n
 - [ ] Does each `:::interactive` block have a file in `visualizations/` with exactly the same `id`?
 - [ ] Does every `:::` block have its own closing `:::` line?
 - [ ] Is every code block closed?
+- [ ] Does the first section have a `picture` that shows the real thing, with a guess?
+- [ ] Does every slider change something that can be seen?
 - [ ] Are there at least 3 different kinds of visuals?
 - [ ] Is every number and output in a visual correct?
 - [ ] Is every new word explained?

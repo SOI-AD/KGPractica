@@ -58,6 +58,9 @@ not edited in substance; a later ADR supersedes them.
 | [0050](0050-ask-to-update-at-start.md) | Ask to update when the app starts | Accepted |
 | [0051](0051-trying-model-solutions.md) | Trying the model solutions in Check my course and Submit | Accepted |
 | [0052](0052-continue-in-the-teachers-own-program.md) | Continuing in the teacher's own Claude Code or Codex | Accepted |
+| [0053](0053-one-ai-per-course.md) | One AI per course, asked once | Accepted |
+| [0054](0054-start-the-program-with-the-instruction.md) | Starting the teacher's program with the instruction | Accepted |
+| [0055](0055-living-pictures.md) | Living pictures: drawings described as data | Accepted |
 
 ## Open questions
 

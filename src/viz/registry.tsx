@@ -15,6 +15,7 @@ import { Points } from "./panels/Points";
 import { QuickCheck } from "./panels/QuickCheck";
 import { Sort } from "./panels/Sort";
 import { Walkthrough } from "./panels/Walkthrough";
+import { Picture } from "./picture/Picture";
 import { RegexViz } from "./regex/RegexViz";
 import { SceneInteractive } from "./scene/SceneInteractive";
 import type { RegexFlag, RegexFlavor } from "../runtime/regex/cases";
@@ -119,6 +120,8 @@ export const VIZ_REGISTRY: Readonly<Record<string, ComponentType<InteractiveProp
   points: Points,
   walkthrough: Walkthrough,
   check: QuickCheck,
+  // Living pictures (ADR-0055)
+  picture: Picture,
 };
 
 /** Features this frontend can render, for the parity test with Rust's supported list. */

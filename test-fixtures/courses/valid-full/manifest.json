@@ -31,6 +31,7 @@
     "viz:points@1",
     "viz:walkthrough@1",
     "viz:check@1",
+    "viz:picture@1",
     "runtime:python@1",
     "runtime:sql@1",
     "runtime:c@1",

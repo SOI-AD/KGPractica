@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { PointerEvent } from "react";
 import { isObj, optStr, str } from "../../activities/guards";
 import { ChartFrame } from "./ChartFrame";
@@ -8,6 +8,7 @@ import { each, named, num, tone } from "./data";
 import { parseFormula } from "./formula";
 import type { Formula } from "./formula";
 import { NotAPanel, Panel } from "./Panel";
+import { Results, Slider, withUnit } from "./Slider";
 
 const SAMPLES = 80;
 
@@ -69,14 +70,11 @@ function workOut(lab: LabData, inputs: ReadonlyMap<string, number>) {
   return values;
 }
 
-const withUnit = (text: string, unit: string | undefined) => (unit ? `${text} ${unit}` : text);
-
 /** viz:lab@1: sliders whose results, message and chart follow at once. */
 export function Lab({ data }: { data: unknown }) {
   const lab = useMemo(() => parse(data), [data]);
   const start = useMemo(() => new Map(lab?.inputs.map((i) => [i.id, i.value])), [lab]);
   const [inputs, setInputs] = useState(start);
-  const id = useId();
   if (!lab) return <NotAPanel />;
   const values = workOut(lab, inputs);
   const message = lab.messages.find((m) => (m.when(values) ?? 0) !== 0);
@@ -89,41 +87,15 @@ export function Lab({ data }: { data: unknown }) {
     >
       <div className={lab.chart ? "panel-split" : undefined}>
         <div>
-          {lab.inputs.map((input) => {
-            const value = inputs.get(input.id) ?? input.value;
-            const text = withUnit(show(value, 6), input.unit);
-            return (
-              <div key={input.id} className="lab-input">
-                <label htmlFor={`${id}-${input.id}`}>{input.label}</label>
-                <span aria-hidden="true">{text}</span>
-                <input
-                  id={`${id}-${input.id}`}
-                  type="range"
-                  min={input.min}
-                  max={input.max}
-                  step={input.step}
-                  value={value}
-                  aria-valuetext={text}
-                  onChange={(e) => set(input.id, Number(e.target.value))}
-                />
-              </div>
-            );
-          })}
-          <dl className="lab-results" aria-live="polite">
-            {lab.outputs.map((o) => {
-              const value = values.get(o.id);
-              return (
-                <div key={o.id}>
-                  <dt>{o.label}</dt>
-                  <dd>
-                    {value === undefined
-                      ? "Not possible"
-                      : withUnit(show(value, o.decimals), o.unit)}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+          {lab.inputs.map((input) => (
+            <Slider
+              key={input.id}
+              input={input}
+              value={inputs.get(input.id) ?? input.value}
+              onChange={(value) => set(input.id, value)}
+            />
+          ))}
+          <Results outputs={lab.outputs} values={values} />
         </div>
         {lab.chart && <LabChart lab={lab} chart={lab.chart} inputs={inputs} onMove={set} />}
       </div>

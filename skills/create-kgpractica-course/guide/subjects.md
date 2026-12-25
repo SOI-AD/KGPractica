@@ -34,6 +34,7 @@ Use the part that fits. Code runs only inside the app's safe sandbox: there is n
 
 ## Algorithms and data structures
 
+- `picture` with `play` for the everyday version of the method, such as searching a shelf. Then `dsa` for the data.
 - One pattern per module, practised in 3 or more different problems.
 - `dsa` steps for every operation, including the edge case.
 - Include a `lab` that shows how the number of steps grows, and ask students to choose the right method.
@@ -41,7 +42,7 @@ Use the part that fits. Code runs only inside the app's safe sandbox: there is n
 ## Data analysis and machine learning
 
 - Keep to ideas that work with small data and the standard library. Do not assume NumPy, pandas or model downloads.
-- `points` for lines, neighbours and averages. `lab` for thresholds, learning rate and error. `compare` for overfitting and good fit.
+- `picture` for pixels, distances, areas and errors. `points` for lines, neighbours and averages. `lab` for thresholds, learning rate and error. `compare` for overfitting and good fit.
 - Let students build the small version themselves, such as nearest neighbour in 15 lines.
 
 ## Tools: Git, Linux, networking, cloud
@@ -59,7 +60,7 @@ Use the part that fits. Code runs only inside the app's safe sandbox: there is n
 Management, communication, electronics theory, mathematics, science:
 
 - Hands-on means `practical-task`: analyse a case, make a plan, calculate, draft, measure or decide. Each has a clear product and a rubric. Two thirds of the levels still apply.
-- `lab` for formulas, `sort` for categories, `explore` for processes, `scene` for systems and `compare` for good and poor examples.
+- `picture` for anything that can be seen, measured or built. `lab` for formulas, `sort` for categories, `explore` for processes, `scene` for systems and `compare` for good and poor examples.
 - Python can do the calculations if the students know it.
 - The project is one document or design that grows, such as a business plan or lab report. Project steps need code, so build it with one `practical-task` per module and use the `topics` style.
 - Use `short-answer` for reasons, at most twice in a module.

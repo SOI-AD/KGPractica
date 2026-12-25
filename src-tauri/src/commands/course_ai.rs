@@ -242,7 +242,9 @@ pub fn open_ai_program(
             "Gemini is writing this course now. Wait until it is done, or stop it.",
         ));
     }
-    ai_programs::open(program, &folder(&state, &id)?, &text)
+    let folder = folder(&state, &id)?;
+    course_ai::update_instructions(&folder)?;
+    ai_programs::open(program, &folder, &text)
 }
 
 /// The running job, or the last one since the app started.

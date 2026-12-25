@@ -38,6 +38,8 @@ pub const SUPPORTED_FEATURES: &[&str] = &[
     "viz:points@1",
     "viz:walkthrough@1",
     "viz:check@1",
+    // Living pictures (ADR-0055)
+    "viz:picture@1",
     "runtime:python@1",
     "runtime:sql@1",
     "runtime:c@1",

@@ -282,6 +282,17 @@ lesson and put the data in `visualizations/push-flow.json`:
 - Validation rejects unknown icons, duplicate IDs, and references to undeclared components or
   connections. Limits: 16 components, 32 connections, 4 scenarios, 60 steps each.
 
+### Living pictures (ADR-0055)
+
+`viz:picture@1` draws the real thing from data. The student guesses first, then moves sliders or drags parts and sees the drawing follow. Schema: `schemas/viz/picture.v1.schema.json`. The author's guide with a full example is `skills/create-kgpractica-course/guide/visuals.md`.
+
+- The paper is 640 wide and 120 to 480 high. `y` grows downwards. Later shapes cover earlier ones.
+- Required: `description`, `alt`, `guess` (one correct option), 1 to 4 `inputs` and 1 to 60 `shapes`. Optional: `values`, `outputs`, `messages`, `background`.
+- Shapes: `rect`, `circle`, `line`, `poly`, `curve`, `text`. Any place, size, opacity or angle is a number or a formula. `repeat` draws copies, at most 1500 in a picture. Colours come from a fixed list.
+- Formulas are those of `lab`, plus `smooth`, `noise`, `pick`, and the name `pulse`, which runs from 0 to 1 once after each change.
+- `play` on an input adds a Play button. `drag` on a shape ties it to inputs. A shape whose formula has no value is left out.
+- The author's check also reports a slider that changes nothing and a shape that is never seen.
+
 ### "Try it" panels (ADR-0040)
 
 Small hands-on demos inside a lesson. They are not graded. Each one is

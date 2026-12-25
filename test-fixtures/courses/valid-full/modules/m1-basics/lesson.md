@@ -49,6 +49,12 @@ int main(void) { return 0; }
 :::interactive{type="lab" id="try-lab"}
 :::
 
+:::interactive{type="picture" id="try-picture"}
+:::
+
+:::interactive{type="picture" id="try-picture-play"}
+:::
+
 :::interactive{type="compare" id="try-compare"}
 :::
 

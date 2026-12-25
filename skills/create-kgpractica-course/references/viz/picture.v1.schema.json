@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kgpractica.invalid/v1/viz/picture.v1.schema.json",
+  "title": "Visualization data: picture v1",
+  "description": "A living picture: a drawing of the real thing that follows sliders and dragging (ADR-0055). The picture is 640 wide; x grows to the right and y grows downwards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["description", "alt", "guess", "inputs", "shapes"],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "What to try, in one sentence."
+    },
+    "alt": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 400,
+      "description": "What the picture shows, for students who cannot see it."
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 120,
+      "maximum": 480,
+      "default": 300
+    },
+    "background": {
+      "$ref": "#/$defs/colour"
+    },
+    "guess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "options", "after"],
+      "description": "Asked before the student can change anything.",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "correct": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "after": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "What to try now, to find out."
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "min", "max", "step", "value"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "min": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "max": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000
+          },
+          "value": {
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000,
+            "description": "Where the slider starts."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "whole": {
+            "type": "boolean",
+            "description": "Counts whole things: the picture jumps to the new number instead of gliding there."
+          },
+          "play": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Adds a Play button that moves this slider from its minimum to its maximum in this many seconds."
+          }
+        }
+      },
+      "description": "Sliders. Everything a student can change is here, also what they drag in the picture."
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "formula"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "formula": {
+            "$ref": "#/$defs/number"
+          }
+        }
+      },
+      "description": "Names for formulas that several shapes use, worked out in order."
+    },
+    "shapes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": {
+        "$ref": "#/$defs/shape"
+      },
+      "description": "Drawn in order: later ones cover earlier ones."
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "formula"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A formula (ADR-0040): numbers, names, + - * / % ^, comparisons, and the listed functions."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "default": 2
+          }
+        }
+      },
+      "description": "Numbers shown below the picture."
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "text"],
+        "properties": {
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A formula (ADR-0040): numbers, names, + - * / % ^, comparisons, and the listed functions."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "tone": {
+            "enum": ["neutral", "success", "warning", "danger"]
+          }
+        }
+      },
+      "description": "The first message whose `when` is true (not 0) is shown."
+    }
+  },
+  "$defs": {
+    "number": {
+      "description": "A number or a formula (ADR-0040, ADR-0055).",
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      ]
+    },
+    "colour": {
+      "enum": [
+        "ink",
+        "white",
+        "paper",
+        "light",
+        "grey",
+        "dark",
+        "navy",
+        "blue",
+        "sky",
+        "teal",
+        "green",
+        "yellow",
+        "orange",
+        "red",
+        "pink",
+        "brown",
+        "sand"
+      ]
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": ["rect", "circle", "line", "poly", "curve", "text"]
+        },
+        "repeat": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "description": "Draws the shape many times. Each `id` counts 0, 1, 2 … up to `count` - 1.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "count"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              }
+            }
+          }
+        },
+        "let": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "formula"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,31}$"
+              },
+              "formula": {
+                "$ref": "#/$defs/number"
+              }
+            }
+          },
+          "description": "Names for parts of the formulas of this shape, worked out in order for each copy."
+        },
+        "when": {
+          "$ref": "#/$defs/number"
+        },
+        "x": {
+          "$ref": "#/$defs/number"
+        },
+        "y": {
+          "$ref": "#/$defs/number"
+        },
+        "w": {
+          "$ref": "#/$defs/number"
+        },
+        "h": {
+          "$ref": "#/$defs/number"
+        },
+        "r": {
+          "$ref": "#/$defs/number"
+        },
+        "x1": {
+          "$ref": "#/$defs/number"
+        },
+        "y1": {
+          "$ref": "#/$defs/number"
+        },
+        "x2": {
+          "$ref": "#/$defs/number"
+        },
+        "y2": {
+          "$ref": "#/$defs/number"
+        },
+        "round": {
+          "$ref": "#/$defs/number"
+        },
+        "size": {
+          "$ref": "#/$defs/number"
+        },
+        "width": {
+          "$ref": "#/$defs/number"
+        },
+        "opacity": {
+          "$ref": "#/$defs/number"
+        },
+        "rotate": {
+          "$ref": "#/$defs/number"
+        },
+        "points": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 24,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/$defs/number"
+            }
+          }
+        },
+        "along": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "count"],
+          "description": "For `curve`: `x` and `y` are worked out for each value 0 … `count` - 1 and joined.",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 200
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "For `text`. `{name}` shows a value."
+        },
+        "fill": {
+          "$ref": "#/$defs/colour"
+        },
+        "stroke": {
+          "$ref": "#/$defs/colour"
+        },
+        "fill_to": {
+          "$ref": "#/$defs/colour"
+        },
+        "mix": {
+          "$ref": "#/$defs/number"
+        },
+        "shade": {
+          "$ref": "#/$defs/number"
+        },
+        "drag": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Dragging this shape moves these sliders. A slider's value is then a place in the picture.",
+          "properties": {
+            "x": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

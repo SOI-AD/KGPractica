@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::services::authoring::template;
+use crate::services::authoring::{TEMPLATE, template};
 use steps::{Course, Files, Step};
 use usage::{Outcome, Usage};
 
@@ -557,6 +557,38 @@ fn stamp() -> String {
         .take(19)
         .map(|c| if c == ':' || c == 'T' { '-' } else { c })
         .collect()
+}
+
+/// Gives a course made by an earlier version today's instructions, before a program reads them.
+/// Only in a folder made from the template, and never the teacher's own files.
+/// What was there before is kept under `authoring/history/`.
+pub fn update_instructions(folder: &Path) -> AppResult<()> {
+    const MARKS: [&str; 3] = [
+        "AGENTS.md",
+        "steps/1-outline.md",
+        "references/blueprint.schema.json",
+    ];
+    if !MARKS.iter().all(|rel| folder.join(rel).is_file()) {
+        return Ok(());
+    }
+    let files: Files = TEMPLATE
+        .iter()
+        .filter(|(rel, _)| {
+            *rel == "AGENTS.md"
+                || ["guide/", "steps/", "references/", "scripts/"]
+                    .iter()
+                    .any(|dir| rel.starts_with(dir))
+        })
+        .filter_map(|(rel, bytes)| {
+            let text = std::str::from_utf8(bytes).ok()?;
+            Some(((*rel).to_owned(), text.to_owned()))
+        })
+        .collect();
+    let course = Course {
+        folder,
+        staging: folder,
+    };
+    course.save(&files, &stamp())
 }
 
 /// Which request, for the record of tokens.

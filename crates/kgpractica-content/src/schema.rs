@@ -64,6 +64,7 @@ pub const BUNDLED: &[(&str, &str)] = bundled![
     "viz/points.v1.schema.json",
     "viz/walkthrough.v1.schema.json",
     "viz/check.v1.schema.json",
+    "viz/picture.v1.schema.json",
 ];
 
 /// Schemas that are only referenced by others, never used to validate a whole document.

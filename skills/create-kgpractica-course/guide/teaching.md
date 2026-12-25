@@ -1,6 +1,6 @@
 # How to teach in KGPractica
 
-Students learn by doing. Text is short, and every screen gives them something to try.
+Students learn by doing. Text is short, and every screen gives them something to try. Make them curious first: show the real thing, let them guess, let them find out, and only then explain.
 
 ## Level plans
 

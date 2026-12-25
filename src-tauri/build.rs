@@ -168,7 +168,7 @@ fn embed_course_template() {
     let mut files = Vec::new();
     walk(root, root, &mut files);
     files.sort();
-    let mut code = String::from("static TEMPLATE: &[(&str, &[u8])] = &[\n");
+    let mut code = String::from("pub static TEMPLATE: &[(&str, &[u8])] = &[\n");
     for (rel, bytes) in files {
         code += &format!("    ({rel:?}, b\"{}\"),\n", bytes.escape_ascii());
     }

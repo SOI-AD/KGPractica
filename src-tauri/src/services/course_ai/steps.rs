@@ -10,6 +10,7 @@ use kgpractica_content::diagnostics::{Diagnostic, Severity};
 use kgpractica_content::limits::MAX_JSON_BYTES;
 use kgpractica_content::loader::{LoadOutcome, app_version, load_course};
 use kgpractica_content::path_safe;
+use kgpractica_content::picture;
 use kgpractica_content::quality::{self, QualityLevel};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -370,6 +371,23 @@ impl Course<'_> {
                 })
                 .map(|d| format!("[{}] {}", d.code, place(d))),
         );
+        if matches!(step, Step::Lesson(_)) {
+            for (rel, text) in files
+                .iter()
+                .filter(|(rel, _)| rel.contains("/visualizations/"))
+            {
+                let value: Option<Value> = serde_json::from_str(text).ok();
+                let found = value
+                    .filter(|v| v.get("shapes").is_some())
+                    .map(|v| picture::review(&v));
+                out.extend(
+                    found
+                        .into_iter()
+                        .flatten()
+                        .map(|p| format!("[picture_does_not_work] `{rel}`: {p}.")),
+                );
+            }
+        }
         // Before the lesson and the cards exist, "too little to do" would be a false alarm.
         if !matches!(step, Step::Tasks(_) | Step::Lesson(_))
             && let Some(model) = &outcome.model

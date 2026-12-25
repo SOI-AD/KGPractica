@@ -8,26 +8,26 @@ use serde_json::Value;
 use crate::diagnostics::{ContentDiagnostics, codes};
 use crate::formula;
 
-fn list<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = (usize, &'a Value)> {
+pub(crate) fn list<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = (usize, &'a Value)> {
     value[key].as_array().into_iter().flatten().enumerate()
 }
 
-fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+pub(crate) fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
 }
 
-struct Checker<'a> {
-    file: &'a str,
-    diags: &'a mut ContentDiagnostics,
+pub(crate) struct Checker<'a> {
+    pub file: &'a str,
+    pub diags: &'a mut ContentDiagnostics,
 }
 
 impl Checker<'_> {
-    fn unknown(&mut self, at: String, message: impl Into<String>) {
+    pub fn unknown(&mut self, at: String, message: impl Into<String>) {
         self.diags
             .error_at(codes::UNKNOWN_REFERENCE, self.file, at, message.into());
     }
 
-    fn wrong(&mut self, at: String, message: impl Into<String>) {
+    pub fn wrong(&mut self, at: String, message: impl Into<String>) {
         self.diags
             .error_at(codes::INCONSISTENT_ACTIVITY, self.file, at, message.into());
     }
@@ -59,7 +59,7 @@ impl Checker<'_> {
         }
     }
 
-    fn within(&mut self, value: &Value, key: &str, axis: &Value, at: &str) {
+    pub fn within(&mut self, value: &Value, key: &str, axis: &Value, at: &str) {
         let n = |v: &Value| v.as_f64().unwrap_or_default();
         if n(&value[key]) < n(&axis["min"]) || n(&value[key]) > n(&axis["max"]) {
             self.wrong(
@@ -69,7 +69,7 @@ impl Checker<'_> {
         }
     }
 
-    fn range(&mut self, value: &Value, at: String) {
+    pub fn range(&mut self, value: &Value, at: String) {
         if value["min"].as_f64() >= value["max"].as_f64() {
             self.wrong(at, "`min` must be less than `max`");
         }
@@ -105,6 +105,7 @@ pub fn check(viz: &str, value: &Value, file: &str, diags: &mut ContentDiagnostic
     match viz {
         "explore" => explore(value, &mut c),
         "lab" => lab(value, &mut c),
+        "picture" => crate::picture::check(value, &mut c),
         "compare" => compare(value, &mut c),
         "sort" => {
             let groups = c.ids(value, "groups");

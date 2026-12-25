@@ -817,3 +817,36 @@ fn a_module_step_gets_only_its_own_module_of_the_outline_in_full() {
     // An outline that cannot be read is sent as it is.
     assert_eq!(steps::focused_outline("not json", "m1-a"), "not json");
 }
+
+#[test]
+fn an_older_course_gets_todays_instructions_and_keeps_its_own_files() {
+    let w = World::with_outline();
+    w.put("guide/visuals.md", "old");
+    // Not made from the template: left alone.
+    update_instructions(&w.folder()).unwrap();
+    assert_eq!(w.get("guide/visuals.md"), "old");
+    assert!(!w.has("steps"));
+
+    w.put("AGENTS.md", template("AGENTS.md"));
+    w.put("steps/1-outline.md", "old step");
+    w.put("references/blueprint.schema.json", "{}");
+    w.put("course/modules/m1-a/lesson.md", "my lesson");
+    w.put("guide/my-notes.md", "mine");
+    let (brief, outline) = (w.get(BRIEF), w.get(OUTLINE));
+    update_instructions(&w.folder()).unwrap();
+    assert_eq!(w.get("guide/visuals.md"), template("guide/visuals.md"));
+    assert_eq!(w.get("steps/1-outline.md"), template("steps/1-outline.md"));
+    assert!(w.has("references/viz/picture.v1.schema.json"));
+    assert_eq!(w.get("course/modules/m1-a/lesson.md"), "my lesson");
+    assert_eq!(w.get("guide/my-notes.md"), "mine");
+    assert_eq!((w.get(BRIEF), w.get(OUTLINE)), (brief, outline));
+    // The version before is kept, once.
+    let history = w.folder().join("authoring/history");
+    let kept: Vec<_> = fs::read_dir(&history).unwrap().flatten().collect();
+    assert_eq!(kept.len(), 1);
+    let old = kept[0].path().join("guide/visuals.md");
+    assert_eq!(fs::read_to_string(old).unwrap(), "old");
+    assert!(!kept[0].path().join("AGENTS.md").exists());
+    update_instructions(&w.folder()).unwrap();
+    assert_eq!(fs::read_dir(&history).unwrap().count(), 1);
+}

@@ -162,6 +162,7 @@
                 "idea": { "$ref": "#/$defs/line" },
                 "visual": {
                   "enum": [
+                    "picture",
                     "scene",
                     "python-trace",
                     "sql-steps",

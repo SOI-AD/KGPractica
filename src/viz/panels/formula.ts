@@ -1,5 +1,5 @@
 /**
- * The formula language of `viz:lab@1` (ADR-0040): arithmetic over named numbers and a fixed list
+ * The formula language of `viz:lab@1` (ADR-0040) and `viz:picture@1` (ADR-0055): arithmetic over named numbers and a fixed list
  * of functions, read by our own parser and never by `eval`. Rust checks every course formula with
  * the same rules (`formula.rs`); both are tested against `test-fixtures/formula-vectors.json`.
  */
@@ -27,6 +27,39 @@ const FUNCTIONS = new Map<string, [min: number, max: number, run: (a: number[]) 
   ["cos", [1, 1, ([x = NaN]) => Math.cos(x)]],
   ["tan", [1, 1, ([x = NaN]) => Math.tan(x)]],
   ["not", [1, 1, ([x = NaN]) => truth(x === 0)]],
+  // An easy start and end between 0 and 1.
+  [
+    "smooth",
+    [
+      1,
+      1,
+      ([x = NaN]) => {
+        const t = Math.max(0, Math.min(1, x));
+        return t * t * (3 - 2 * t);
+      },
+    ],
+  ],
+  // Looks random and is always the same for the same number.
+  [
+    "noise",
+    [
+      1,
+      1,
+      ([x = NaN]) => {
+        const n = Math.sin(x * 12.9898 + 78.233) * 43758.5453;
+        return n - Math.floor(n);
+      },
+    ],
+  ],
+  // The value at a place in a list, counted from 0. Past the end, the last one.
+  [
+    "pick",
+    [
+      2,
+      33,
+      ([x = NaN, ...list]) => list[Math.floor(Math.max(0, Math.min(list.length - 1, x)))] ?? NaN,
+    ],
+  ],
   ["min", [1, 8, (a) => Math.min(...a)]],
   ["max", [1, 8, (a) => Math.max(...a)]],
   ["and", [1, 8, (a) => truth(a.every((x) => x !== 0))]],
