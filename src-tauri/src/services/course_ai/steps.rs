@@ -45,6 +45,8 @@ pub enum Step {
     Assemble,
     Fix(usize, Vec<String>),
     Change(usize, String),
+    /// One module's part of a change to all modules. It may need nothing.
+    ChangeEach(usize, String),
 }
 
 impl Step {
@@ -54,9 +56,14 @@ impl Step {
             | Self::Lesson(i)
             | Self::Cards(i)
             | Self::Fix(i, _)
-            | Self::Change(i, _) => Some(*i),
+            | Self::Change(i, _)
+            | Self::ChangeEach(i, _) => Some(*i),
             Self::Outline | Self::ChangeOutline(_) | Self::Assemble => None,
         }
+    }
+
+    pub fn is_change(&self) -> bool {
+        matches!(self, Self::Change(..) | Self::ChangeEach(..))
     }
 }
 
@@ -246,7 +253,7 @@ impl Course<'_> {
                 ],
                 format!("The check found:\n\n{}\nDo step 4 now", list(problems)),
             ),
-            Step::Change(_, request) => (
+            Step::Change(_, request) | Step::ChangeEach(_, request) => (
                 &[
                     "steps/5-revise.md",
                     "guide/teaching.md",
@@ -272,7 +279,7 @@ impl Course<'_> {
                     m.id,
                     module_dir(m),
                     solutions_dir(m),
-                    if matches!(step, Step::Change(..)) {
+                    if step.is_change() {
                         ", and the outline if it changes"
                     } else {
                         ""
@@ -280,12 +287,15 @@ impl Course<'_> {
                 );
                 let outline = self.read(OUTLINE)?;
                 // A change may rewrite the outline, so it needs all of it.
-                let outline = if matches!(step, Step::Change(..)) {
+                let outline = if step.is_change() {
                     outline
                 } else {
                     task += FOCUSED;
                     focused_outline(&outline, &m.id)
                 };
+                if matches!(step, Step::ChangeEach(..)) {
+                    task += "\n\nThe teacher asks this for the whole course, and every module gets the same request in turn. Do only what concerns this module. If it needs no change, answer with an empty list of files.";
+                }
                 let known = self.explained_before(plan, i);
                 if !known.is_empty() {
                     task += &format!(
@@ -345,7 +355,11 @@ impl Course<'_> {
             });
         };
         if files.is_empty() {
-            return Ok(vec!["The answer has no files.".to_owned()]);
+            return Ok(if matches!(step, Step::ChangeEach(..)) {
+                Vec::new()
+            } else {
+                vec!["The answer has no files.".to_owned()]
+            });
         }
         if let Some(new) = &new_plan {
             let ids = |p: &Blueprint| p.modules.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
@@ -926,7 +940,7 @@ fn may_write(step: &Step, plan: Option<&Blueprint>, path: &str) -> bool {
                 || within("learn/", ".md")
                 || within("visualizations/", ".json")
         }
-        Step::Change(..) => solution || course.is_some() || path == OUTLINE,
+        Step::Change(..) | Step::ChangeEach(..) => solution || course.is_some() || path == OUTLINE,
         _ => solution || course.is_some(),
     }
 }

@@ -431,6 +431,58 @@ describe("writing with AI", () => {
     );
   });
 
+  it("asks for the same change in all modules", async () => {
+    const user = userEvent.setup();
+    const work: unknown[] = [];
+    const gemini = open(
+      {
+        get_outline: () => outline([true, true]),
+        start_ai: (args) => {
+          work.push(args.work);
+          return null;
+        },
+      },
+      [draft({ stage: "course" })],
+    );
+    // One module stays the usual choice, because all of them cost more.
+    const choice = await screen.findByLabelText("Module");
+    expect(choice).toHaveValue("m1-x");
+    await user.selectOptions(choice, "All modules");
+    expect(screen.getByText(/goes through every finished module/)).toBeVisible();
+    await user.type(screen.getByLabelText("What should change in all modules?"), "Say it once");
+    expect((await axe(gemini.container)).violations).toEqual([]);
+    await user.click(await button("Change it"));
+    await waitFor(() =>
+      expect(work).toEqual([{ kind: "change_all", request: "Say it once", after: null }]),
+    );
+    gemini.unmount();
+
+    const said: unknown[] = [];
+    const codex = open(
+      {
+        ...OWN("codex"),
+        get_outline: () => outline([true, true]),
+        open_ai_program: (args) => {
+          said.push(args);
+          return true;
+        },
+      },
+      [draft({ stage: "course" })],
+    );
+    await user.selectOptions(await screen.findByLabelText("Module"), "All modules");
+    await user.type(screen.getByLabelText("What should change in all modules?"), "Say it once");
+    await user.click(await button("Send this change to Codex"));
+    await waitFor(() => expect(JSON.stringify(said)).toContain("every module that is written"));
+    codex.unmount();
+
+    // With one module there is nothing to choose between.
+    open({ get_outline: () => outline([true, false]) }, [
+      draft({ stage: "modules", modules_written: 1, modules_planned: 2 }),
+    ]);
+    await user.click(await button("Change “Module 1”"));
+    expect(screen.queryByRole("option", { name: "All modules" })).toBeNull();
+  });
+
   it("saves the lesson plan before the teacher's own program reads it", async () => {
     const user = userEvent.setup();
     const calls: unknown[] = [];

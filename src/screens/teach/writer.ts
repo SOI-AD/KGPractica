@@ -205,7 +205,7 @@ export function useSender({
         given,
         copied,
         text: task.say,
-        change: ["change_outline", "change_module", "fix"].includes(task.work.kind),
+        change: ["change_outline", "change_module", "change_all", "fix"].includes(task.work.kind),
         all: task.work.kind === "rest",
         before: { stage, modules_written, modules_planned },
       });

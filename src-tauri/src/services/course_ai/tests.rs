@@ -648,6 +648,55 @@ fn a_change_keeps_the_earlier_version_and_the_rest_of_the_course() {
 }
 
 #[test]
+fn a_change_to_all_modules_goes_through_each_and_goes_on_where_it_stopped() {
+    let w = World::with_outline();
+    let all = |after: Option<&str>| AiWork::ChangeAll {
+        request: "Say it once.".to_owned(),
+        after: after.map(str::to_owned),
+    };
+    let none = w.run(&fake(|_, _| panic!("nothing to ask")), all(None));
+    assert_eq!(none.state, AiJobState::Failed);
+
+    // Only what is written: here the first of two modules.
+    w.run(&fake(|p, _| Ok(good(p))), AiWork::NextModule);
+    let nothing = |_: &str, _: usize| Ok(answer(&[]));
+    let ai = fake(nothing);
+    let before = w.get(&at(1, "lesson.md"));
+    let p = w.run(&ai, all(None));
+    assert_eq!((p.state, p.saved), (AiJobState::Done, 0), "{p:?}");
+    assert_eq!(ai.asked.borrow().len(), 1);
+    assert_eq!(w.get(&at(1, "lesson.md")), before);
+
+    // The first module is changed, then the day's limit is reached.
+    w.run(&fake(|p, _| Ok(good(p))), AiWork::Rest);
+    let new =
+        "## Adding\n\nShorter.\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\nA leads to B.\n";
+    let ai = fake(|p, n| {
+        assert!(p.contains("The teacher asks:\nSay it once."));
+        assert!(p.contains("answer with an empty list of files"));
+        if n == 0 {
+            Ok(answer(&[(at(1, "lesson.md"), new.to_owned())]))
+        } else {
+            Err(AiError::DayLimit)
+        }
+    });
+    let p = w.run(&ai, all(None));
+    assert_eq!((p.state, p.saved), (AiJobState::Failed, 1), "{p:?}");
+    assert_eq!(p.parts.len(), 2);
+    assert_eq!(w.get(&at(1, "lesson.md")), new);
+    assert_eq!(p.work, all(Some("m1-a")));
+    // Trying again does not pay for the first module a second time.
+    let ai = fake(nothing);
+    assert_eq!(w.run(&ai, p.work).state, AiJobState::Done);
+    assert_eq!(ai.asked.borrow().len(), 1);
+    assert!(ai.asked.borrow()[0].contains("only for the module `m2-b`"));
+
+    // An answer that cannot be read is a mistake, not "nothing to change".
+    let p = w.run(&fake(|_, _| Ok("Done!".to_owned())), all(None));
+    assert_eq!(p.failure, Some(AiFailure::Mistakes));
+}
+
+#[test]
 fn fix_sends_each_module_only_its_own_problems() {
     let w = World::with_outline();
     w.run(&fake(|p, _| Ok(good(p))), AiWork::Rest);
@@ -760,6 +809,7 @@ fn every_step_only_sends_files_the_template_has() {
         Step::Cards(1),
         Step::Fix(0, vec!["x".into()]),
         Step::Change(1, "x".into()),
+        Step::ChangeEach(1, "x".into()),
     ] {
         let prompt = course.prompt(&step, Some(&plan)).unwrap();
         assert!(prompt.contains("<instructions path=\"steps/"), "{step:?}");

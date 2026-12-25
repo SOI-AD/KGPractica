@@ -134,6 +134,13 @@ pub enum AiWork {
         module: String,
         request: String,
     },
+    /// The same request for every module that is written, one after another.
+    ChangeAll {
+        request: String,
+        /// The last module that is done, so that trying again goes on after it.
+        #[serde(default)]
+        after: Option<String>,
+    },
     /// `solutions` are the tasks whose model solution failed; the rest is found again here.
     Fix {
         #[serde(default)]
@@ -414,7 +421,9 @@ pub fn start(
     connect: impl FnOnce() -> Result<Box<dyn Ai>, AiError> + Send + 'static,
 ) -> AppResult<()> {
     let request = match &work {
-        AiWork::ChangeOutline { request } | AiWork::ChangeModule { request, .. } => Some(request),
+        AiWork::ChangeOutline { request }
+        | AiWork::ChangeModule { request, .. }
+        | AiWork::ChangeAll { request, .. } => Some(request),
         _ => None,
     };
     if request.is_some_and(|r| r.trim().is_empty() || r.len() > MAX_REQUEST) {
@@ -540,6 +549,20 @@ fn run(
             }
             job.all(&[Step::Change(i, request.trim().to_owned())], Some(&plan))
         }
+        AiWork::ChangeAll { request, after } => {
+            let from = after
+                .as_ref()
+                .and_then(|id| plan.modules.iter().position(|m| m.id == *id))
+                .map_or(0, |i| i + 1);
+            let steps: Vec<Step> = (from..plan.modules.len())
+                .filter(|i| !remaining.iter().any(|s| s.module() == Some(*i)))
+                .map(|i| Step::ChangeEach(i, request.trim().to_owned()))
+                .collect();
+            if steps.is_empty() && from == 0 {
+                return Err(refuse("No module is finished yet.").into());
+            }
+            job.all(&steps, Some(&plan))
+        }
         AiWork::Fix { solutions } => {
             if !remaining.is_empty() {
                 return Err(refuse("Finish writing the course first.").into());
@@ -634,7 +657,7 @@ fn kind(step: &Step) -> AiStepKind {
         Step::Cards(_) => AiStepKind::Cards,
         Step::Assemble => AiStepKind::Assemble,
         Step::Fix(..) => AiStepKind::Fix,
-        Step::Change(..) => AiStepKind::Change,
+        Step::Change(..) | Step::ChangeEach(..) => AiStepKind::Change,
     }
 }
 
@@ -688,7 +711,18 @@ impl Job<'_> {
                 p.part_started = now_ms();
             });
             self.writer.signal_part();
-            self.step(step, plan)?;
+            if let (Step::ChangeEach(i, _), Some(old)) = (step, plan) {
+                // The module before may have changed the outline.
+                let now = self.course.outline()?;
+                self.step(step, now.as_ref().or(plan))?;
+                self.writer.update(|p| {
+                    if let AiWork::ChangeAll { after, .. } = &mut p.work {
+                        *after = old.modules.get(*i).map(|m| m.id.clone());
+                    }
+                });
+            } else {
+                self.step(step, plan)?;
+            }
         }
         Ok(())
     }
@@ -715,16 +749,17 @@ impl Job<'_> {
         };
         let stamp = stamp();
         self.course.save(&files, &stamp)?;
-        if matches!(step, Step::Fix(..) | Step::Change(..)) {
+        if matches!(step, Step::Fix(..)) || step.is_change() {
             self.course.save(&self.course.refresh_features()?, &stamp)?;
         }
         self.writer.update(|p| {
-            p.saved += 1;
+            // A change to all modules may leave one as it is.
+            p.saved += u32::from(!files.is_empty());
             if !notes.trim().is_empty() {
                 p.notes.push(notes);
             }
         });
-        if matches!(step, Step::Lesson(_) | Step::Fix(..) | Step::Change(..))
+        if (matches!(step, Step::Lesson(_) | Step::Fix(..)) || step.is_change())
             && let Some(plan) = plan
         {
             self.look(step, plan, &files, &stamp)?;
@@ -854,7 +889,7 @@ impl Job<'_> {
             } else {
                 self.ask(&system(), &steps::retry(&prompt, &files, &problems), &req)?
             };
-            let refused;
+            let mut refused;
             (*notes, refused) = steps::read_answer(step, plan, &text, &mut files);
             problems = match self.course.problems(step, plan, &files) {
                 Ok(problems) => problems,
@@ -863,6 +898,10 @@ impl Job<'_> {
                     return Err(e.into());
                 }
             };
+            // "Nothing to change" is an answer; one that cannot be read or used is not.
+            if problems.is_empty() && files.is_empty() {
+                problems.append(&mut refused);
+            }
             let outcome = if problems.is_empty() {
                 Outcome::Saved
             } else {

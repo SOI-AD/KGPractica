@@ -4,4 +4,8 @@ import type { FailedSolution } from "./FailedSolution";
 /**
  * What the teacher asked for.
  */
-export type AiWork = { "kind": "outline" } | { "kind": "change_outline", request: string, } | { "kind": "next_module" } | { "kind": "rest" } | { "kind": "change_module", module: string, request: string, } | { "kind": "fix", solutions: Array<FailedSolution>, };
+export type AiWork = { "kind": "outline" } | { "kind": "change_outline", request: string, } | { "kind": "next_module" } | { "kind": "rest" } | { "kind": "change_module", module: string, request: string, } | { "kind": "change_all", request: string, 
+/**
+ * The last module that is done, so that trying again goes on after it.
+ */
+after: string | null, } | { "kind": "fix", solutions: Array<FailedSolution>, };

@@ -49,6 +49,11 @@ export function changeText(request: string, module = ""): string {
   return `Read AGENTS.md and do step 5${place}. The teacher asks:\n\n${request.trim()}\n`;
 }
 
+/** The same for every module that is written, in one go. */
+export function changeAllText(request: string): string {
+  return `Read AGENTS.md and do step 5 for every module that is written, one after another, without stopping between them. Read each guide only once. Leave a module as it is when the request does not concern it. The teacher asks:\n\n${request.trim()}\n`;
+}
+
 export interface DraftProblem {
   /** Where it is, in the teacher's words. */
   place: string | null;
@@ -331,6 +336,7 @@ export function jobStage(work: AiWork): StageId {
     case "next_module":
     case "rest":
     case "change_module":
+    case "change_all":
       return "modules";
     case "fix":
       return "check";

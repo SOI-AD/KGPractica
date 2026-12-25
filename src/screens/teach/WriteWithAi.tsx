@@ -694,9 +694,12 @@ export function NextPart({
   );
 }
 
+/** Not a possible module ID. */
+export const ALL_MODULES = "*";
+
 /** Says what should change, in the teacher's own words. */
 export function Change({
-  question = "What should change in this module?",
+  question,
   modules,
   initial = null,
   sender,
@@ -720,6 +723,7 @@ export function Change({
   const field = useRef<HTMLTextAreaElement>(null);
   const opened = onCancel !== undefined;
   const hint = useId();
+  const all = module === ALL_MODULES;
   useEffect(() => {
     if (opened) field.current?.focus();
   }, [opened]);
@@ -745,11 +749,19 @@ export function Change({
                 {m.title}
               </option>
             ))}
+            {modules.length > 1 && <option value={ALL_MODULES}>All modules</option>}
           </select>
         </label>
       )}
+      {all && (
+        <p className="muted">
+          The AI goes through every finished module, so this takes longer and uses more of your AI
+          plan. A module that needs no change stays as it is.
+        </p>
+      )}
       <label>
-        {question}
+        {question ??
+          (all ? "What should change in all modules?" : "What should change in this module?")}
         <textarea
           ref={field}
           rows={3}

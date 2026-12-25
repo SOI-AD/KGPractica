@@ -29,6 +29,7 @@ import { LessonPlan, WrittenPlan } from "./LessonPlan";
 import { ReadModule } from "./ReadModule";
 import { SentStatus, SubmitDialog, useApproval } from "./SubmitCourse";
 import {
+  ALL_MODULES,
   AiJob,
   AiKey,
   AiUsage,
@@ -48,6 +49,7 @@ import {
   STAGES,
   currentStage,
   draftReport,
+  changeAllText,
   changeText,
   jobStage,
   solutionProblem,
@@ -293,10 +295,13 @@ function DraftView({
         to: true,
         here: "Change it",
         copy: "Copy this request",
-        say: changeText(request, chosen),
-        work: chosen
-          ? { kind: "change_module", module: chosen, request }
-          : { kind: "change_outline", request },
+        say: chosen === ALL_MODULES ? changeAllText(request) : changeText(request, chosen),
+        work:
+          chosen === ALL_MODULES
+            ? { kind: "change_all", request, after: null }
+            : chosen
+              ? { kind: "change_module", module: chosen, request }
+              : { kind: "change_outline", request },
       })}
     />
   );
