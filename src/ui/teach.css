@@ -1515,6 +1515,17 @@ table.gradebook {
 .ai-job {
   margin: var(--space-4) 0;
 }
+/* The module and the question each get a line of their own. */
+.ai-change label {
+  display: block;
+  margin: var(--space-4) 0 var(--space-2);
+}
+.ai-change select {
+  max-width: 100%;
+}
+.ai-change label textarea {
+  margin-top: var(--space-2);
+}
 .ai-outline li {
   margin: var(--space-3) 0;
 }
