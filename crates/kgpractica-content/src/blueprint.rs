@@ -101,6 +101,9 @@ pub struct ModulePlan {
 #[derive(Debug, Clone, Deserialize)]
 pub struct SectionPlan {
     pub title: String,
+    /// The kind of visual, such as `lab`.
+    #[serde(default)]
+    pub visual: String,
 }
 
 /// A level, or a checkpoint task (which has no rating).

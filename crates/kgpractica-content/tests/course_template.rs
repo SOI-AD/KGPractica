@@ -67,7 +67,8 @@ fn every_documented_format_is_accepted_by_the_app() {
         .iter()
         .map(|(_, body)| parse("task", body))
         .collect();
-    let visuals = blocks(&read("guide/visuals.md"), "json", "viz=");
+    let mut visuals = blocks(&read("guide/visuals.md"), "json", "viz=");
+    visuals.extend(blocks(&read("guide/picture.md"), "json", "viz="));
     // The AI copies the example picture, so it must also work for a student.
     let (_, picture) = visuals.iter().find(|(k, _)| k == "picture").unwrap();
     assert_eq!(
@@ -257,14 +258,18 @@ fn the_template_is_complete_and_starts_empty() {
     );
     // Every ready-made object and backdrop is in the guide.
     let schema = parse("picture", &read("references/viz/picture.v1.schema.json"));
-    let visuals = read("guide/visuals.md");
+    let objects = read("guide/objects.md");
+    let listed: BTreeSet<&str> = objects
+        .split_whitespace()
+        .map(|w| w.trim_end_matches('.'))
+        .collect();
     for list in [
         &schema["$defs"]["shape"]["properties"]["name"]["enum"],
         &schema["properties"]["scene"]["enum"],
     ] {
         for name in list.as_array().unwrap() {
             let name = name.as_str().unwrap();
-            assert!(visuals.contains(&format!("`{name}`")), "{name}");
+            assert!(listed.contains(name), "{name}");
         }
     }
     // The guides promise the same numbers that the check uses.

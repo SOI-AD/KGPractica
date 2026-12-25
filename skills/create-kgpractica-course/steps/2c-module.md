@@ -6,7 +6,7 @@ The tasks and the lesson of this module already exist.
 
 - `course/modules/<module>/learn/01-<name>.md`, `02-<name>.md` and so on
 - `course/modules/<module>/module.json`
-- `course/modules/<module>/visualizations/<id>.json`, only if a card needs a new visual
+- `course/modules/<module>/visualizations/<id>.json`, only if a card needs a new visual. Most need none; then prefer `compare` or `check`
 
 ## Do this in order
 

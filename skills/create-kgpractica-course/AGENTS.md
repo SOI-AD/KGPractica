@@ -16,11 +16,13 @@ There is no sample course here. The small examples in the guides show **how a fi
 |---|---|---|
 | 1. Outline | `steps/1-outline.md` | `authoring/brief.md`, `guide/teaching.md`, `guide/subjects.md` |
 | 2A. Tasks of one module | `steps/2a-tasks.md` | `authoring/blueprint.json`, `guide/teaching.md`, `guide/tasks.md`, `guide/subjects.md` |
-| 2B. Lesson of that module | `steps/2b-lesson.md` | `authoring/blueprint.json`, the module's `activities.json`, `guide/lesson.md`, `guide/visuals.md`, `guide/looking.md` |
+| 2B. Lesson of that module | `steps/2b-lesson.md` | `authoring/blueprint.json`, the module's `activities.json`, `guide/lesson.md`, `guide/visuals.md`, `guide/picture.md`, `guide/objects.md` |
 | 2C. Learn cards and `module.json` | `steps/2c-module.md` | `authoring/blueprint.json`, the module's `activities.json` and `lesson.md`, `guide/lesson.md`, `guide/files.md` |
 | 3. Finish the course | `steps/3-finish.md` | `authoring/blueprint.json`, `guide/files.md`, everything in `course/` |
 | 4. Fix what the check found | `steps/4-fix.md` | the report, the files it names |
 | 5. Change what the teacher asks | `steps/5-revise.md` | the request, `authoring/blueprint.json`, the affected files |
+
+**Read each guide once.** What you have already read in this session, you do not read again for the next module. In `guide/tasks.md` and `guide/visuals.md` you need only the introduction and the parts about the types that your module uses. Open `references/` only when the guide does not answer a question about the format.
 
 Do 2A, 2B and 2C for the first module, then for the second, and so on.
 
@@ -69,12 +71,14 @@ Most mistakes happen here. A file with one of these mistakes cannot be opened.
 | Straight quotes only | `“title”` | `"title"` |
 | Only the fields in the guide | `"difficulty": "easy"` in a task | leave it out |
 
+Write short files: a small object goes on one line, such as `{ "id": "a", "text": "Yes" }`.
+
 Keep the indentation of code: four spaces are four spaces inside the text.
 
 ## Names
 
 - Course, module, skill, task and visual IDs use lowercase letters, digits and hyphens: `m2-count-seats`. No spaces, capitals, dots or underscores. At most 64 characters.
-- Only `lab` inputs and outputs are different: letters, digits and `_`, no hyphens.
+- Only the names inside a `lab` or a `picture` are different: letters, digits and `_`, no hyphens.
 - Module IDs start with `m` and the number: `m1-…`, `m2-…`. Task IDs start with their module's number: `m1-…`.
 - Copy IDs from the blueprint letter by letter. One different letter breaks the course.
 

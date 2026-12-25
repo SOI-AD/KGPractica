@@ -769,6 +769,49 @@ fn every_step_only_sends_files_the_template_has() {
 }
 
 #[test]
+fn a_step_is_sent_only_the_formats_it_needs() {
+    let w = World::with_outline();
+    let folder = w.folder();
+    let course = Course {
+        folder: &folder,
+        staging: w.dir.path(),
+    };
+    let plan = course.outline().unwrap().unwrap();
+    // The words of the instructions, without the course's own files.
+    let sent = |step: Step| {
+        let prompt = course.prompt(&step, Some(&plan)).unwrap();
+        let end = prompt.find("# Files of the course").unwrap();
+        prompt[..end].to_owned()
+    };
+    let used = |kind: &str| {
+        plan.modules[0]
+            .levels
+            .iter()
+            .chain(&plan.modules[0].checkpoint)
+            .any(|t| t.kind == kind)
+    };
+    let tasks = sent(Step::Tasks(0));
+    assert!(tasks.contains("## Common mistakes") && tasks.contains("### `code-editor`"));
+    assert!(!used("sql-query") && !tasks.contains("### `sql-query`"));
+    let lesson = sent(Step::Lesson(0));
+    assert!(lesson.contains("## `check`") && lesson.contains("the real thing, drawn"));
+    assert!(!lesson.contains("## `regex`"));
+    let cards = sent(Step::Cards(0));
+    assert!(cards.contains("## `compare`") && !cards.contains("the real thing, drawn"));
+    assert!(!sent(Step::Fix(0, vec!["[solution_fails] m1-code".into()])).contains("Ready-made"));
+    let drawn = sent(Step::Fix(0, vec!["[picture_does_not_work] x".into()]));
+    assert!(drawn.contains("Ready-made"));
+    // A teacher may ask for anything.
+    let change = sent(Step::Change(0, "More visual".into()));
+    assert!(change.contains("### `sql-query`") && change.contains("Ready-made"));
+
+    // The teacher pays for this. Before raising a limit, look for something to leave out.
+    for (text, most) in [(&tasks, 24_000), (&lesson, 17_000), (&cards, 13_000)] {
+        assert!(text.len() < most, "{} of {most}", text.len());
+    }
+}
+
+#[test]
 fn a_module_step_gets_only_its_own_module_of_the_outline_in_full() {
     let w = World::with_outline();
     let folder = w.folder();

@@ -792,7 +792,8 @@ impl Job<'_> {
             step: AiStepKind::Look,
             module: Some(m.title.clone()),
             attempt: 1,
-            light: false,
+            // Its corrections are small, and they are checked.
+            light: true,
             images,
         };
         let (text, used) = match self.ask(&system(), &steps::look_prompt(&shown), &req) {

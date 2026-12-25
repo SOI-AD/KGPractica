@@ -19,6 +19,15 @@ An AI that has to draw a car from circles and boxes draws it badly, and it never
 - **Gemini** gets the images in one more request after a lesson, a fix or a change with pictures. It may only correct those pictures, and the corrections must pass the same check. The lesson is already saved, so a failure here changes nothing.
 - The drawings are never part of the published course.
 
+## Keeping the cost low
+
+The teacher pays for what an AI reads and writes, so the long list of objects must not be a burden.
+
+- The guide has three parts: `guide/visuals.md` (all other visuals), `guide/picture.md` and `guide/objects.md` (names only, grouped by width).
+- **Gemini** gets only the parts about the types of task and visual that the outline names for this module, and the picture guides only when pictures are written or corrected. A change that a teacher asks for gets everything. For one module (tasks, lesson, cards, one look) the instructions fell from about 104 KB to 57 KB. The course's own files and the answers come on top.
+- **Claude Code and Codex** read each guide once, open the exact schemas only when needed, and look at a picture again only once after a correction.
+- A test sets an upper limit for the instructions of each step.
+
 ## Limits
 
 - One more Gemini request for each such part, which counts towards the free limit.
