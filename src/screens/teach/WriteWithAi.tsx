@@ -22,6 +22,7 @@ import {
   stopAi,
 } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
+import { AiPrograms, changeText } from "./AiPrograms";
 import { StateView } from "../../ui/components/StateView";
 import {
   QUIET_MS,
@@ -690,6 +691,7 @@ export function Continue({
       )}
       {draft.stage === "outline" ? (
         <Change
+          id={draft.id}
           label="What should change in the outline?"
           busy={busy}
           onSend={(request) => onStart({ kind: "change_outline", request })}
@@ -698,6 +700,7 @@ export function Continue({
         written.length > 0 && (
           <Change
             key={changing ?? ""}
+            id={draft.id}
             label="What should change in this module?"
             modules={written}
             initial={changing}
@@ -712,6 +715,7 @@ export function Continue({
 
 /** Says what should change, in the teacher's own words. */
 export function Change({
+  id,
   label,
   modules = [],
   initial = null,
@@ -719,6 +723,8 @@ export function Change({
   busy,
   onSend,
 }: {
+  /** The course. */
+  id: string;
   label: string;
   modules?: { id: string; title: string }[];
   /** Opens the form with this module chosen. */
@@ -771,6 +777,7 @@ export function Change({
         <p className="muted">
           The earlier version is kept in the course’s folder, under authoring/history.
         </p>
+        <AiPrograms id={id} text={changeText(request, module)} disabled={busy || !request.trim()} />
       </form>
     </details>
   );

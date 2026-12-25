@@ -361,6 +361,7 @@ function DraftView({
               (connected ? (
                 written.length > 0 && (
                   <Change
+                    id={draft.id}
                     label="What should change in this module?"
                     modules={written}
                     shown
@@ -631,7 +632,7 @@ function CheckResult({
         </Button>
       )}
       {text && <CopyLine text={text} label="Copy this list for the AI" />}
-      {text && !onFix && <AiPrograms id={id} text={text} />}
+      {text && <AiPrograms id={id} text={text} disabled={busy} />}
     </section>
   );
 }

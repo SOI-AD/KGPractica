@@ -291,6 +291,40 @@ describe("writing with AI", () => {
     );
   });
 
+  it("offers the teacher's own program beside Gemini, for the chosen module", async () => {
+    const user = userEvent.setup();
+    const opened: unknown[] = [];
+    const work: unknown[] = [];
+    open(
+      {
+        get_outline: () => outline([true, true]),
+        list_ai_programs: () => ["claude_code", "codex"],
+        open_ai_program: (args) => {
+          opened.push(args);
+          return null;
+        },
+        start_ai: (args) => {
+          work.push(args);
+          return null;
+        },
+      },
+      [draft({ stage: "course" })],
+    );
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    const go = await button("Continue in Codex");
+    expect(go).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText("Module"), "m2-x");
+    await user.type(screen.getByLabelText("What should change in this module?"), "Shorter");
+    await user.click(go);
+    expect(await screen.findByText(/Codex opened in its own window/)).toBeVisible();
+    expect(write.mock.lastCall?.[0]).toBe(
+      "Read AGENTS.md and do step 5 for the module `m2-x`. The teacher asks:\n\nShorter\n",
+    );
+    expect(opened).toEqual([{ id: "d1", program: "codex" }]);
+    // Only the teacher's own program was asked, not Gemini as well.
+    expect(work).toEqual([]);
+  });
+
   it("says how to change the course when no AI is connected", async () => {
     open(
       {

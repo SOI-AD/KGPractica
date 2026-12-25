@@ -90,6 +90,12 @@ export function AiPrograms({
   );
 }
 
+/** Step 5 of the template, with what the teacher wrote. */
+export function changeText(request: string, module = ""): string {
+  const place = module ? ` for the module \`${module}\`` : "";
+  return `Read AGENTS.md and do step 5${place}. The teacher asks:\n\n${request.trim()}\n`;
+}
+
 /** A change in the teacher's own words, for the teacher's own program (step 5 of the template). */
 export function AskProgram({ id }: { id: string }) {
   const [request, setRequest] = useState("");
@@ -104,11 +110,7 @@ export function AskProgram({ id }: { id: string }) {
         value={request}
         onChange={(e) => setRequest(e.target.value)}
       />
-      <AiPrograms
-        id={id}
-        text={`Read AGENTS.md and do step 5. The teacher asks:\n\n${request.trim()}\n`}
-        disabled={!request.trim()}
-      />
+      <AiPrograms id={id} text={changeText(request)} disabled={!request.trim()} />
     </div>
   );
 }
