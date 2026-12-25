@@ -114,6 +114,8 @@ const APP_COMMANDS: &[&str] = &[
     "get_outline",
     "get_ai_usage",
     "start_ai",
+    "list_ai_programs",
+    "open_ai_program",
     "get_ai_progress",
     "stop_ai",
 ];

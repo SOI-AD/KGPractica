@@ -23,6 +23,7 @@ import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon, CheckIcon } from "../../ui/icons";
+import { AiPrograms, AskProgram } from "./AiPrograms";
 import { SentStatus, SubmitDialog } from "./SubmitCourse";
 import {
   AiJob,
@@ -137,6 +138,8 @@ function DraftView({
     networkMode: "always",
     enabled: draft.stage !== "brief" && draft.stage !== "missing",
     retry: false,
+    // Another program may have changed it meanwhile.
+    refetchOnWindowFocus: "always",
     placeholderData: (old) => old,
   });
   const shared = {
@@ -335,6 +338,7 @@ function DraftView({
             )}
             {result && (
               <CheckResult
+                id={draft.id}
                 check={result.check}
                 solutions={result.solutions}
                 blocked={blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null}
@@ -365,10 +369,7 @@ function DraftView({
                   />
                 )
               ) : (
-                <p className="muted">
-                  To have something changed here in your own words, connect Gemini. Or change the
-                  course’s files with another tool, then check again.
-                </p>
+                <AskProgram id={draft.id} />
               ))}
           </>
         );
@@ -540,11 +541,13 @@ function OtherTool({ draft, connected }: { draft: DraftSummary; connected: boole
       <summary>Use another AI tool instead</summary>
       <p>{step.text}</p>
       <CopyLine text={step.say} />
+      <AiPrograms id={draft.id} text={step.say} />
     </details>
   ) : (
     <div className="draft-next">
       <p>{step.text}</p>
       <CopyLine text={step.say} />
+      <AiPrograms id={draft.id} text={step.say} />
       <p className="muted">Or connect Gemini, and KGPractica writes it here.</p>
     </div>
   );
@@ -574,12 +577,14 @@ function CopyLine({ text, label }: { text: string; label?: string }) {
 }
 
 function CheckResult({
+  id,
   check,
   solutions,
   blocked,
   onFix,
   busy,
 }: {
+  id: string;
   check: DraftCheck;
   solutions: SolutionReport | null;
   /** What could not go on because of these problems. */
@@ -626,6 +631,7 @@ function CheckResult({
         </Button>
       )}
       {text && <CopyLine text={text} label="Copy this list for the AI" />}
+      {text && !onFix && <AiPrograms id={id} text={text} />}
     </section>
   );
 }

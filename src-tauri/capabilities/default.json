@@ -119,6 +119,8 @@
     "allow-get-outline",
     "allow-get-ai-usage",
     "allow-start-ai",
+    "allow-list-ai-programs",
+    "allow-open-ai-program",
     "allow-get-ai-progress",
     "allow-stop-ai"
   ]

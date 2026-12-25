@@ -57,6 +57,7 @@ not edited in substance; a later ADR supersedes them.
 | [0049](0049-windows-popups-during-a-checkpoint.md) | Windows pop-ups during a checkpoint | Accepted |
 | [0050](0050-ask-to-update-at-start.md) | Ask to update when the app starts | Accepted |
 | [0051](0051-trying-model-solutions.md) | Trying the model solutions in Check my course and Submit | Accepted |
+| [0052](0052-continue-in-the-teachers-own-program.md) | Continuing in the teacher's own Claude Code or Codex | Accepted |
 
 ## Open questions
 

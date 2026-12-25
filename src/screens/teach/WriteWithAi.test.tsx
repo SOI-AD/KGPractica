@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
@@ -299,8 +299,42 @@ describe("writing with AI", () => {
       },
       [draft({ stage: "course" })],
     );
-    expect(await screen.findByText(/in your own words, connect Gemini/)).toBeVisible();
+    expect(await screen.findByLabelText("What should change in the course?")).toBeVisible();
+    expect(await screen.findByText(/With a Claude or ChatGPT plan/)).toBeVisible();
     expect(screen.queryByLabelText("What should change in this module?")).toBeNull();
+  });
+
+  it("goes on in the teacher's own program with the text copied", async () => {
+    const user = userEvent.setup();
+    const opened: unknown[] = [];
+    let fail = false;
+    const { container } = open(
+      {
+        get_ai_setup: () => ({ connected: false, model: null }),
+        get_outline: () => outline([true]),
+        list_ai_programs: () => ["claude_code"],
+        open_ai_program: (args) => {
+          if (fail) throw { code: "not_found", message: "That program was not found." };
+          opened.push(args);
+          return null;
+        },
+      },
+      [draft({ stage: "course" })],
+    );
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    const go = await button("Continue in Claude Code");
+    expect(go).toBeDisabled();
+    expect(await button("How to get Codex")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Continue in Codex" })).toBeNull();
+    await user.type(screen.getByLabelText("What should change in the course?"), "Use rupees");
+    await user.click(go);
+    expect(await screen.findByText(/Paste it there and press Enter/)).toBeVisible();
+    expect(write.mock.lastCall?.[0]).toContain("do step 5. The teacher asks:\n\nUse rupees");
+    expect(opened).toEqual([{ id: "d1", program: "claude_code" }]);
+    expect((await axe(container)).violations).toEqual([]);
+    fail = true;
+    await user.click(go);
+    expect(await screen.findByText("That program was not found.")).toBeVisible();
   });
 
   it("can be stopped, and hides Submit while it writes", async () => {

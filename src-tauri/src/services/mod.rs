@@ -1,6 +1,7 @@
 //! Application services behind the IPC commands. Frontend-independent and unit-testable.
 
 pub mod activities;
+pub mod ai_programs;
 pub mod app_update;
 pub mod assessments;
 pub mod assets;

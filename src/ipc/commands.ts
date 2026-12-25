@@ -83,6 +83,7 @@ import type { UpdateStage } from "./bindings/UpdateStage";
 import type { Decision } from "./bindings/Decision";
 import type { SolutionAnswer } from "./bindings/SolutionAnswer";
 import type { SolutionTask } from "./bindings/SolutionTask";
+import type { AiProgram } from "./bindings/AiProgram";
 import type { ReviewList } from "./bindings/ReviewList";
 
 export const COMMAND_NAMES = [
@@ -199,6 +200,8 @@ export const COMMAND_NAMES = [
   "get_outline",
   "get_ai_usage",
   "start_ai",
+  "list_ai_programs",
+  "open_ai_program",
   "get_ai_progress",
   "stop_ai",
 ] as const;
@@ -892,4 +895,14 @@ export function getAiProgress() {
 /** `afterPart`: let the part being written be saved first. */
 export function stopAi(afterPart: boolean) {
   return call<null>("stop_ai", { afterPart });
+}
+
+/** The AI programs on this computer that can open a course's folder (ADR-0052). */
+export function listAiPrograms() {
+  return call<AiProgram[]>("list_ai_programs");
+}
+
+/** Opens the teacher's own AI program in the course's folder, in its own window. */
+export function openAiProgram(id: string, program: AiProgram) {
+  return call<null>("open_ai_program", { id, program });
 }

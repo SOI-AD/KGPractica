@@ -9,9 +9,12 @@ use ts_rs::TS;
 
 use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::services::ai_programs::{self, AiProgram};
 use crate::services::authoring;
 use crate::services::course_ai::usage::UsageView;
-use crate::services::course_ai::{self, AiError, AiProgress, AiWork, OutlineView, Signal, gemini};
+use crate::services::course_ai::{
+    self, AiError, AiJobState, AiProgress, AiWork, OutlineView, Signal, gemini,
+};
 use crate::state::{AppState, Services};
 
 const MODEL: &str = "ai_gemini_model";
@@ -171,6 +174,34 @@ pub async fn start_ai(state: State<'_, AppState>, id: String, work: AiWork) -> A
         })
     })
     .await
+}
+
+/// The AI programs the teacher has installed (ADR-0052).
+#[tauri::command]
+pub fn list_ai_programs() -> Vec<AiProgram> {
+    ai_programs::installed()
+}
+
+/// Opens the teacher's own program in the course's folder. The teacher does the rest there.
+#[tauri::command]
+pub fn open_ai_program(
+    state: State<'_, AppState>,
+    id: String,
+    program: AiProgram,
+) -> AppResult<()> {
+    not_in_preview(&state)?;
+    // Two writers would overwrite each other's files.
+    if state
+        .writer
+        .progress()
+        .is_some_and(|p| p.draft == id && p.state == AiJobState::Running)
+    {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "Gemini is writing this course now. Wait until it is done, or stop it.",
+        ));
+    }
+    ai_programs::open(program, &folder(&state, &id)?)
 }
 
 /// The running job, or the last one since the app started.
