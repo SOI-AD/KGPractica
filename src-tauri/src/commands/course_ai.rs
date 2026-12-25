@@ -221,13 +221,15 @@ pub fn list_ai_programs() -> Vec<AiProgram> {
     ai_programs::installed()
 }
 
-/// Opens the teacher's own program in the course's folder. The teacher does the rest there.
+/// Opens the teacher's own program in the course's folder, with `text` as its first message.
+/// Returns whether the program got it; otherwise the teacher pastes it.
 #[tauri::command]
 pub fn open_ai_program(
     state: State<'_, AppState>,
     id: String,
     program: AiProgram,
-) -> AppResult<()> {
+    text: String,
+) -> AppResult<bool> {
     not_in_preview(&state)?;
     // Two writers would overwrite each other's files.
     if state
@@ -240,7 +242,7 @@ pub fn open_ai_program(
             "Gemini is writing this course now. Wait until it is done, or stop it.",
         ));
     }
-    ai_programs::open(program, &folder(&state, &id)?)
+    ai_programs::open(program, &folder(&state, &id)?, &text)
 }
 
 /// The running job, or the last one since the app started.

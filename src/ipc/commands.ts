@@ -908,9 +908,9 @@ export function listAiPrograms() {
   return call<AiProgram[]>("list_ai_programs");
 }
 
-/** Opens the teacher's own AI program in the course's folder, in its own window. */
-export function openAiProgram(id: string, program: AiProgram) {
-  return call<null>("open_ai_program", { id, program });
+/** Opens the teacher's own AI program in the course's folder, with `text` as its first message. False when the teacher has to paste it. */
+export function openAiProgram(id: string, program: AiProgram, text: string) {
+  return call<boolean>("open_ai_program", { id, program, text });
 }
 
 /** The lesson of one written module, as Markdown. */

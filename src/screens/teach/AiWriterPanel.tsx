@@ -166,11 +166,15 @@ export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: (
         <strong>
           {isNew
             ? `New from ${tool}: ${stageLabel(draft).toLowerCase()}.`
-            : work.opened
-              ? `${name} is open in its own window.`
-              : `The instructions for ${tool} are ready.`}
+            : work.given
+              ? `${name} is open in its own window, with the instructions.`
+              : work.opened
+                ? `${name} is open in its own window.`
+                : `The instructions for ${tool} are ready.`}
         </strong>{" "}
-        {!copied && "The instructions could not be copied. Select the text below and copy it."}
+        {!copied &&
+          !work.given &&
+          "The instructions could not be copied. Select the text below and copy it."}
       </p>
       {!isNew && (
         <ol>
@@ -186,10 +190,17 @@ export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: (
               </button>
             </li>
           )}
-          <li>
-            {copied ? "The instructions are copied. Paste" : "Paste"} them there: press Ctrl and V,
-            or Ctrl, Shift and V on Linux. Then press Enter.
-          </li>
+          {work.given ? (
+            <li>
+              Go to its window. The first time, it asks whether you trust this folder, or to sign
+              in. Then it starts.
+            </li>
+          ) : (
+            <li>
+              {copied ? "The instructions are copied. Paste" : "Paste"} them there: press Ctrl and
+              V, or Ctrl, Shift and V on Linux. Then press Enter.
+            </li>
+          )}
           <li>Answer its questions. It may ask before it changes files.</li>
           <li>
             {work.change
@@ -198,9 +209,10 @@ export function HandOffPanel({ draft, onLook }: { draft: DraftSummary; onLook: (
           </li>
         </ol>
       )}
-      <details open={!copied}>
+      <details open={!copied && !work.given}>
         <summary>Show the instructions</summary>
-        <Instructions text={work.text} start={!copied} />
+        {work.given && <p className="muted">If its window is empty, paste them there.</p>}
+        <Instructions text={work.text} start={!copied && !work.given} />
       </details>
       <div className="btn-row">
         <Button onClick={() => void copyText(work.text).then(setAgain)}>

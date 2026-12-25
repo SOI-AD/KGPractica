@@ -102,6 +102,8 @@ export interface HandOff {
   writer: AiWriter;
   /** The program was opened; otherwise the teacher opens the tool. */
   opened: boolean;
+  /** The program got the instructions as its first message, so nothing has to be pasted. */
+  given: boolean;
   copied: boolean;
   text: string;
   /** A change or correction, which does not move the course to a new stage. */
@@ -189,11 +191,15 @@ export function useSender({
       // First, while the click still allows it.
       const copied = await copyText(task.say);
       await before?.();
-      if (mode === "program" && isProgram(writer)) await openAiProgram(draft.id, writer);
+      const given =
+        mode === "program" && isProgram(writer)
+          ? await openAiProgram(draft.id, writer, task.say)
+          : false;
       const { stage, modules_written, modules_planned } = draft;
       setHandOff({
         writer,
         opened: mode === "program",
+        given,
         copied,
         text: task.say,
         change: ["change_outline", "change_module", "fix"].includes(task.work.kind),

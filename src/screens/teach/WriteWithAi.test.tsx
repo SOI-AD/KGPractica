@@ -444,7 +444,7 @@ describe("writing with AI", () => {
       },
       open_ai_program: ({ program }) => {
         calls.push(program);
-        return null;
+        return false;
       },
     });
     const write = vi.spyOn(navigator.clipboard, "writeText");
@@ -468,18 +468,28 @@ describe("writing with AI", () => {
   it("keeps the work in a program in sight until something new is there", async () => {
     const user = userEvent.setup();
     let list = [draft({ stage: "modules", modules_written: 1, modules_planned: 2 })];
+    const got: unknown[] = [];
     open({
       ...OWN("codex"),
       get_outline: () => outline([true, list[0]?.modules_written === 2]),
       list_drafts: () => list,
-      open_ai_program: () => null,
+      open_ai_program: ({ text }) => {
+        got.push(text);
+        return true;
+      },
     });
     await user.click(await button("Write “Module 2” in Codex"));
-    expect(await screen.findByText("Codex is open in its own window.")).toBeVisible();
+    const opened = "Codex is open in its own window, with the instructions.";
+    expect(await screen.findByText(opened)).toBeVisible();
+    // It starts with what the page shows, so nothing has to be pasted.
+    expect(got).toEqual([
+      (screen.getByLabelText("Instructions for the AI") as HTMLTextAreaElement).value,
+    ]);
+    expect(screen.queryByText(/press Ctrl and/)).toBeNull();
     // Not a second window for the same work.
     expect(screen.queryByRole("button", { name: /^Write “Module 2”/ })).toBeNull();
     await user.click(await stage("Outline"));
-    expect(screen.getByText("Codex is open in its own window.")).toBeVisible();
+    expect(screen.getByText(opened)).toBeVisible();
     await user.click(await button("Look for new files"));
     expect(await screen.findByText(/Nothing finished yet/)).toBeVisible();
     list = [draft({ stage: "modules", modules_written: 2, modules_planned: 2 })];
@@ -493,7 +503,7 @@ describe("writing with AI", () => {
   it("shows the text when it cannot be copied", async () => {
     const user = userEvent.setup();
     open(
-      { ...OWN("codex"), open_ai_program: () => null, get_outline: () => outline([true, true]) },
+      { ...OWN("codex"), open_ai_program: () => false, get_outline: () => outline([true, true]) },
       [draft({ stage: "course" })],
     );
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("no"));

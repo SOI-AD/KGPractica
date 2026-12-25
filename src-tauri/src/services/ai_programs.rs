@@ -1,6 +1,6 @@
 //! Opening the teacher's own AI program in a course's folder (ADR-0052). KGPractica starts the
-//! installed, unmodified program in a window of its own and nothing more: it passes no prompt,
-//! reads no output and never sees the sign-in.
+//! installed, unmodified program in a window of its own, with the instructions the teacher sees as
+//! its first message (ADR-0054). It reads no output and never sees the sign-in.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -106,8 +106,25 @@ fn window(program: &Path, places: &[PathBuf]) -> Option<Command> {
     })
 }
 
-/// Opens the program in `folder`, in its own window.
-pub fn open(program: AiProgram, folder: &Path) -> AppResult<()> {
+/// Windows allows 32,767 characters for a whole command line, and quoting can double some.
+const MAX_FIRST_MESSAGE: usize = 15_000;
+
+/// Whether `text` can be the program's first message. Not when it could be read as an option, and
+/// not through npm's `.cmd` launcher, where a shell would read the text too.
+fn can_pass(program: &Path, text: &str) -> bool {
+    let shell = program
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("cmd"));
+    !shell
+        && !text.trim().is_empty()
+        && !text.starts_with('-')
+        && !text.contains('\0')
+        && text.len() <= MAX_FIRST_MESSAGE
+}
+
+/// Opens the program in `folder`, in its own window. Returns whether it got `text` as its first
+/// message; otherwise the teacher pastes it.
+pub fn open(program: AiProgram, folder: &Path, text: &str) -> AppResult<bool> {
     let places = places(|name| std::env::var_os(name));
     let path = find_in(&places, program.name()).ok_or_else(|| {
         AppError::new(
@@ -115,19 +132,24 @@ pub fn open(program: AiProgram, folder: &Path) -> AppResult<()> {
             "That program was not found on this computer. Install it, then try again.",
         )
     })?;
-    let mut child = window(&path, &places)
-        .ok_or_else(|| {
+    let mut cmd = window(&path, &places).ok_or_else(|| {
             AppError::new(
                 ErrorCode::NotFound,
                 "No terminal program was found to open it in. Open a terminal in the course’s folder yourself.",
             )
-        })?
+        })?;
+    let passed = can_pass(&path, text);
+    if passed {
+        // One argument, never a shell line.
+        cmd.arg(text);
+    }
+    let mut child = cmd
         .current_dir(folder)
         .spawn()
         .map_err(|_| AppError::new(ErrorCode::Internal, "The program could not be opened."))?;
     // Only so that a closed program leaves nothing behind; it is never stopped from here.
     std::thread::spawn(move || child.wait());
-    Ok(())
+    Ok(passed)
 }
 
 #[cfg(test)]
@@ -149,6 +171,23 @@ mod tests {
         assert!(found.iter().all(|p| p.is_absolute()), "{found:?}");
         assert_eq!(find_in(&found, name), Some(dir.path().join(file)));
         assert_eq!(find_in(&[dir.path().to_owned()], "codex"), None);
+    }
+
+    #[test]
+    fn only_plain_text_becomes_the_first_message() {
+        let exe = Path::new("codex.exe");
+        assert!(can_pass(
+            exe,
+            "Read AGENTS.md. The teacher asks:\n\n\"Shorter\" & 5% less\n"
+        ));
+        assert!(can_pass(Path::new("codex"), "Read AGENTS.md"));
+        // A shell would read it.
+        assert!(!can_pass(Path::new("codex.cmd"), "Read AGENTS.md"));
+        assert!(!can_pass(Path::new("codex.CMD"), "Read AGENTS.md"));
+        for text in ["", " \n", "--yolo", "-c x=y", "a\0b"] {
+            assert!(!can_pass(exe, text), "{text:?}");
+        }
+        assert!(!can_pass(exe, &"a".repeat(MAX_FIRST_MESSAGE + 1)));
     }
 
     #[test]
