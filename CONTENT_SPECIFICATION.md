@@ -288,7 +288,7 @@ lesson and put the data in `visualizations/push-flow.json`:
 
 - The paper is 640 wide and 120 to 480 high. `y` grows downwards. Later shapes cover earlier ones.
 - Required: `description`, `alt`, `guess` (one correct option), 1 to 4 `inputs` and 1 to 60 `shapes`. Optional: `values`, `outputs`, `messages`, `background`.
-- Shapes: `rect`, `circle`, `line`, `poly`, `curve`, `text`. Any place, size, opacity or angle is a number or a formula. `repeat` draws copies, at most 1500 in a picture. Colours come from a fixed list.
+- Shapes: `rect`, `circle`, `line`, `poly`, `curve`, `text`, and `object`: one of 130 ready-made drawings by `name`, standing on `y`, at most 120 in a picture. `scene` adds a ready-made backdrop (ADR-0056). Any place, size, opacity or angle is a number or a formula. `repeat` draws copies, at most 1500 in a picture. Colours come from a fixed list.
 - Formulas are those of `lab`, plus `smooth`, `noise`, `pick`, and the name `pulse`, which runs from 0 to 1 once after each change.
 - `play` on an input adds a Play button. `drag` on a shape ties it to inputs. A shape whose formula has no value is left out.
 - The author's check also reports a slider that changes nothing and a shape that is never seen.

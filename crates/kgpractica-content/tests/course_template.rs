@@ -255,6 +255,18 @@ fn the_template_is_complete_and_starts_empty() {
             .unwrap()
             .replace("\r\n", "\n")
     );
+    // Every ready-made object and backdrop is in the guide.
+    let schema = parse("picture", &read("references/viz/picture.v1.schema.json"));
+    let visuals = read("guide/visuals.md");
+    for list in [
+        &schema["$defs"]["shape"]["properties"]["name"]["enum"],
+        &schema["properties"]["scene"]["enum"],
+    ] {
+        for name in list.as_array().unwrap() {
+            let name = name.as_str().unwrap();
+            assert!(visuals.contains(&format!("`{name}`")), "{name}");
+        }
+    }
     // The guides promise the same numbers that the check uses.
     let teaching = read("guide/teaching.md");
     let (low, high) = (quality::LEVELS.start(), quality::LEVELS.end());

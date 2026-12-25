@@ -7,6 +7,7 @@ import type { AiWriter } from "./bindings/AiWriter";
 import type { AiWriterChoice } from "./bindings/AiWriterChoice";
 import type { AiSetup } from "./bindings/AiSetup";
 import type { AiWork } from "./bindings/AiWork";
+import type { PictureToDraw } from "./bindings/PictureToDraw";
 import type { OutlineView } from "./bindings/OutlineView";
 import type { UsageView } from "./bindings/UsageView";
 import type { ApprovalState } from "./bindings/ApprovalState";
@@ -199,6 +200,8 @@ export const COMMAND_NAMES = [
   "set_ai_model",
   "get_brief",
   "save_brief",
+  "list_pictures_to_draw",
+  "save_picture_drawing",
   "get_outline",
   "get_ai_usage",
   "start_ai",
@@ -878,6 +881,17 @@ export function getBrief(id: string) {
 
 export function saveBrief(id: string, text: string) {
   return call<null>("save_brief", { id, text });
+}
+
+/** Living pictures that changed since they were last drawn for the course's AI (ADR-0056). */
+export function listPicturesToDraw(id: string) {
+  return call<PictureToDraw[]>("list_pictures_to_draw", { id });
+}
+
+/** `png` is base64. A drawing of older data is ignored. */
+export function savePictureDrawing(id: string, picture: PictureToDraw, png: string) {
+  const { module, name, mark } = picture;
+  return call<null>("save_picture_drawing", { id, module, name, mark, png });
 }
 
 export function getOutline(id: string) {

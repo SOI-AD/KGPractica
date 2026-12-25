@@ -9,6 +9,7 @@ import { GitHubCard } from "../github/GitHubCard";
 import { GITHUB_STATUS_KEY, useGitHubServices } from "../github/services";
 import { ApprovalsPage } from "../teach/ApprovalsPage";
 import { DraftPage } from "../teach/DraftPage";
+import { DrawForGemini } from "../teach/DrawPictures";
 import { DraftsPage } from "../teach/DraftsPage";
 import { GradebookPage } from "../teach/GradebookPage";
 import { StudentPage } from "../teach/StudentPage";
@@ -38,6 +39,7 @@ export function TeachScreen() {
       : null;
   return (
     <main className="teaching">
+      <DrawForGemini />
       {/* The bar runs the full window width, like the learning app's bar (ADR-0047). */}
       <header className="teach-bar">
         <div className="teach-bar-inner">

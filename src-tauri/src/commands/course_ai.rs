@@ -12,6 +12,7 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::ai_programs::{self, AiProgram};
 use crate::services::ai_writer::{self, AiWriter, AiWriterChoice};
 use crate::services::authoring;
+use crate::services::course_ai::pictures::{self, PictureToDraw};
 use crate::services::course_ai::usage::UsageView;
 use crate::services::course_ai::{
     self, AiError, AiJobState, AiProgress, AiWork, OutlineView, Signal, gemini,
@@ -245,6 +246,31 @@ pub fn open_ai_program(
     let folder = folder(&state, &id)?;
     course_ai::update_instructions(&folder)?;
     ai_programs::open(program, &folder, &text)
+}
+
+/// Pictures of a course that changed since they were last drawn for its AI (ADR-0056).
+#[tauri::command]
+pub fn list_pictures_to_draw(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<Vec<PictureToDraw>> {
+    not_in_preview(&state)?;
+    pictures::to_draw(&folder(&state, &id)?)
+}
+
+#[tauri::command]
+pub fn save_picture_drawing(
+    state: State<'_, AppState>,
+    id: String,
+    module: String,
+    name: String,
+    mark: String,
+    png: String,
+) -> AppResult<()> {
+    not_in_preview(&state)?;
+    check_len(&module, "the module", 100)?;
+    check_len(&name, "the picture", 100)?;
+    pictures::save(&folder(&state, &id)?, &module, &name, &mark, &png)
 }
 
 /// The running job, or the last one since the app started.

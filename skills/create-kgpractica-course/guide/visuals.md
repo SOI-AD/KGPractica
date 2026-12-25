@@ -37,6 +37,7 @@ Every module has 2 or more `picture`s: one in the first section and one for its 
   "description": "Move the sun. How long is the shadow?",
   "alt": "A tree on flat ground with the sun to its left. A ray of light passes the top of the tree and ends where the shadow ends, on the right.",
   "height": 300,
+  "scene": "field",
   "guess": {
     "question": "The sun sinks lower. What happens to the shadow of the tree?",
     "options": [
@@ -97,34 +98,6 @@ Every module has 2 or more `picture`s: one in the first section and one for its 
   ],
   "shapes": [
     {
-      "kind": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 640,
-      "h": 300,
-      "fill": "sky",
-      "fill_to": "pink",
-      "mix": "(80 - angle) / 70"
-    },
-    {
-      "kind": "curve",
-      "along": {
-        "id": "s",
-        "count": 33
-      },
-      "x": "s * 20",
-      "y": "254 - 30 * abs(sin(s / 5))",
-      "fill": "teal"
-    },
-    {
-      "kind": "rect",
-      "x": 0,
-      "y": 250,
-      "w": 640,
-      "h": 50,
-      "fill": "green"
-    },
-    {
       "kind": "line",
       "x1": 160,
       "y1": 256,
@@ -135,48 +108,11 @@ Every module has 2 or more `picture`s: one in the first section and one for its 
       "opacity": 0.45
     },
     {
-      "kind": "rect",
-      "x": 154,
-      "y": "top + 20",
-      "w": 12,
-      "h": "tall - 14",
-      "fill": "brown"
-    },
-    {
-      "kind": "poly",
-      "repeat": [
-        {
-          "id": "k",
-          "count": 3
-        }
-      ],
-      "let": [
-        {
-          "id": "tip",
-          "formula": "top + tall * 0.2 * (2 - k)"
-        },
-        {
-          "id": "side",
-          "formula": "tall * (0.3 - k * 0.06)"
-        }
-      ],
-      "points": [
-        [
-          160,
-          "tip"
-        ],
-        [
-          "160 + side",
-          "tip + tall * 0.42"
-        ],
-        [
-          "160 - side",
-          "tip + tall * 0.42"
-        ]
-      ],
-      "fill": "green",
-      "fill_to": "teal",
-      "mix": "0.6 - k * 0.2"
+      "kind": "object",
+      "name": "tree",
+      "x": 160,
+      "y": 256,
+      "h": "tall + 6"
     },
     {
       "kind": "line",
@@ -208,13 +144,19 @@ Every module has 2 or more `picture`s: one in the first section and one for its 
       "fill": "yellow"
     },
     {
-      "kind": "circle",
+      "kind": "object",
+      "name": "sun",
       "x": "sun_x",
-      "y": "sun_y",
-      "r": 15,
-      "fill": "yellow",
-      "stroke": "white",
-      "width": 2
+      "y": "sun_y + 22",
+      "h": 44
+    },
+    {
+      "kind": "object",
+      "name": "person",
+      "x": 560,
+      "y": 282,
+      "h": 70,
+      "fill": "teal"
     }
   ],
   "outputs": [
@@ -257,6 +199,31 @@ Every module has 2 or more `picture`s: one in the first section and one for its 
 
 Every shape may also have `fill`, `stroke`, `width` (of the line), `opacity` (0 to 1), `rotate` (degrees), `when` (drawn only if true), `shade` (grey from 0 black to 1 white), `fill_to` with `mix` (0 to 1, from one colour to the other) and `drag`.
 
+**Ready-made objects** look much better than your own circles and boxes, so use them whenever one fits:
+
+```json
+{ "kind": "object", "name": "car", "x": "80 + t * 60", "y": 262, "h": 60, "fill": "blue" }
+```
+
+`x` is its middle, `y` is **where it stands** (its lowest point), `h` is its height. `fill` changes its main colour. `"flip": 1` turns it round: vehicles, `fish`, `bird` and `cctv` look to the left without it. `rotate`, `opacity`, `when`, `repeat` and `drag` work as for every shape. At most 120 objects in a picture. The number is the width for a height of 1, so a `car` that is 60 high is 126 wide.
+
+- People: `person` 0.4, `student` 0.5, `hand` 0.8, `robot` 0.7
+- Living things: `tree` 0.8, `palm` 0.8, `plant` 0.7, `flower` 0.6, `leaf` 0.6, `fish` 1.7, `bird` 1.2
+- On the move: `car` 2.1, `auto` 1.2, `bus` 1.9, `truck` 1.8, `bicycle` 1.6, `boat` 1.2, `rocket` 0.6
+- Places: `house` 1.1, `shop` 1.2, `factory` 1.3
+- Technology: `phone` 0.5, `laptop` 1.7, `server` 0.7, `camera` 1.4, `chip` 1.0, `bulb` 0.7, `battery` 0.5
+- Things: `crate` 1.1, `box` 1.2, `book` 0.8, `cup` 1.2, `coin` 1.0, `ball` 1.0, `clock` 1.0, `bottle` 0.4, `flask` 0.8, `magnet` 0.9, `lock` 0.8, `key` 0.4, `letter` 1.4, `bag` 0.9
+- Sky and weather: `sun` 1.0, `moon` 0.8, `cloud` 1.8, `drop` 0.7, `flame` 0.7, `mountain` 1.7, `star` 1.0
+- Electronics: `resistor` 2.5, `capacitor` 0.5, `led` 0.5, `transistor` 0.6, `circuit_board` 1.5, `breadboard` 1.8, `oscilloscope` 1.5, `multimeter` 0.6, `antenna` 0.9, `dish` 1.0, `satellite` 2.0, `speaker` 0.6, `microphone` 0.5, `switch` 0.7, `plug` 0.7, `solar_panel` 1.4
+- Mechanical: `gear` 1.0, `gears` 1.5, `spring` 0.6, `bolt` 0.5, `nut` 0.9, `bearing` 1.0, `wrench` 0.5, `hammer` 0.8, `screwdriver` 0.3, `motor` 1.5, `piston` 0.7, `pulley` 0.7, `weight` 0.9, `gauge` 1.0, `valve` 1.3, `wind_turbine` 0.8, `crane` 1.7, `robot_arm` 1.1, `conveyor` 2.3, `helmet` 1.4
+- Computing: `desktop` 1.3, `keyboard` 2.6, `mouse` 0.7, `tablet` 0.8, `database` 0.9, `router` 1.3, `hard_disk` 0.7, `graphics_card` 1.8, `usb_stick` 0.4, `printer` 1.3, `folder` 1.2, `file` 0.8, `browser` 1.5, `terminal` 1.5, `chat` 1.2, `shield` 0.8, `bug` 1.0, `globe` 1.0, `brain` 1.2, `game_controller` 1.5, `smartwatch` 0.5, `bank_card` 1.6
+- Seeing and sensing: `eye` 1.7, `face` 0.8, `cat` 0.9, `dog` 1.0, `drone` 1.9, `cctv` 1.2, `sensor` 1.2, `traffic_light` 0.4, `road_sign` 0.6
+- For any subject: `board` 1.5, `table` 1.7, `shelf` 1.1, `scales` 1.3, `thermometer` 0.3, `microscope` 0.8, `cart` 1.1, `trolley` 1.3, `trophy` 0.9, `flag` 0.7, `pencil` 0.3, `magnifier` 0.8, `calculator` 0.7, `hourglass` 0.7
+
+**A backdrop** saves many shapes: `"scene": "street"` at the top level of the file. There are `field`, `street`, `room`, `lab`, `workshop`, `data_centre`, `sea`, `night` and `space`. Its ground begins at `ground`, by default 50 above the lower edge. Let objects stand 5 to 25 below that line. The ones nearer to the student are lower and larger. For a graph, a circuit or a grid of numbers, use no backdrop.
+
+Draw with your own shapes only what is not in the list, and what has to change its form: a water level, a beam that bends, a signal, a grid.
+
 **Colours:** `ink white paper light grey dark navy blue sky teal green yellow orange red pink brown sand`. No others.
 
 **Formulas** are the ones of `lab`, and also `pick(k, 12, 25, 8)` (a value from a list, counted from 0), `noise(k)` (looks random, 0 to 1) and `smooth(a)` (an easy start and end between 0 and 1). At most 200 letters: give long parts a name in `values`, or in the shape's own `let`.
@@ -272,7 +239,7 @@ Every shape may also have `fill`, `stroke`, `width` (of the line), `opacity` (0 
 
 **Before you finish, check each picture**
 
-1. Would a student recognise the thing with all text removed? If not, draw more of it.
+1. Would a student recognise the thing with all text removed? If not, use ready-made objects or draw more of it.
 2. Does every slider visibly change the drawing, not only a number?
 3. Is the guess about what the student will see, with a wrong answer that many would choose?
 4. Work out `x`, `y` and the size of each shape at the start and at both ends of each slider. Does it stay on the paper and off the other things?

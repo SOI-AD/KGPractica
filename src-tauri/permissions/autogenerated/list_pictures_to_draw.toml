@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-pictures-to-draw"
+description = "Enables the list_pictures_to_draw command without any pre-configured scope."
+commands.allow = ["list_pictures_to_draw"]
+
+[[permission]]
+identifier = "deny-list-pictures-to-draw"
+description = "Denies the list_pictures_to_draw command without any pre-configured scope."
+commands.deny = ["list_pictures_to_draw"]

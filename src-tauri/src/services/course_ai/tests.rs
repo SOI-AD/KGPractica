@@ -15,6 +15,8 @@ struct Fake<F> {
     asked: RefCell<Vec<String>>,
     /// For each request, whether it asked for less thinking.
     light: RefCell<Vec<bool>>,
+    /// For each request, how many images it had.
+    images: RefCell<Vec<usize>>,
 }
 
 impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
@@ -23,12 +25,14 @@ impl<F: Fn(&str, usize) -> Result<String, AiError>> Ai for Fake<F> {
         system: &str,
         prompt: &str,
         light: bool,
+        images: &[String],
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         assert!(system.starts_with("# KGPractica course template"));
         let n = self.asked.borrow().len();
         self.asked.borrow_mut().push(prompt.to_owned());
         self.light.borrow_mut().push(light);
+        self.images.borrow_mut().push(images.len());
         let thinking = Heard {
             letters: 0,
             thought: Some("**Planning the *answer***\n\nI am reading the outline."),
@@ -62,6 +66,7 @@ fn fake<F: Fn(&str, usize) -> Result<String, AiError>>(reply: F) -> Fake<F> {
         reply,
         asked: RefCell::default(),
         light: RefCell::default(),
+        images: RefCell::default(),
     }
 }
 
@@ -849,4 +854,144 @@ fn an_older_course_gets_todays_instructions_and_keeps_its_own_files() {
     assert!(!kept[0].path().join("AGENTS.md").exists());
     update_instructions(&w.folder()).unwrap();
     assert_eq!(fs::read_dir(&history).unwrap().count(), 1);
+}
+
+/// A small picture that passes every check.
+fn picture(x: &str) -> String {
+    json!({
+        "description": "Move the car.", "alt": "A car on a street, seen from the side.", "scene": "street",
+        "guess": {"question": "Where does it stop?", "after": "Move it.",
+            "options": [{"text": "Here", "correct": true}, {"text": "There"}]},
+        "inputs": [{"id": "t", "label": "Time", "min": 0, "max": 5, "step": 1, "value": 0}],
+        "shapes": [{"kind": "object", "name": "car", "x": x, "y": 262, "h": 60}]
+    })
+    .to_string()
+        + "\n"
+}
+
+/// Stands in for the course page, which draws in the webview.
+fn draw(w: &World) -> usize {
+    use base64::Engine;
+    let png = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\nrest");
+    let waiting = pictures::to_draw(&w.folder()).unwrap();
+    for p in &waiting {
+        pictures::save(&w.folder(), &p.module, &p.name, &p.mark, &png).unwrap();
+    }
+    waiting.len()
+}
+
+const CAR: &str = "course/modules/m1-a/visualizations/car.json";
+
+#[test]
+fn pictures_are_drawn_once_for_each_version_of_their_data() {
+    let w = World::with_outline();
+    w.put(CAR, &picture("100 + t * 50"));
+    w.put(
+        "course/modules/m1-a/visualizations/other.json",
+        "{\"parts\": []}",
+    );
+    w.put(
+        "course/modules/m1-a/visualizations/half.json",
+        "{\"guess\": ",
+    );
+    assert_eq!(draw(&w), 1);
+    assert!(w.has("authoring/pictures/m1-a/car.png"));
+    assert!(
+        w.get("authoring/pictures/m1-a/car.txt")
+            .contains("found no mistakes")
+    );
+    assert_eq!(draw(&w), 0);
+
+    // Drawn again after a change; a drawing of the older data is not kept.
+    let old = pictures::to_draw(&w.folder()).unwrap();
+    assert!(old.is_empty());
+    w.put(CAR, &picture("300"));
+    let waiting = pictures::to_draw(&w.folder()).unwrap();
+    w.put(CAR, &picture("400"));
+    pictures::save(&w.folder(), "m1-a", "car", &waiting[0].mark, "iVBORw0KGgo=").unwrap();
+    assert_eq!(draw(&w), 1);
+    // Valid, but the check sees that the slider does nothing.
+    assert!(
+        w.get("authoring/pictures/m1-a/car.txt")
+            .contains("changes nothing")
+    );
+
+    // Data that cannot be drawn gets only its report.
+    w.put(CAR, &picture("speed * 2"));
+    assert_eq!(draw(&w), 0);
+    assert!(w.get("authoring/pictures/m1-a/car.txt").contains("speed"));
+
+    // Only drawings of this course's own pictures.
+    for (module, name, png) in [
+        ("..", "car", "iVBORw0KGgo="),
+        ("m1-a/..", "car", "iVBORw0KGgo="),
+        ("m1-a", "../../x", "iVBORw0KGgo="),
+        ("m1-a", "none", "iVBORw0KGgo="),
+        ("m1-a", "car", "bm90IGEgcG5n"),
+    ] {
+        assert!(
+            pictures::save(&w.folder(), module, name, "x", png).is_err(),
+            "{module} {name}"
+        );
+    }
+}
+
+/// Writes a lesson with one picture. The page has drawn it when `drawn`. Then the AI looks.
+fn look(drawn: bool, second: Result<String, AiError>) -> (World, AiProgress, Vec<usize>) {
+    let w = World::with_outline();
+    if drawn {
+        w.put(CAR, &picture("100 + t * 50"));
+        assert_eq!(draw(&w), 1);
+    }
+    let ai = fake(|p, _| {
+        if p.contains("one image for each file") {
+            assert!(p.contains("car.json") && p.contains("Look at your pictures"));
+            return second.clone();
+        }
+        if p.rsplit("# Your task").next().unwrap().contains("step 2B") {
+            let text = "## Adding\n\nAdd.\n\n:::interactive{type=\"picture\" id=\"car\"}\n:::\n";
+            return Ok(answer(&[
+                (at(1, "lesson.md"), text.to_owned()),
+                (CAR.to_owned(), picture("100 + t * 50")),
+            ]));
+        }
+        Ok(good(p))
+    });
+    let p = w.run(&ai, AiWork::NextModule);
+    let images = ai.images.borrow().clone();
+    (w, p, images)
+}
+
+#[test]
+fn the_ai_looks_at_its_pictures_and_corrects_them() {
+    let better = answer(&[
+        (CAR.to_owned(), picture("200 + t * 40")),
+        (at(1, "lesson.md"), "## Gone\n".to_owned()),
+    ]);
+    let (w, p, images) = look(true, Ok(better));
+    assert_eq!((p.state, p.saved), (AiJobState::Done, 4), "{p:?}");
+    assert_eq!(images, [0, 0, 1, 0]);
+    assert!(w.get(CAR).contains("200 + t * 40"));
+    // Only pictures can change here.
+    assert!(w.get(&at(1, "lesson.md")).contains("## Adding"));
+    let record: Value = serde_json::from_str(&w.get("authoring/usage.json")).unwrap();
+    assert_eq!(record["requests"][2]["step"], "look");
+}
+
+#[test]
+fn looking_never_spoils_a_finished_lesson() {
+    let wrong = answer(&[(CAR.to_owned(), picture("speed * 2"))]);
+    for (drawn, second, asked) in [
+        (true, Ok(wrong), 4),
+        (true, Ok(answer(&[])), 4),
+        (true, Ok("not JSON".to_owned()), 4),
+        (true, Err(AiError::Other), 4),
+        // Nobody has the course page open.
+        (false, Ok(String::new()), 3),
+    ] {
+        let (w, p, images) = look(drawn, second);
+        assert_eq!((p.state, p.saved), (AiJobState::Done, 3), "{p:?}");
+        assert_eq!(images.len(), asked);
+        assert_eq!(w.get(CAR), picture("100 + t * 50"));
+    }
 }

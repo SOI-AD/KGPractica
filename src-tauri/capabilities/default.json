@@ -116,6 +116,8 @@
     "allow-set-ai-model",
     "allow-get-brief",
     "allow-save-brief",
+    "allow-list-pictures-to-draw",
+    "allow-save-picture-drawing",
     "allow-get-outline",
     "allow-get-ai-usage",
     "allow-start-ai",

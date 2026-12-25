@@ -177,6 +177,8 @@ pub fn run() {
             commands::course_ai::set_ai_model,
             commands::course_ai::get_brief,
             commands::course_ai::save_brief,
+            commands::course_ai::list_pictures_to_draw,
+            commands::course_ai::save_picture_drawing,
             commands::course_ai::get_outline,
             commands::course_ai::get_ai_usage,
             commands::course_ai::start_ai,

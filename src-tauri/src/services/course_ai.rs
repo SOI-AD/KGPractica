@@ -4,6 +4,7 @@
 
 mod assemble;
 pub mod gemini;
+pub mod pictures;
 mod steps;
 #[cfg(test)]
 mod tests;
@@ -102,11 +103,13 @@ pub struct Heard<'a> {
 pub trait Ai {
     /// `progress` runs for each piece that arrives; `false` stops the request.
     /// `light` asks a thinking model to think less, for steps that mostly write prose.
+    /// `images` are PNG files in base64, shown after the prompt.
     fn ask(
         &self,
         system: &str,
         prompt: &str,
         light: bool,
+        images: &[String],
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError>;
 
@@ -153,6 +156,8 @@ pub enum AiStepKind {
     Outline,
     Tasks,
     Lesson,
+    /// Looking at the drawings of its own pictures.
+    Look,
     Cards,
     Assemble,
     Fix,
@@ -598,6 +603,19 @@ struct Req {
     attempt: u32,
     /// Asked with less thinking.
     light: bool,
+    images: Vec<String>,
+}
+
+/// How long to wait for the course page to draw the pictures.
+const DRAWING_SECONDS: u32 = 25;
+/// Pictures shown to the AI in one request.
+const MAX_LOOKED_AT: usize = 8;
+
+fn system() -> String {
+    format!(
+        "{}\n\n# How this works here\n\nYou cannot open or write files. The files that you need are in the message. Give your whole answer as the one JSON object described above.\n",
+        template("AGENTS.md")
+    )
 }
 
 struct Job<'a> {
@@ -706,6 +724,103 @@ impl Job<'_> {
                 p.notes.push(notes);
             }
         });
+        if matches!(step, Step::Lesson(_) | Step::Fix(..) | Step::Change(..))
+            && let Some(plan) = plan
+        {
+            self.look(step, plan, &files, &stamp)?;
+        }
+        Ok(())
+    }
+
+    /// Shows the AI the pictures it just wrote, once, and saves its corrections. The part is
+    /// already saved, so nothing here can fail it: without drawings or an answer, it stays as is.
+    fn look(
+        &self,
+        step: &Step,
+        plan: &Blueprint,
+        files: &Files,
+        stamp: &str,
+    ) -> Result<(), AiError> {
+        let folder = self.course.folder;
+        let Some(m) = step.module().and_then(|i| plan.modules.get(i)) else {
+            return Ok(());
+        };
+        let dir = format!("course/modules/{}/visualizations/", m.id);
+        let mut waiting = pictures::named(files, &dir);
+        waiting.truncate(MAX_LOOKED_AT);
+        if waiting.is_empty() {
+            return Ok(());
+        }
+        self.writer.update(|p| {
+            p.step = AiStepKind::Look;
+            p.received = 0;
+            p.files = 0;
+            p.file = None;
+            p.thought = None;
+            p.problems = 0;
+            p.attempt = 1;
+        });
+        // The course page draws them within seconds, if it is open.
+        let mut shown = Files::new();
+        let mut images = Vec::new();
+        for _ in 0..DRAWING_SECONDS {
+            if self.writer.stopped() {
+                return Err(AiError::Stopped);
+            }
+            let drawn: Vec<_> = waiting
+                .iter()
+                .filter_map(|(name, rel)| {
+                    let text = files.get(rel)?;
+                    let image = pictures::drawing(folder, &m.id, name, text)?;
+                    Some((rel.clone(), text.clone(), image))
+                })
+                .collect();
+            if drawn.len() == waiting.len() {
+                for (rel, text, image) in drawn {
+                    shown.insert(rel, text);
+                    images.push(image);
+                }
+                break;
+            }
+            std::thread::sleep(self.second);
+        }
+        if images.is_empty() {
+            crate::logging::info("course_ai", "the pictures were not drawn in time");
+            return Ok(());
+        }
+        let req = Req {
+            step: AiStepKind::Look,
+            module: Some(m.title.clone()),
+            attempt: 1,
+            light: false,
+            images,
+        };
+        let (text, used) = match self.ask(&system(), &steps::look_prompt(&shown), &req) {
+            Ok(answer) => answer,
+            Err(AiError::Stopped) => return Err(AiError::Stopped),
+            // The next part meets the same problem, if it lasts, and reports it.
+            Err(_) => return Ok(()),
+        };
+        let mut better = Files::new();
+        steps::read_answer(step, Some(plan), &text, &mut better);
+        better.retain(|rel, _| shown.contains_key(rel));
+        let mut all = files.clone();
+        all.extend(better.clone());
+        let good = !better.is_empty()
+            && self
+                .course
+                .problems(step, Some(plan), &all)
+                .is_ok_and(|p| p.is_empty())
+            && self.course.save(&better, &format!("{stamp}-look")).is_ok();
+        let outcome = if good || better.is_empty() {
+            Outcome::Saved
+        } else {
+            Outcome::Mistakes
+        };
+        self.record(&req, outcome, used, &[]);
+        if good {
+            self.writer.update(|p| p.saved += 1);
+        }
         Ok(())
     }
 
@@ -715,10 +830,6 @@ impl Job<'_> {
         plan: Option<&Blueprint>,
         notes: &mut String,
     ) -> Result<Files, End> {
-        let system = format!(
-            "{}\n\n# How this works here\n\nYou cannot open or write files. The files that you need are in the message. Give your whole answer as the one JSON object described above.\n",
-            template("AGENTS.md")
-        );
         let prompt = self.course.prompt(step, plan)?;
         let mut files = Files::new();
         let mut problems = Vec::new();
@@ -731,15 +842,16 @@ impl Job<'_> {
                 // The lesson and its cards are mostly prose: the first try thinks less. A try
                 // after mistakes thinks fully, so the saving never costs quality.
                 light: attempt == 1 && matches!(step, Step::Lesson(_) | Step::Cards(_)),
+                images: Vec::new(),
             };
             self.writer.update(|p| {
                 p.attempt = req.attempt;
                 p.problems = count;
             });
             let (text, used) = if attempt == 1 {
-                self.ask(&system, &prompt, &req)?
+                self.ask(&system(), &prompt, &req)?
             } else {
-                self.ask(&system, &steps::retry(&prompt, &files, &problems), &req)?
+                self.ask(&system(), &steps::retry(&prompt, &files, &problems), &req)?
             };
             let refused;
             (*notes, refused) = steps::read_answer(step, plan, &text, &mut files);
@@ -816,26 +928,28 @@ impl Job<'_> {
                 return Err(AiError::Stopped);
             }
             let mut used = None;
-            let answer = self.ai.ask(system, prompt, req.light, &mut |heard| {
-                if heard.usage.is_some() {
-                    used = heard.usage;
-                }
-                let line = heard.thought.and_then(headline);
-                let name = heard.file.and_then(file_name);
-                self.writer.update(|p| {
-                    p.received = u32::try_from(heard.letters).unwrap_or(u32::MAX);
-                    p.heard = p.heard.saturating_add(1);
-                    p.last_heard = now_ms();
-                    p.files = u32::try_from(heard.files).unwrap_or(u32::MAX);
-                    if line.is_some() {
-                        p.thought = line;
+            let answer = self
+                .ai
+                .ask(system, prompt, req.light, &req.images, &mut |heard| {
+                    if heard.usage.is_some() {
+                        used = heard.usage;
                     }
-                    if name.is_some() {
-                        p.file = name;
-                    }
+                    let line = heard.thought.and_then(headline);
+                    let name = heard.file.and_then(file_name);
+                    self.writer.update(|p| {
+                        p.received = u32::try_from(heard.letters).unwrap_or(u32::MAX);
+                        p.heard = p.heard.saturating_add(1);
+                        p.last_heard = now_ms();
+                        p.files = u32::try_from(heard.files).unwrap_or(u32::MAX);
+                        if line.is_some() {
+                            p.thought = line;
+                        }
+                        if name.is_some() {
+                            p.file = name;
+                        }
+                    });
+                    !self.writer.stopped()
                 });
-                !self.writer.stopped()
-            });
             match answer {
                 Ok(text) => return Ok((text, used)),
                 // A wait of many minutes is not a per-minute limit; the teacher should know.

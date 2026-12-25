@@ -410,6 +410,17 @@ fn request_body(
     body
 }
 
+/// Puts PNG images, as base64, after the prompt.
+fn add_images(body: &mut Value, images: &[String]) {
+    if let Some(parts) = body["contents"][0]["parts"].as_array_mut() {
+        parts.extend(
+            images
+                .iter()
+                .map(|data| json!({ "inlineData": { "mimeType": "image/png", "data": data } })),
+        );
+    }
+}
+
 impl Ai for Gemini {
     fn model(&self) -> &str {
         &self.model.name
@@ -420,6 +431,7 @@ impl Ai for Gemini {
         system: &str,
         prompt: &str,
         light: bool,
+        images: &[String],
         progress: &mut dyn FnMut(Heard<'_>) -> bool,
     ) -> Result<String, AiError> {
         let url = format!(
@@ -432,7 +444,8 @@ impl Ai for Gemini {
             } else {
                 None
             };
-            let body = request_body(system, prompt, self.model.max_output, thoughts, less);
+            let mut body = request_body(system, prompt, self.model.max_output, thoughts, less);
+            add_images(&mut body, images);
             self.client
                 .post(&url)
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
@@ -683,5 +696,15 @@ mod tests {
         ] {
             assert!(check_key(bad).is_err());
         }
+    }
+
+    #[test]
+    fn images_follow_the_prompt() {
+        let mut body = request_body("s", "p", 100, false, None);
+        add_images(&mut body, &["AAAA".to_owned()]);
+        assert_eq!(
+            body["contents"][0]["parts"],
+            json!([{ "text": "p" }, { "inlineData": { "mimeType": "image/png", "data": "AAAA" } }])
+        );
     }
 }

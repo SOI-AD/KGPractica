@@ -13,7 +13,8 @@ The tasks of this module already exist. The lesson teaches what they need, and n
 2. Write one `## ` section for each entry of `sections`, in the same order. Use the pattern in `guide/lesson.md`.
 3. For each section, add the visual that the blueprint names. The names `python-trace`, `sql-steps`, `mermaid` and `code` are code blocks inside `lesson.md`. All others are `:::interactive` blocks with a data file.
 4. Write the data file for each block. Copy the fields from `guide/visuals.md` and change all the content. Take the most time for each `picture`, and go through its five questions there.
-5. Never show the answer of a level or checkpoint task. Use a different small example.
+5. **Look at your pictures**, if you can open files yourself. While the course is open in KGPractica, it draws each `picture` a few seconds after you save it: `authoring/pictures/<module>/<id>.png`, and what its check found in `<id>.txt` beside it. Wait up to 20 seconds for them. Open every image and follow `guide/looking.md`. After a correction, wait until the `.txt` file has changed, then look again, at most three times for each picture. If no drawing appears, go on without.
+6. Never show the answer of a level or checkpoint task. Use a different small example.
 
 ## Final check
 

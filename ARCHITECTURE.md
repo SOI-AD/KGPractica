@@ -357,6 +357,7 @@ Do not trust a renderer's claimed score. Recompute objective scoring in the appl
     - `model.ts` reads the data and turns slider values into a list of marks, without drawing. `draw.ts` puts the marks on a canvas. `Picture.tsx` holds the guess, sliders, dragging, Play and Reset.
     - The canvas is redrawn only while something changes. Shown values glide to the sliders; results use the sliders' real values. `pulse` runs once after a change. With reduced motion, everything jumps and Play becomes steps.
     - Colours are a fixed list, the same in both themes. The canvas has the author's text description, and every drag also works with a slider.
+    - `objects.ts` and `engineering.ts` hold the ready-made objects and backdrops (ADR-0056). `snapshot.ts` draws one sheet of a picture for the course's AI; `course_ai/pictures.rs` saves it under `authoring/pictures/`.
     - `picture.rs` checks references, formulas and limits for everyone, and tries the sliders for the author.
   - **Registry.** `interactive` blocks resolve through `VIZ_REGISTRY` (python-trace, sql-steps, dsa, regex, scene, picture, and the panels); `viz:mermaid@1` is rendered by the Markdown pipeline. A test requires the frontend's features to equal Rust's accepted `viz:` features exactly.
 

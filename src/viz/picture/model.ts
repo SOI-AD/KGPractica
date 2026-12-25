@@ -5,6 +5,7 @@ import { each, named, num, tone } from "../panels/data";
 import type { Named, Tone } from "../panels/data";
 import { parseFormula } from "../panels/formula";
 import type { Formula } from "../panels/formula";
+import { OBJECTS, SCENES } from "./objects";
 
 /**
  * viz:picture@1 (ADR-0055): a drawing described as data. Every place, size and colour may be a
@@ -47,8 +48,8 @@ export interface PictureInput extends Named {
   play: number | null;
 }
 
-type Kind = "rect" | "circle" | "line" | "poly" | "curve" | "text";
-const KINDS: readonly string[] = ["rect", "circle", "line", "poly", "curve", "text"];
+type Kind = "rect" | "circle" | "line" | "poly" | "curve" | "text" | "object";
+const KINDS: readonly string[] = ["rect", "circle", "line", "poly", "curve", "text", "object"];
 const FIELDS = [
   "when",
   "opacity",
@@ -67,6 +68,7 @@ const FIELDS = [
   "y2",
   "round",
   "size",
+  "flip",
 ] as const;
 type Field = (typeof FIELDS)[number];
 
@@ -88,6 +90,8 @@ interface Shape {
   fields: Partial<Record<Field, Formula>>;
   points: [Formula, Formula][];
   text: string;
+  /** Which ready-made object. */
+  name: string;
   fill: string | null;
   fillTo: string | null;
   stroke: string | null;
@@ -99,6 +103,8 @@ export interface PictureData {
   alt: string;
   height: number;
   background: string;
+  /** A ready-made backdrop, and where its ground begins. */
+  scene: { name: string; ground: number } | null;
   guess: { question: string; options: { text: string; correct: boolean }[]; after: string };
   inputs: PictureInput[];
   values: Calculation[];
@@ -110,7 +116,8 @@ export interface PictureData {
 /** One thing to draw. Places are in the picture's own units. */
 export interface Mark {
   kind: Kind;
-  /** `x`, `y`, `w`, `h` for a rect; `x`, `y`, `r` for a circle; pairs for the others. */
+  /** `x`, `y`, `w`, `h` for a rect; `x`, `y`, `r` for a circle; for an
+   *  object its middle, the ground below it and its height; pairs for the others. */
   at: number[];
   fill: string | null;
   stroke: string | null;
@@ -120,6 +127,9 @@ export interface Mark {
   rotate: number;
   round: number;
   text: string;
+  name: string;
+  /** Drawn as in a mirror. */
+  flip: boolean;
   drag: Shape["drag"];
 }
 
@@ -164,6 +174,8 @@ export function parsePicture(data: unknown): PictureData | null {
   const shapes = each(data, "shapes", (o): Shape | null => {
     const kind = str(o, "kind");
     if (kind === null || !KINDS.includes(kind)) return null;
+    const name = str(o, "name") ?? "";
+    if (kind === "object" && !Object.hasOwn(OBJECTS, name)) return null;
     const own = new Set(known);
     const count = (c: Obj): Count | null => {
       const id = str(c, "id");
@@ -201,8 +213,9 @@ export function parsePicture(data: unknown): PictureData | null {
       fields,
       points,
       text: str(o, "text") ?? "",
+      name,
       // Something without a colour is drawn in ink, never left out.
-      fill: fill ?? (open || stroke ? null : (COLOURS.ink ?? null)),
+      fill: fill ?? (open || stroke || kind === "object" ? null : (COLOURS.ink ?? null)),
       fillTo: colour(o, "fill_to"),
       stroke: stroke ?? (open && !fill ? (COLOURS.ink ?? null) : null),
       drag,
@@ -223,10 +236,16 @@ export function parsePicture(data: unknown): PictureData | null {
   });
   if (description === null || alt === null || question === null || after === null) return null;
   if (!options || !inputs || !values || !shapes || !outputs || !messages) return null;
+  const height = num(data, "height") ?? 300;
+  const scene = str(data, "scene");
   return {
     description,
     alt,
-    height: num(data, "height") ?? 300,
+    height,
+    scene:
+      scene !== null && Object.hasOwn(SCENES, scene)
+        ? { name: scene, ground: num(data, "ground") ?? height - 50 }
+        : null,
     background: colour(data, "background") ?? "#f6f5fa",
     guess: { question, options, after },
     inputs,
@@ -311,13 +330,16 @@ function one(shape: Shape, v: Map<string, number>): Mark | null {
     else if (shape.kind === "circle") at.push(get("x"), get("y"), get("r"));
     else if (shape.kind === "line") at.push(get("x1"), get("y1"), get("x2"), get("y2"));
     else if (shape.kind === "text") at.push(get("x"), get("y"), get("size", 16));
+    else if (shape.kind === "object") at.push(get("x"), get("y"), get("h"));
     for (const [x, y] of shape.points) at.push(x(v) ?? NaN, y(v) ?? NaN);
   }
   const opacity = Math.max(0, Math.min(1, get("opacity", 1)));
   let fill = shape.fill;
   if (fields.shade || fields.mix) {
     const grey = 255 * share(get("shade"));
-    let from: Rgb = fields.shade ? [grey, grey, grey] : rgb(fill ?? "#000000");
+    let from: Rgb = fields.shade
+      ? [grey, grey, grey]
+      : rgb(fill ?? COLOURS[OBJECTS[shape.name]?.main ?? ""] ?? "#000000");
     if (shape.fillTo && fields.mix) {
       const [to, s] = [rgb(shape.fillTo), share(get("mix"))];
       from = from.map((c, n) => c + ((to[n] ?? 0) - c) * s) as Rgb;
@@ -337,6 +359,8 @@ function one(shape: Shape, v: Map<string, number>): Mark | null {
       const x = v.get(name);
       return x === undefined ? "" : show(x, 1);
     }),
+    name: shape.name,
+    flip: get("flip") !== 0,
     drag: shape.drag,
   };
   return broken || opacity === 0 || at.some((n) => !Number.isFinite(n)) ? null : mark;
@@ -347,6 +371,10 @@ export function box(mark: Mark): [number, number, number, number] {
   const [x = 0, y = 0, a = 0, b = 0] = mark.at;
   if (mark.kind === "rect") return [x, y, x + a, y + b];
   if (mark.kind === "circle") return [x - a, y - a, x + a, y + a];
+  if (mark.kind === "object") {
+    const half = (a * (OBJECTS[mark.name]?.w ?? 100)) / 200;
+    return [x - half, y - a, x + half, y];
+  }
   if (mark.kind === "text") return [x - a * 2, y - a, x + a * 2, y + a];
   const xs = mark.at.filter((_, i) => i % 2 === 0);
   const ys = mark.at.filter((_, i) => i % 2 === 1);

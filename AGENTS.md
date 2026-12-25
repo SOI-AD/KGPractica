@@ -21,7 +21,7 @@ These instructions apply to the entire `kgpractica-app` repository unless a more
 - Content contracts: JSON Schema Draft 2020-12.
 - Content rendering: Markdown with raw HTML disabled and a controlled directive allowlist.
 - Code execution: WebAssembly runtimes in sandboxed workers only (ADR-0015). Python (Pyodide) and SQL (sql.js) are bundled; C (Clang in WebAssembly) is a signed, on-demand runtime pack; Java is deferred. Never run course or learner code with native compilers or interpreters.
-- Visualizations: live Python and SQL tracing, authored data-structure steps, regex diagrams (ADR-0016), animated concept scenes (ADR-0029), hands-on "Try it" panels described as data (ADR-0040), living pictures drawn from data (ADR-0055). Media: local video, click-to-load online video in a separate window, Lottie animations (ADR-0017).
+- Visualizations: live Python and SQL tracing, authored data-structure steps, regex diagrams (ADR-0016), animated concept scenes (ADR-0029), hands-on "Try it" panels described as data (ADR-0040), living pictures drawn from data (ADR-0055) with ready-made objects (ADR-0056). Media: local video, click-to-load online video in a separate window, Lottie animations (ADR-0017).
 - Git operations: the learner's installed Git CLI, required at setup, spawned without a shell with a fixed subcommand allowlist and hooks/prompts disabled (ADR-0006).
 - GitHub: student-authorized OAuth flow; never embed a developer token or client secret in the distributed app.
 - AI course creation: teachers only, with their own provider key or the provider's own signed-in program (ADR-0037).

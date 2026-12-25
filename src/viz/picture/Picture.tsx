@@ -178,14 +178,7 @@ function useCanvas(
     marks.current = paint(picture, workOut(picture, seen.current, pulse.current));
     const ctx = node?.getContext("2d");
     if (!node || !ctx) return;
-    draw(
-      ctx,
-      marks.current,
-      picture.height,
-      picture.background,
-      node.width / WIDTH,
-      getComputedStyle(node).fontFamily,
-    );
+    draw(ctx, marks.current, picture, node.width / WIDTH, getComputedStyle(node).fontFamily);
   }, [node, picture]);
 
   // One pixel of the canvas for each pixel of the screen.

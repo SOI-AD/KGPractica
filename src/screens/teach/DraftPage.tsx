@@ -10,6 +10,7 @@ import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftPreview } from "../../ipc/bindings/DraftPreview";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
+import { DrawPictures } from "./DrawPictures";
 import {
   checkDraft,
   getOutline,
@@ -108,6 +109,7 @@ export function DraftPage({ id }: { id: string }) {
   const draft = drafts.data?.find((d) => d.id === id);
   return (
     <>
+      {away && draft && <DrawPictures id={draft.id} />}
       <Link className="back-link" to={routes.teachCreate}>
         <ArrowLeftIcon /> Courses you are writing
       </Link>

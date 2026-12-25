@@ -16,7 +16,7 @@ There is no sample course here. The small examples in the guides show **how a fi
 |---|---|---|
 | 1. Outline | `steps/1-outline.md` | `authoring/brief.md`, `guide/teaching.md`, `guide/subjects.md` |
 | 2A. Tasks of one module | `steps/2a-tasks.md` | `authoring/blueprint.json`, `guide/teaching.md`, `guide/tasks.md`, `guide/subjects.md` |
-| 2B. Lesson of that module | `steps/2b-lesson.md` | `authoring/blueprint.json`, the module's `activities.json`, `guide/lesson.md`, `guide/visuals.md` |
+| 2B. Lesson of that module | `steps/2b-lesson.md` | `authoring/blueprint.json`, the module's `activities.json`, `guide/lesson.md`, `guide/visuals.md`, `guide/looking.md` |
 | 2C. Learn cards and `module.json` | `steps/2c-module.md` | `authoring/blueprint.json`, the module's `activities.json` and `lesson.md`, `guide/lesson.md`, `guide/files.md` |
 | 3. Finish the course | `steps/3-finish.md` | `authoring/blueprint.json`, `guide/files.md`, everything in `course/` |
 | 4. Fix what the check found | `steps/4-fix.md` | the report, the files it names |
@@ -31,6 +31,7 @@ Do 2A, 2B and 2C for the first module, then for the second, and so on.
 | `authoring/brief.md` | What the teacher wants | No |
 | `authoring/blueprint.json` | The outline | Yes, in steps 1 and 5 |
 | `authoring/solutions/` | Correct answers to the coding tasks | Yes |
+| `authoring/pictures/` | How KGPractica draws your pictures, for you to look at | No |
 | `course/` | The course that students get | Yes, except the three below |
 | `course/.github/`, `course/submissions/`, `course/trainers.json` | Managed by KGPractica | **Never** |
 | `steps/`, `guide/`, `references/`, `scripts/` | These instructions | **Never** |

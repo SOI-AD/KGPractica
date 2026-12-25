@@ -19,8 +19,9 @@
 
 3. Make the change. Leave everything else exactly as it was, letter by letter.
 4. **Keep the ID when you correct a task.** When you replace a task with a different one, use a new ID. Students' progress is saved under the ID.
-5. If the request breaks a rule in `AGENTS.md`, do the closest thing that is allowed and explain it in your notes.
-6. Only if the teacher says that the course is already released: raise `content_version` in `manifest.json` and `version` in `course.json` to the same new number, and add it to `CHANGELOG.md`. Use the last number for corrections (1.0.1), the middle one for new content (1.1.0), and the first one when tasks are removed or replaced (2.0.0).
+5. If you changed a `picture` and can open files yourself, look at its drawing as step 5 of `steps/2b-lesson.md` says.
+6. If the request breaks a rule in `AGENTS.md`, do the closest thing that is allowed and explain it in your notes.
+7. Only if the teacher says that the course is already released: raise `content_version` in `manifest.json` and `version` in `course.json` to the same new number, and add it to `CHANGELOG.md`. Use the last number for corrections (1.0.1), the middle one for new content (1.1.0), and the first one when tasks are removed or replaced (2.0.0).
 
 ## Final check
 

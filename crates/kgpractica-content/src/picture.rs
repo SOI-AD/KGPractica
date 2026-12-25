@@ -14,6 +14,8 @@ pub const WIDTH: f64 = 640.0;
 const HEIGHT: f64 = 300.0;
 /// Copies of all shapes together.
 const MAX_COPIES: u64 = 1500;
+/// Copies of ready-made objects, which take longer to draw.
+const MAX_OBJECTS: u64 = 120;
 /// Copies looked at in a review; more are sampled evenly.
 const REVIEWED_COPIES: u64 = 400;
 /// 0 to 1 once after every change of a slider.
@@ -29,6 +31,7 @@ fn needed(kind: &str) -> &'static [&'static str] {
         "circle" => &["x", "y", "r"],
         "line" => &["x1", "y1", "x2", "y2"],
         "curve" | "text" => &["x", "y"],
+        "object" => &["x", "y", "h"],
         _ => &[],
     }
 }
@@ -37,6 +40,7 @@ fn extra(kind: &str) -> &'static [&'static str] {
     match kind {
         "rect" => &["round"],
         "text" => &["size"],
+        "object" => &["flip"],
         _ => &[],
     }
 }
@@ -169,6 +173,7 @@ fn read_shape(shape: &Value, at: &str, names: &mut Names<'_, '_>) -> Shape {
         "poly" if shape.get("points").is_none() => Some("points"),
         "curve" if along.is_none() => Some("along"),
         "text" if shape.get("text").is_none() => Some("text"),
+        "object" if shape.get("name").is_none() => Some("name"),
         _ => None,
     };
     if let Some(key) = missing {
@@ -223,12 +228,17 @@ fn read(value: &Value, c: &mut Checker<'_>) -> Picture {
     let values = names.calculations(value, "values", "");
     let shared = names.known.clone();
     let mut copies = 0;
+    let mut objects = 0;
     let mut shapes = Vec::new();
     for (i, shape) in list(value, "shapes") {
         let at = format!("/shapes/{i}");
         let read = read_shape(shape, &at, &mut names);
-        copies += read.repeat.iter().map(|(_, n)| n).product::<u64>()
+        let count = read.repeat.iter().map(|(_, n)| n).product::<u64>()
             * read.along.as_ref().map_or(1, |(_, n)| *n);
+        copies += count;
+        if read.kind == "object" {
+            objects += count;
+        }
         for axis in ["x", "y"] {
             let target = text(&shape["drag"], axis);
             if !target.is_empty() && !inputs.iter().any(|i| i.id == target) {
@@ -246,6 +256,12 @@ fn read(value: &Value, c: &mut Checker<'_>) -> Picture {
         names.c.wrong(
             "/shapes".into(),
             format!("the picture draws {copies} shapes; the most is {MAX_COPIES}"),
+        );
+    }
+    if objects > MAX_OBJECTS {
+        names.c.wrong(
+            "/shapes".into(),
+            format!("the picture draws {objects} objects; the most is {MAX_OBJECTS}"),
         );
     }
     let outputs = names.calculations(value, "outputs", "");
@@ -357,6 +373,8 @@ impl Picture {
                 let r = get("r");
                 (x - r, y - r, x + r, y + r)
             }
+            // Its width follows from its height.
+            "object" => (x - get("h") / 2.0, y - get("h"), x + get("h") / 2.0, y),
             "line" => (
                 get("x1").min(get("x2")),
                 get("y1").min(get("y2")) - 0.5,
@@ -557,7 +575,11 @@ mod tests {
     fn with(path: &str, new: Value) -> Value {
         let mut v = tank();
         let (parent, key) = path.rsplit_once('/').unwrap();
-        v.pointer_mut(parent).unwrap()[key] = new;
+        let parent = v.pointer_mut(parent).unwrap();
+        match key.parse::<usize>() {
+            Ok(i) => parent[i] = new,
+            Err(_) => parent[key] = new,
+        }
         v
     }
 
@@ -582,6 +604,16 @@ mod tests {
                 "/shapes/0/mix",
                 json!("tap / 10"),
                 "`mix` also needs `fill_to`",
+            ),
+            (
+                "/shapes/0",
+                json!({"kind": "object", "x": 1, "y": 1, "h": 1}),
+                "a `object` needs `name`",
+            ),
+            (
+                "/shapes/0",
+                json!({"kind": "object", "name": "tree", "x": 1, "y": 1, "h": 1, "repeat": [{"id": "k", "count": 150}]}),
+                "the most is 120",
             ),
             ("/values/0/id", json!("tap"), "already used"),
             ("/values/0/id", json!("pulse"), "already used"),

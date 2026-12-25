@@ -111,6 +111,8 @@ const APP_COMMANDS: &[&str] = &[
     "set_ai_model",
     "get_brief",
     "save_brief",
+    "list_pictures_to_draw",
+    "save_picture_drawing",
     "get_outline",
     "get_ai_usage",
     "start_ai",

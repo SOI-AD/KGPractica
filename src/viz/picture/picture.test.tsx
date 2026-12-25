@@ -3,8 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { grabbed, paint, parsePicture, workOut } from "./model";
+import { box, COLOURS, grabbed, paint, parsePicture, workOut } from "./model";
 import type { PictureData } from "./model";
+import { OBJECTS, SCENES } from "./objects";
+import { frames, sheet } from "./snapshot";
 import { Picture } from "./Picture";
 
 const fixture = (name: string) =>
@@ -121,6 +123,63 @@ describe("what is drawn", () => {
       expect(parsePicture(wrong)).toBeNull();
     render(<Picture data={{ description: "x" }} />);
     expect(screen.getByText(/not in the expected format/)).toBeInTheDocument();
+  });
+});
+
+describe("ready-made objects", () => {
+  const schema = JSON.parse(readFileSync("schemas/viz/picture.v1.schema.json", "utf8")) as {
+    properties: { scene: { enum: string[] } };
+    $defs: { shape: { properties: { name: { enum: string[] } } } };
+  };
+
+  it("are the ones the schema lists, in known colours", () => {
+    expect(Object.keys(OBJECTS)).toEqual(schema.$defs.shape.properties.name.enum);
+    expect(Object.keys(SCENES)).toEqual(schema.properties.scene.enum);
+    for (const [name, art] of Object.entries(OBJECTS)) {
+      expect(COLOURS, name).toHaveProperty(art.main);
+      expect(
+        art.layers.some((l) => l.ink === "main"),
+        name,
+      ).toBe(true);
+      for (const l of art.layers) {
+        expect(l.d, name).not.toMatch(/NaN|undefined/);
+        if (l.ink && l.ink !== "main") expect(COLOURS, name).toHaveProperty(l.ink);
+      }
+    }
+  });
+
+  it("stand on their place, can be recoloured, turned and pulled", () => {
+    const car = { kind: "object", name: "car", x: "cart", y: 260, h: 50, drag: { x: "cart" } };
+    const picture = parse({
+      ...CART,
+      scene: "street",
+      shapes: [car, { ...car, fill: "blue", flip: 1 }],
+    });
+    expect(picture.scene).toEqual({ name: "street", ground: 250 });
+    const [plain, blue] = marksAt(picture, {});
+    expect(plain).toMatchObject({ at: [200, 260, 50], fill: null, flip: false });
+    expect(blue).toMatchObject({ fill: "#2f6fde", flip: true });
+    expect(plain && box(plain)).toEqual([147.5, 210, 252.5, 260]);
+    expect(grabbed(marksAt(picture, {}), 240, 230)).not.toBeNull();
+    expect(parsePicture({ ...CART, shapes: [{ ...car, name: "toString" }] })).toBeNull();
+    expect(parse({ ...CART, scene: "constructor" }).scene).toBeNull();
+  });
+});
+
+describe("the sheet for the course's AI", () => {
+  it("shows the start, the ends of each slider, and a change", () => {
+    expect(frames(parse(CART)).map((f) => f.title)).toEqual([
+      "Start: cart = 200, n = 2",
+      "cart = 100, the rest as at the start",
+      "cart = 500, the rest as at the start",
+      "n = 1, the rest as at the start",
+      "n = 4, the rest as at the start",
+      "Start, in the middle of a change (pulse = 0.5)",
+    ]);
+    expect(frames(parse(fixture("try-picture-play"))).length).toBeLessThanOrEqual(8);
+    // Without a canvas, or with data it cannot read, there is nothing to show.
+    expect(sheet(CART)).toBeNull();
+    expect(sheet({})).toBeNull();
   });
 });
 

@@ -61,6 +61,7 @@ not edited in substance; a later ADR supersedes them.
 | [0053](0053-one-ai-per-course.md) | One AI per course, asked once | Accepted |
 | [0054](0054-start-the-program-with-the-instruction.md) | Starting the teacher's program with the instruction | Accepted |
 | [0055](0055-living-pictures.md) | Living pictures: drawings described as data | Accepted |
+| [0056](0056-ready-made-objects.md) | Ready-made objects, and an AI that looks at its pictures | Accepted |
 
 ## Open questions
 
