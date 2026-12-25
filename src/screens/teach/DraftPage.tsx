@@ -5,13 +5,13 @@ import { routes } from "../../app/routes";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { AiWork } from "../../ipc/bindings/AiWork";
 import type { AppError } from "../../ipc/bindings/AppError";
+import type { ApprovalState } from "../../ipc/bindings/ApprovalState";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftPreview } from "../../ipc/bindings/DraftPreview";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { OutlineView } from "../../ipc/bindings/OutlineView";
 import {
   checkDraft,
-  getBrief,
   getOutline,
   hideDraft,
   listDrafts,
@@ -21,18 +21,20 @@ import {
 } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
-import { StatusBadge } from "../../ui/components/StatusBadge";
+import { StatusBadge, type Tone } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon, CheckIcon } from "../../ui/icons";
-import { AiPrograms, AskProgram } from "./AiPrograms";
-import { SentStatus, SubmitDialog } from "./SubmitCourse";
+import { GetProgram, HandOffPanel, SendButton, WriterQuestion } from "./AiWriterPanel";
+import { LessonPlan, WrittenPlan } from "./LessonPlan";
+import { ReadModule } from "./ReadModule";
+import { SentStatus, SubmitDialog, useApproval } from "./SubmitCourse";
 import {
   AiJob,
   AiKey,
   AiUsage,
-  Brief,
   Change,
-  Continue,
+  ConnectGemini,
   ModuleList,
+  NextPart,
   Outline,
   useAiProgress,
   useAiSetup,
@@ -40,11 +42,14 @@ import {
 } from "./WriteWithAi";
 import { trySolutions, type SolutionReport } from "./solutions";
 import {
+  APPROVAL_NOTES,
+  NEEDS_WORK,
   STAGES,
   currentStage,
   draftReport,
+  changeText,
   jobStage,
-  nextStep,
+  solutionProblem,
   stageLabel,
   stageNote,
   stageState,
@@ -52,6 +57,16 @@ import {
   type DraftProblem,
   type StageId,
 } from "./drafts";
+import {
+  WRITERS,
+  hasArrived,
+  isProgram,
+  useHandOff,
+  useSender,
+  useWriterChoice,
+  type Sender,
+  type Task,
+} from "./writer";
 
 /** The check, and what running the solutions found: `null` when the course has errors. */
 export interface FullCheck {
@@ -120,7 +135,8 @@ function DraftView({
   ai: AiProgress | null;
   onChanged: () => void;
 }) {
-  const connected = useAiSetup().data?.connected === true;
+  const setup = useAiSetup();
+  const connected = setup.data?.connected === true;
   const navigate = useNavigate();
   const busy = ai?.state === "running";
   const mine = ai?.draft === draft.id ? ai : null;
@@ -128,6 +144,8 @@ function DraftView({
   const [chosen, setChosen] = useState<StageId | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   /** From Submit, which runs the same check. */
   const [blocked, setBlocked] = useState<FullCheck | null>(null);
@@ -191,9 +209,26 @@ function DraftView({
   };
   const start = useStartAi(draft.id, onStarted);
   const begin = (work: AiWork) => start.mutate(work);
+  const choice = useWriterChoice(draft.id);
+  // A course that Gemini is writing now was started with it, before this was asked.
+  const writer = choice.data?.course ?? choice.data?.usual ?? (mine ? "gemini" : null);
+  const sender = useSender({
+    draft,
+    writer,
+    connected,
+    busy: busy || start.isPending,
+    writing,
+    start: start.mutateAsync,
+  });
+  const [away] = useHandOff(draft.id);
+  const approval = useApproval(draft).data ?? null;
   const folder = useMutation<null, AppError>({
     ...shared,
     mutationFn: () => showDraftFolder(draft.id),
+  });
+  const earlier = useMutation<null, AppError>({
+    ...shared,
+    mutationFn: () => showDraftFolder(draft.id, true),
   });
   const hide = useMutation<null, AppError>({
     ...shared,
@@ -226,7 +261,46 @@ function DraftView({
         onRetry={begin}
       />
     ) : null;
-  const other = <OtherTool draft={draft} connected={connected} />;
+  const titles = new Map(outline.data?.modules.map((m) => [m.id, m.title]));
+  const report = result ? draftReport(result.check, result.solutions, titles) : null;
+  const passed = report !== null && !report.fix.length;
+  const previewed = preview.data?.status === "opened";
+
+  /** Says what to change; closing it brings back the next step. */
+  const change = (module: string | null, onCancel?: () => void) => (
+    <Change
+      key={module ?? "all"}
+      question={module === null ? "What should change in the outline?" : undefined}
+      modules={module === null ? [] : written}
+      initial={onCancel ? module : null}
+      sender={sender}
+      onCancel={onCancel}
+      onShowEarlier={() => earlier.mutate()}
+      task={(request, chosen) => ({
+        label: "Send this change",
+        to: true,
+        here: "Change it",
+        copy: "Copy this request",
+        say: changeText(request, chosen),
+        work: chosen
+          ? { kind: "change_module", module: chosen, request }
+          : { kind: "change_outline", request },
+      })}
+    />
+  );
+  const next = (
+    <NextPart
+      draft={draft}
+      outline={outline.data ?? null}
+      sender={sender}
+      onChangeFirst={draft.stage === "outline" ? () => setChanging("outline") : undefined}
+    />
+  );
+  // The failed job offers to go on with the same work itself.
+  const retrying =
+    mine?.state === "failed" && (mine.work.kind === "next_module" || mine.work.kind === "rest");
+  // Not offered again while a program or tool still works on it.
+  const offersNext = !retrying && !(away && !away.change && !hasArrived(away, draft));
 
   const panel = (): ReactNode => {
     // A put-together course can be submitted straight from the check.
@@ -237,45 +311,27 @@ function DraftView({
     if (!open) return <p className="draft-waits">{stageWaitsFor(shown)}</p>;
     switch (shown) {
       case "plan":
-        return draft.stage === "brief" ? (
-          writing ? (
-            <p className="muted">The AI is writing the outline from this lesson plan.</p>
-          ) : (
-            <>
-              <Brief
-                id={draft.id}
-                connected={connected}
-                busy={busy}
-                onWrite={() => begin({ kind: "outline" })}
-              />
-              {!connected && (
-                <p className="muted">Or connect Gemini, and KGPractica writes the outline here.</p>
-              )}
-              {other}
-            </>
-          )
-        ) : (
-          <BriefText id={draft.id} />
-        );
+        if (draft.stage !== "brief")
+          return <WrittenPlan id={draft.id} modules={draft.stage !== "outline"} />;
+        if (writing)
+          return <p className="muted">The AI is writing the outline from this lesson plan.</p>;
+        return writer && <LessonPlan id={draft.id} writer={writer} sender={sender} />;
       case "outline":
         return (
           <>
             {job("outline")}
-            {outline.data && (
-              <>
-                <Outline outline={outline.data} open />
-                {draft.stage === "outline" && connected && !writing && (
-                  <Continue draft={draft} outline={outline.data} busy={busy} onStart={begin} />
-                )}
-                {draft.stage !== "outline" && (
-                  <p className="muted">
-                    The modules are being written from this outline. A change now goes module by
-                    module, under Modules.
-                  </p>
-                )}
-              </>
+            {outline.data && <Outline outline={outline.data} />}
+            {draft.stage === "outline" && !writing && sender.mode && (
+              <div className={changing ? "draft-act" : "draft-act is-in-reach"}>
+                {changing ? change(null, () => setChanging(null)) : offersNext && next}
+              </div>
             )}
-            {draft.stage === "outline" && !writing && other}
+            {draft.stage !== "outline" && outline.data && (
+              <p className="muted">
+                The modules are being written from this outline. A change now goes module by module,
+                under Modules.
+              </p>
+            )}
           </>
         );
       case "modules":
@@ -283,24 +339,20 @@ function DraftView({
           <>
             {job("modules")}
             {outline.data && (
-              <>
-                <ModuleList
-                  outline={outline.data}
-                  progress={mine}
-                  onChange={connected && !busy ? setChanging : undefined}
-                />
-                {connected && !writing && (
-                  <Continue
-                    draft={draft}
-                    outline={outline.data}
-                    busy={busy}
-                    onStart={begin}
-                    changing={changing}
-                  />
-                )}
-              </>
+              <ModuleList
+                outline={outline.data}
+                progress={mine}
+                onRead={setReading}
+                onChange={sender.mode && !writing ? setChanging : undefined}
+              />
             )}
-            {draft.stage === "modules" && !writing && other}
+            {!writing && sender.mode && (
+              <div className="draft-act">
+                {changing
+                  ? change(changing, () => setChanging(null))
+                  : draft.stage === "modules" && offersNext && next}
+              </div>
+            )}
           </>
         );
       case "check":
@@ -311,85 +363,98 @@ function DraftView({
               <p className="muted">Check the course again when the AI has finished.</p>
             ) : (
               <>
-                <p>
-                  The check finds broken files and thin lessons, and runs the solutions of the
-                  coding tasks. It cannot tell whether a fact or an explanation is right, so go
-                  through every module as a student.
-                </p>
-                <div className="btn-row">
-                  <Button
-                    variant="primary"
-                    disabled={preview.isPending}
-                    onClick={() => preview.mutate()}
-                  >
-                    {preview.isPending ? "Opening…" : "Preview as a student"}
-                  </Button>
-                  <Button disabled={check.isPending} onClick={() => check.mutate()}>
-                    {check.isPending ? "Checking…" : "Check my course"}
-                  </Button>
-                  {tried && <Button onClick={stopTrying}>Stop checking</Button>}
-                  <Button onClick={() => setSubmitting(true)}>Submit…</Button>
-                </div>
-                {tried && (
-                  <p className="muted">
-                    Trying the solutions of the tasks: {tried[0] + 1} of {tried[1]}
-                  </p>
+                <ol className="check-steps">
+                  <li>
+                    <div>
+                      <h3>Check the course</h3>
+                      <p className="muted">
+                        Finds broken files and thin lessons, and runs the solutions of the coding
+                        tasks.
+                      </p>
+                      <p role="status">
+                        {check.isPending
+                          ? tried
+                            ? `Trying the solutions of the tasks: ${String(tried[0] + 1)} of ${String(tried[1])}`
+                            : "Checking the course and trying its solutions."
+                          : report && foundText(report.fix.length)}
+                      </p>
+                    </div>
+                    <div className="btn-row">
+                      <Button
+                        variant={report ? "secondary" : "primary"}
+                        disabled={check.isPending}
+                        onClick={() => check.mutate()}
+                      >
+                        {check.isPending ? "Checking…" : report ? "Check again" : "Check my course"}
+                      </Button>
+                      {tried && <Button onClick={stopTrying}>Stop checking</Button>}
+                    </div>
+                  </li>
+                  <li>
+                    <div>
+                      <h3>Go through it as a student</h3>
+                      <p className="muted">
+                        The check cannot tell whether a fact or an explanation is right. Only you
+                        can, so open every module.
+                      </p>
+                      <p role="status">
+                        {previewed &&
+                          "The preview opened in its own window. Nothing you do there is saved or sent. After a change, open it again."}
+                      </p>
+                    </div>
+                    <div className="btn-row">
+                      <Button
+                        variant={passed && !previewed ? "primary" : "secondary"}
+                        disabled={preview.isPending}
+                        onClick={() => preview.mutate()}
+                      >
+                        {preview.isPending ? "Opening…" : "Preview as a student"}
+                      </Button>
+                    </div>
+                  </li>
+                </ol>
+                {result && report && (
+                  <CheckResult
+                    report={report}
+                    solutions={result.solutions}
+                    titles={titles}
+                    blocked={
+                      blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null
+                    }
+                    sender={sender}
+                  />
                 )}
-                <p role="status" className="muted">
-                  {check.isPending && "Checking the course and trying its solutions."}
-                  {preview.data?.status === "opened" &&
-                    "The preview opened in its own window. Nothing you do there is saved or sent. After a change, choose Preview again."}
-                </p>
+                {written.length > 0 && sender.mode && (
+                  <section className="draft-act" aria-labelledby="change-title">
+                    <h3 id="change-title">Ask for a change</h3>
+                    {change("")}
+                  </section>
+                )}
+                <div className="draft-act">
+                  <Button
+                    variant={passed && previewed ? "primary" : "secondary"}
+                    onClick={() => setChosen("submit")}
+                  >
+                    Go to Submit
+                  </Button>
+                </div>
               </>
             )}
-            {result && (
-              <CheckResult
-                id={draft.id}
-                check={result.check}
-                solutions={result.solutions}
-                blocked={blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null}
-                onFix={
-                  connected
-                    ? () =>
-                        begin({
-                          kind: "fix",
-                          solutions: (result.solutions?.failed ?? []).map((p) => ({
-                            module: p.module,
-                            message: `\`${p.task}\`: ${p.message}`,
-                          })),
-                        })
-                    : undefined
-                }
-                busy={busy || start.isPending}
-              />
-            )}
-            {!writing &&
-              (connected ? (
-                written.length > 0 && (
-                  <Change
-                    id={draft.id}
-                    label="What should change in this module?"
-                    modules={written}
-                    shown
-                    busy={busy || start.isPending}
-                    onSend={(request, module) => begin({ kind: "change_module", module, request })}
-                  />
-                )
-              ) : (
-                <AskProgram id={draft.id} />
-              ))}
           </>
         );
       case "submit":
         return (
           <>
+            {draft.sent && <SentStatus draft={draft} sent={draft.sent} />}
             {writing ? (
               <p className="muted">You can submit when the AI has finished.</p>
             ) : (
-              <>
+              <div className={draft.sent ? "draft-act" : undefined}>
+                {draft.sent && <h3>Send a new version</h3>}
                 <p>
-                  Submitting publishes the course in SOI-AD. Students can open it at once, marked as
-                  not verified, until an owner approves it.
+                  Submitting publishes the course in SOI-AD, the GitHub organization that holds your
+                  college’s courses. Students can open it at once, marked as not verified, until a
+                  colleague who manages SOI-AD approves it.
                 </p>
                 <div className="btn-row">
                   <Button
@@ -399,13 +464,18 @@ function DraftView({
                     {draft.sent ? "Submit a new version…" : "Submit…"}
                   </Button>
                 </div>
-              </>
+              </div>
             )}
-            {draft.sent && <SentStatus id={draft.id} sent={draft.sent} />}
           </>
         );
     }
   };
+
+  const [tone, label] = headline(draft, approval, report?.fix.length ?? null);
+  const readModule = outline.data?.modules.find((m) => m.id === reading);
+  // Reading a finished stage or submitting needs no AI.
+  const needsAi = shown === currentStage(draft) || shown === "modules" || shown === "check";
+  const asks = !writing && needsAi && shown !== "submit" && choice.isSuccess;
 
   return (
     <>
@@ -415,29 +485,22 @@ function DraftView({
           <small className="muted">{draft.folder}</small>
         </div>
         <div className="draft-head-end">
-          <StatusBadge
-            tone={missing ? "warning" : draft.stage === "course" ? "success" : "neutral"}
-          >
-            {stageLabel(draft)}
-          </StatusBadge>
-          <details className="draft-more">
-            <summary>More</summary>
-            <div className="draft-more-menu">
-              {!missing && (
-                <Button variant="ghost" onClick={() => folder.mutate()}>
-                  Open folder
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                title="The files stay on your computer"
-                disabled={writing}
-                onClick={() => hide.mutate()}
-              >
-                Remove from list
+          <StatusBadge tone={tone}>{label}</StatusBadge>
+          <MoreMenu>
+            {!missing && (
+              <Button variant="ghost" onClick={() => folder.mutate()}>
+                Open folder
               </Button>
-            </div>
-          </details>
+            )}
+            <Button
+              variant="ghost"
+              title="The files stay on your computer"
+              disabled={writing}
+              onClick={() => hide.mutate()}
+            >
+              Remove from list
+            </Button>
+          </MoreMenu>
         </div>
       </header>
       {problem && <p role="alert">{problem}</p>}
@@ -452,14 +515,15 @@ function DraftView({
             </Button>
           }
         >
-          <p>{nextStep(draft).text}</p>
+          <p>It was moved, renamed or deleted. If it was moved, open it from its new place.</p>
         </StateView>
       ) : (
         <>
           <nav aria-label="Stages of the course">
             <ol className="course-stages">
               {STAGES.map((s, i) => {
-                const state = stageState(s.id, draft);
+                const back = s.id === "submit" && approval !== null && NEEDS_WORK.has(approval);
+                const state = back ? "now" : stageState(s.id, draft);
                 const live = writing && following === s.id;
                 return (
                   <li key={s.id} className={`is-${state}${live ? " is-live" : ""}`}>
@@ -474,7 +538,11 @@ function DraftView({
                       <span className="course-stages-text">
                         <span className="course-stages-label">{s.label}</span>{" "}
                         <span className="course-stages-note">
-                          {live ? "Writing now" : stageNote(s.id, draft)}
+                          {live
+                            ? "Writing now"
+                            : s.id === "submit" && approval
+                              ? APPROVAL_NOTES[approval]
+                              : stageNote(s.id, draft)}
                         </span>
                       </span>
                     </button>
@@ -484,22 +552,90 @@ function DraftView({
             </ol>
           </nav>
 
-          <div className="draft-layout">
-            <section className="draft-stage" aria-labelledby="draft-stage-title">
+          <section className="draft-stage" aria-labelledby="draft-stage-title">
+            <header className="draft-stage-head">
               <h2 id="draft-stage-title">{STAGES.find((s) => s.id === shown)?.label}</h2>
-              {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
-              {panel()}
-              {start.isError && <p role="alert">{start.error.message}</p>}
-              {outline.isError && <p role="alert">{outline.error.message}</p>}
-            </section>
-            <aside className="draft-aside" aria-label="AI">
-              <AiKey />
-              <AiUsage id={draft.id} refresh={`${String(mine?.requests)} ${String(mine?.state)}`} />
-            </aside>
-          </div>
+              {writer && (
+                <p className="muted">
+                  {WRITERS[writer].name} writes this course
+                  {!writing && (
+                    <>
+                      {" · "}
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-expanded={choosing}
+                        aria-label={choosing ? "Close the choice of AI" : "Change the AI"}
+                        onClick={() => setChoosing((v) => !v)}
+                      >
+                        {choosing ? "Close" : "Change"}
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+            </header>
+            {choosing && !writing && (
+              <div className="ai-choose">
+                <WriterQuestion
+                  id={draft.id}
+                  chosen={writer}
+                  connected={connected}
+                  onDone={() => setChoosing(false)}
+                />
+                {connected && writer === "gemini" && <AiKey />}
+                <AiUsage
+                  id={draft.id}
+                  refresh={`${String(mine?.requests)} ${String(mine?.state)}`}
+                />
+              </div>
+            )}
+            {busy && !mine && <p className="muted">The AI is writing another course now.</p>}
+            <HandOffPanel
+              draft={draft}
+              onLook={() => {
+                onChanged();
+                void outline.refetch();
+              }}
+            />
+            {!choosing && asks && !writer && (
+              <WriterQuestion id={draft.id} chosen={null} connected={connected} />
+            )}
+            {!choosing && asks && writer === "gemini" && setup.isSuccess && !connected && (
+              <ConnectGemini />
+            )}
+            {asks && isProgram(writer) && sender.mode === "copy" && (
+              <p className="notice-line">
+                {WRITERS[writer].name} was not found on this computer. You can copy the instructions
+                and use it elsewhere. <GetProgram writer={writer} />
+              </p>
+            )}
+            {panel()}
+            {start.isError && sender.error === null && <p role="alert">{start.error.message}</p>}
+            {sender.error && !(shown === "plan" && draft.stage === "brief") && (
+              <p role="alert">{sender.error}</p>
+            )}
+            {outline.isError && <p role="alert">{outline.error.message}</p>}
+            {choice.isError && <p role="alert">{choice.error.message}</p>}
+          </section>
         </>
       )}
 
+      {readModule && (
+        <ReadModule
+          id={draft.id}
+          module={readModule}
+          onClose={() => setReading(null)}
+          onChange={
+            sender.mode && !writing
+              ? () => {
+                  setReading(null);
+                  setChanging(readModule.id);
+                }
+              : undefined
+          }
+        />
+      )}
       {submitting && (
         <SubmitDialog
           draft={draft}
@@ -519,92 +655,94 @@ function DraftView({
   );
 }
 
-/** The lesson plan that the outline was written from. */
-function BriefText({ id }: { id: string }) {
-  const brief = useQuery<string, AppError>({
-    queryKey: ["brief", id],
-    queryFn: () => getBrief(id),
-    networkMode: "always",
-  });
-  if (brief.isPending) return <StateView kind="loading" title="Reading the lesson plan…" />;
-  if (brief.isError) return <p role="alert">{brief.error.message}</p>;
-  return (
-    <>
-      <p className="muted">
-        The outline was written from this lesson plan. To change the course now, ask for a change in
-        the outline, or later in a module.
-      </p>
-      <pre className="draft-brief-text">{brief.data}</pre>
-    </>
-  );
+/** The tag beside the course's name: what is known now, and never a tick before the check. */
+function headline(
+  draft: DraftSummary,
+  approval: ApprovalState | null,
+  toFix: number | null,
+): [Tone, string] {
+  if (draft.stage === "missing") return ["warning", stageLabel(draft)];
+  if (toFix !== null)
+    return toFix ? ["warning", `${String(toFix)} to fix`] : ["success", "Checked, nothing to fix"];
+  if (approval === "approved") return ["success", stageLabel(draft)];
+  if (approval && NEEDS_WORK.has(approval)) return ["warning", APPROVAL_NOTES[approval]];
+  if (draft.sent || draft.stage === "modules") return ["info", stageLabel(draft)];
+  return ["neutral", stageLabel(draft)];
 }
 
-/** How to go on with another AI tool, such as Claude or ChatGPT, in the course's folder. */
-function OtherTool({ draft, connected }: { draft: DraftSummary; connected: boolean }) {
-  const step = nextStep(draft);
-  if (!step.say) return null;
-  // The lesson plan's form has the programs itself, because it saves the plan first.
-  const plan = draft.stage === "brief";
-  return connected || plan ? (
-    <>
-      {!plan && <AiPrograms id={draft.id} text={step.say} />}
-      <details className="draft-next">
-        <summary>Use another AI tool instead</summary>
-        <p>{step.text}</p>
-        <CopyLine text={step.say} />
-      </details>
-    </>
-  ) : (
-    <div className="draft-next">
-      <p>{step.text}</p>
-      <CopyLine text={step.say} />
-      <AiPrograms id={draft.id} text={step.say} />
-      <p className="muted">Or connect Gemini, and KGPractica writes it here.</p>
-    </div>
-  );
-}
+const foundText = (toFix: number) =>
+  toFix
+    ? `The check found ${toFix === 1 ? "1 problem" : `${String(toFix)} problems`} to fix.`
+    : "Nothing has to be fixed.";
 
-/** Text to give to the AI tool. Without a label, the text itself is shown. */
-function CopyLine({ text, label }: { text: string; label?: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+/** A small menu that closes like one: Escape, a click elsewhere, or moving on with Tab. */
+function MoreMenu({ children }: { children: ReactNode }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (e.target instanceof Node && !menu.current?.contains(e.target)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menu.current?.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   return (
-    <div className="draft-say">
-      {!label && <code>{text}</code>}
-      <Button
-        onClick={() => {
-          navigator.clipboard.writeText(text).then(
-            () => setState("copied"),
-            () => setState("failed"),
-          );
-        }}
-      >
-        {label ?? "Copy"}
-      </Button>
-      <span role="status" className="muted">
-        {state === "copied" ? "Copied" : state === "failed" ? "Select the text to copy it" : ""}
-      </span>
-    </div>
+    <details
+      ref={menu}
+      className="draft-more"
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary>More</summary>
+      <div className="draft-more-menu">{children}</div>
+    </details>
   );
 }
 
 function CheckResult({
-  id,
-  check,
+  report: { fix, advice, text },
   solutions,
+  titles,
   blocked,
-  onFix,
-  busy,
+  sender,
 }: {
-  id: string;
-  check: DraftCheck;
+  report: ReturnType<typeof draftReport>;
   solutions: SolutionReport | null;
+  /** The name of each module, by its id. */
+  titles: ReadonlyMap<string, string>;
   /** What could not go on because of these problems. */
   blocked: "preview" | "submit" | null;
-  /** Lets the connected AI correct the modules. */
-  onFix: (() => void) | undefined;
-  busy: boolean;
+  sender: Sender;
 }) {
-  const { fix, advice, text } = draftReport(check, solutions);
+  const [files, setFiles] = useState(false);
+  const untried = (solutions?.untried ?? []).map((p) => solutionProblem(p, titles));
+  const task: Task | null = text
+    ? {
+        label: fix.length ? "Fix these" : "Improve these",
+        here: "Let the AI correct this",
+        copy: "Copy this list for the AI",
+        say: text,
+        work: {
+          kind: "fix",
+          solutions: (solutions?.failed ?? []).map((p) => ({
+            module: p.module,
+            message: `\`${p.task}\`: ${p.message}`,
+          })),
+        },
+      }
+    : null;
   return (
     <section className="draft-check" aria-label="Check result">
       <h3>
@@ -614,7 +752,7 @@ function CheckResult({
             ? "Fix these before you submit"
             : blocked
               ? "The preview needs these fixed first"
-              : "The check found problems"}
+              : "What the check found"}
       </h3>
       {solutions && solutions.tried > 0 && (
         <p>
@@ -626,23 +764,26 @@ function CheckResult({
             : ", and every one is marked right."}
         </p>
       )}
-      <ProblemList title="Must be fixed" problems={fix} open />
-      <ProblemList title="Could be better" problems={advice} open={!fix.length} />
-      <ProblemList
-        title="Could not be tried"
-        problems={(solutions?.untried ?? []).map((p) => ({
-          place: `${p.module}, ${p.task}`,
-          message: p.message,
-        }))}
-        open={false}
-      />
-      {text && onFix && (
-        <Button variant={fix.length ? "primary" : "secondary"} disabled={busy} onClick={onFix}>
-          Let the AI correct this
-        </Button>
+      <ProblemList title="Must be fixed" problems={fix} files={files} open />
+      <ProblemList title="Could be better" problems={advice} files={files} open={!fix.length} />
+      <ProblemList title="Could not be tried" problems={untried} files={files} open={false} />
+      {[...fix, ...advice, ...untried].some((p) => p.path) && (
+        <p>
+          <button
+            type="button"
+            className="link-button"
+            aria-pressed={files}
+            onClick={() => setFiles((v) => !v)}
+          >
+            {files ? "Hide file names" : "Show file names"}
+          </button>
+        </p>
       )}
-      {text && <CopyLine text={text} label="Copy this list for the AI" />}
-      {text && <AiPrograms id={id} text={text} disabled={busy} />}
+      {task && sender.mode && (
+        <div className="btn-row">
+          <SendButton sender={sender} task={task} secondary={!fix.length} />
+        </div>
+      )}
     </section>
   );
 }
@@ -650,10 +791,13 @@ function CheckResult({
 function ProblemList({
   title,
   problems,
+  files,
   open,
 }: {
   title: string;
   problems: DraftProblem[];
+  /** Also shows the file of each problem, for those who edit files themselves. */
+  files: boolean;
   open: boolean;
 }) {
   if (!problems.length) return null;
@@ -667,6 +811,7 @@ function ProblemList({
           <li key={i}>
             {p.place && <strong>{p.place}: </strong>}
             {p.message}
+            {files && p.path && <code>{p.path}</code>}
           </li>
         ))}
       </ul>

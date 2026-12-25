@@ -2,6 +2,7 @@
 
 pub mod activities;
 pub mod ai_programs;
+pub mod ai_writer;
 pub mod app_update;
 pub mod assessments;
 pub mod assets;

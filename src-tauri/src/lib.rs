@@ -182,6 +182,9 @@ pub fn run() {
             commands::course_ai::start_ai,
             commands::course_ai::list_ai_programs,
             commands::course_ai::open_ai_program,
+            commands::course_ai::get_draft_lesson,
+            commands::course_ai::get_ai_writer,
+            commands::course_ai::set_ai_writer,
             commands::course_ai::get_ai_progress,
             commands::course_ai::stop_ai,
         ])

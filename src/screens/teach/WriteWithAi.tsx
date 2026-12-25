@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { AiSetup } from "../../ipc/bindings/AiSetup";
 import type { AiWork } from "../../ipc/bindings/AiWork";
@@ -13,25 +13,24 @@ import {
   getAiProgress,
   getAiUsage,
   getAiSetup,
-  getBrief,
   listAiModels,
   openExternalUrl,
-  saveBrief,
   setAiModel,
   startAi,
   stopAi,
 } from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
-import { AiPrograms, changeText } from "./AiPrograms";
-import { StateView } from "../../ui/components/StateView";
+import { CellDoneIcon, CellHalfIcon, CellIcon } from "../../ui/icons";
+import { SendButton } from "./AiWriterPanel";
+import type { Sender, Task } from "./writer";
 import {
-  OUTLINE_STEP,
   QUIET_MS,
   count,
   duration,
   jobSize,
   limitText,
   liveText,
+  nextStep,
   partLabel,
   progressText,
   stepName,
@@ -87,14 +86,12 @@ export function useStartAi(id: string, onStarted: () => void) {
   });
 }
 
-/** One key for all courses (ADR-0045). It is never shown again after it is saved. */
-export function AiKey() {
+/** Gets and saves a key. It is never shown again after that. Also replaces a key that stopped working. */
+function KeyForm({ onConnected }: { onConnected?: () => void }) {
   const client = useQueryClient();
-  const setup = useAiSetup();
+  const field = useId();
   const [key, setKey] = useState("");
-  const [choosing, setChoosing] = useState(false);
   const [noBrowser, setNoBrowser] = useState(false);
-  const update = (data: AiSetup) => client.setQueryData(SETUP_KEY, data);
   const connect = useMutation<AiSetup, AppError, string>({
     mutationFn: connectAi,
     networkMode: "always",
@@ -103,88 +100,135 @@ export function AiKey() {
     onSuccess: (data) => {
       setKey("");
       connect.reset();
-      update(data);
+      client.setQueryData(SETUP_KEY, data);
+      onConnected?.();
     },
   });
+  return (
+    <form
+      className="ai-key-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (key.trim()) connect.mutate(key);
+      }}
+    >
+      <ol>
+        <li>
+          Get your own key from Google. A free one works.{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setNoBrowser(false);
+              openExternalUrl(KEY_PAGE).catch(() => setNoBrowser(true));
+            }}
+          >
+            Open Google AI Studio
+          </button>
+        </li>
+        <li>
+          <label htmlFor={field}>Paste the key here</label>
+          <div className="draft-new-row">
+            <input
+              id={field}
+              type="password"
+              value={key}
+              maxLength={300}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setKey(e.target.value)}
+            />
+            <Button variant="primary" type="submit" disabled={!key.trim() || connect.isPending}>
+              {connect.isPending ? "Trying the key…" : "Connect"}
+            </Button>
+          </div>
+        </li>
+      </ol>
+      <p className="muted">
+        The key is kept in this computer’s own password store and is only sent to Google. Never
+        share it.
+      </p>
+      {noBrowser && <p role="alert">Open {KEY_PAGE} in your browser.</p>}
+      {connect.isError && <p role="alert">{connect.error.message}</p>}
+    </form>
+  );
+}
+
+/** Gemini writes this course, but there is no key yet. */
+export function ConnectGemini() {
+  return (
+    <section className="ai-connect" aria-labelledby="connect-gemini">
+      <h3 id="connect-gemini">Connect Gemini first</h3>
+      <KeyForm />
+    </section>
+  );
+}
+
+/** One key for all courses (ADR-0045), and its model. */
+export function AiKey() {
+  const client = useQueryClient();
+  const setup = useAiSetup();
+  const [choosing, setChoosing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  const summary = useRef<HTMLElement>(null);
   const disconnect = useMutation<AiSetup, AppError>({
     mutationFn: disconnectAi,
     networkMode: "always",
-    onSuccess: update,
+    onSuccess: (data) => {
+      setRemoving(false);
+      setRemoved(true);
+      client.setQueryData(SETUP_KEY, data);
+    },
   });
+  // The button that had the focus is gone, so the keyboard goes on from here.
+  useEffect(() => {
+    if (removed) summary.current?.focus();
+  }, [removed]);
   if (!setup.data) return setup.isError ? <p role="alert">{setup.error.message}</p> : null;
 
-  if (setup.data.connected)
+  if (!setup.data.connected)
     return (
-      <section className="ai-key" aria-label="AI connection">
-        <p>
-          <strong>Gemini is connected.</strong> Model: {setup.data.model ?? "not chosen"}
-        </p>
-        {choosing && <ModelChoice onChosen={() => setChoosing(false)} />}
+      <details className="ai-key">
+        <summary ref={summary}>Connect Gemini</summary>
+        <KeyForm onConnected={() => setRemoved(false)} />
+      </details>
+    );
+  return (
+    <section className="ai-key" aria-label="Gemini">
+      <p>
+        <strong>Gemini is connected.</strong> Model: {setup.data.model ?? "not chosen"}
+      </p>
+      {choosing && <ModelChoice onChosen={() => setChoosing(false)} />}
+      {removing ? (
+        <div role="alertdialog" aria-label="Remove the key">
+          <p>
+            Remove the Gemini key from this computer? No course can be written with Gemini until you
+            paste a key again.
+          </p>
+          <div className="btn-row">
+            <Button disabled={disconnect.isPending} onClick={() => disconnect.mutate()}>
+              Remove it
+            </Button>
+            {/* The safe choice has the focus. */}
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
+            <Button autoFocus variant="ghost" onClick={() => setRemoving(false)}>
+              Keep it
+            </Button>
+          </div>
+        </div>
+      ) : (
         <div className="btn-row">
           <Button aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>
             {choosing ? "Close" : "Change model"}
           </Button>
-          <Button
-            variant="ghost"
-            disabled={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
-          >
-            Remove the key
+          <Button variant="ghost" onClick={() => setRemoving(true)}>
+            Remove the key…
           </Button>
         </div>
-        {disconnect.isError && <p role="alert">{disconnect.error.message}</p>}
-      </section>
-    );
-
-  return (
-    <details className="ai-key">
-      <summary>Let Gemini write the course here</summary>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (key.trim()) connect.mutate(key);
-        }}
-      >
-        <ol>
-          <li>
-            Get your own key from Google. A free one works.{" "}
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => {
-                setNoBrowser(false);
-                openExternalUrl(KEY_PAGE).catch(() => setNoBrowser(true));
-              }}
-            >
-              Open Google AI Studio
-            </button>
-          </li>
-          <li>
-            <label htmlFor="ai-key">Paste the key here</label>
-            <div className="draft-new-row">
-              <input
-                id="ai-key"
-                type="password"
-                value={key}
-                maxLength={300}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => setKey(e.target.value)}
-              />
-              <Button variant="primary" type="submit" disabled={!key.trim() || connect.isPending}>
-                {connect.isPending ? "Trying the key…" : "Connect"}
-              </Button>
-            </div>
-          </li>
-        </ol>
-        <p className="muted">
-          The key is kept in this computer’s own password store and is only sent to Google. Never
-          share it.
-        </p>
-        {noBrowser && <p role="alert">Open {KEY_PAGE} in your browser.</p>}
-        {connect.isError && <p role="alert">{connect.error.message}</p>}
-      </form>
-    </details>
+      )}
+      {disconnect.isError && <p role="alert">{disconnect.error.message}</p>}
+    </section>
   );
 }
 
@@ -254,6 +298,7 @@ export function AiJob({
   const client = useQueryClient();
   const [stopping, setStopping] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [rekeying, setRekeying] = useState(false);
   const running = progress.state === "running";
   const now = useNow(running);
   const stop = (afterPart: boolean) => {
@@ -301,7 +346,6 @@ export function AiJob({
           <p className="muted ai-times">
             <span>{duration(now - progress.part_started)} on this part</span>
             {total > 1 && <span>{duration(now - progress.job_started)} in all</span>}
-            {progress.requests > 0 && <span>{count(tokens(progress.usage))} tokens so far</span>}
           </p>
           <p className="visually-hidden" role="status">
             {minutes > 0 && `Still writing, ${String(minutes)} minutes so far.`}
@@ -335,20 +379,17 @@ export function AiJob({
           </p>
         </>
       )}
-      {!running && progress.requests > 0 && (
-        <p className="muted ai-job-more">
-          This used {count(tokens(progress.usage))} tokens in {progress.requests}{" "}
-          {progress.requests === 1 ? "request" : "requests"}.
-        </p>
-      )}
       {progress.state === "failed" && (
         <>
           {progress.failure === "day_limit" && <p className="ai-job-more">{limitText(now)}</p>}
           {progress.failure === "key" && (
-            <p className="ai-job-more">
-              Remove the key above, then connect a new one from Google AI Studio.
-            </p>
+            <div className="btn-row">
+              <Button aria-expanded={rekeying} onClick={() => setRekeying((v) => !v)}>
+                {rekeying ? "Close" : "Use another key"}
+              </Button>
+            </div>
           )}
+          {rekeying && <KeyForm onConnected={() => setRekeying(false)} />}
           {progress.details.length > 0 && (
             <details>
               <summary>What was wrong</summary>
@@ -377,6 +418,15 @@ export function AiJob({
           )}
           {picking && <ModelChoice onChosen={() => setPicking(false)} />}
         </>
+      )}
+      {progress.requests > 0 && (
+        <details className="ai-job-more">
+          <summary>Details</summary>
+          <p className="muted">
+            {running ? "So far this uses" : "This used"} {count(tokens(progress.usage))} tokens in{" "}
+            {progress.requests} {progress.requests === 1 ? "request" : "requests"} to Google.
+          </p>
+        </details>
       )}
       {!running && progress.notes.length > 0 && (
         <details open>
@@ -463,15 +513,17 @@ export function AiUsage({ id, refresh }: { id: string; refresh: string }) {
 
 /**
  * Each module of the outline and how far it is. While the AI writes (`progress` running), also
- * where the job is. `onChange` offers a change of each written module.
+ * where the job is. A written module can be read and changed.
  */
 export function ModuleList({
   outline,
   progress,
+  onRead,
   onChange,
 }: {
   outline: OutlineView;
   progress: AiProgress | null;
+  onRead: (module: string) => void;
   onChange?: ((module: string) => void) | undefined;
 }) {
   const running = progress?.state === "running" ? progress : null;
@@ -486,11 +538,18 @@ export function ModuleList({
               : running?.parts.some((p) => p.module === m.title)
                 ? ["next", "Later in this job"]
                 : ["later", "Not yet"];
+        const Cell = state === "now" ? CellHalfIcon : state === "done" ? CellDoneIcon : CellIcon;
         return (
           <li key={m.id} className={state}>
+            <Cell />
             <span>{m.title}</span>
             <span className="ai-module-state">{label}</span>
-            {onChange && m.written && !running && (
+            {m.written && (
+              <Button variant="ghost" aria-label={`Read “${m.title}”`} onClick={() => onRead(m.id)}>
+                Read
+              </Button>
+            )}
+            {onChange && m.written && (
               <Button
                 variant="ghost"
                 aria-label={`Change “${m.title}”`}
@@ -506,107 +565,13 @@ export function ModuleList({
   );
 }
 
-/** The lesson plan. Gemini writes the outline from it here, or the teacher's own program does. */
-export function Brief({
-  id,
-  connected,
-  busy,
-  onWrite,
-}: {
-  id: string;
-  /** Gemini is connected. */
-  connected: boolean;
-  busy: boolean;
-  onWrite: () => void;
-}) {
-  const brief = useQuery<string, AppError>({
-    queryKey: ["brief", id],
-    queryFn: () => getBrief(id),
-    networkMode: "always",
-    gcTime: 0,
-  });
-  const [text, setText] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
-  const save = useMutation<null, AppError, { text: string; write: boolean }>({
-    mutationFn: ({ text }) => saveBrief(id, text),
-    networkMode: "always",
-    onSuccess: (_, { write }) => {
-      if (write) onWrite();
-    },
-  });
-  if (brief.isPending) return <StateView kind="loading" title="Reading the brief…" />;
-  if (brief.isError) return <p role="alert">{brief.error.message}</p>;
-  const value = text ?? brief.data;
-  return (
-    <form
-      className="ai-brief"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (connected && agreed && !busy) save.mutate({ text: value, write: true });
-      }}
-    >
-      <label htmlFor={`brief-${id}`}>Describe the course</label>
-      <p className="muted" id={`brief-help-${id}`}>
-        Write after each question. Leave out what you don’t know, and the AI will choose. Paste your
-        lesson plan at the end.
-      </p>
-      <textarea
-        id={`brief-${id}`}
-        aria-describedby={`brief-help-${id}`}
-        rows={18}
-        value={value}
-        onChange={(e) => {
-          setText(e.target.value);
-          save.reset();
-        }}
-      />
-      {connected && (
-        <div className="notice">
-          <p>
-            Gemini: KGPractica sends this text, and later the course itself, to Google. With a free
-            key, Google may use what you send to improve its products.
-          </p>
-        </div>
-      )}
-      <label className="draft-agree">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        It has no student names or marks, no confidential papers, and nothing I may not share.
-      </label>
-      <div className="btn-row">
-        {connected && (
-          <Button variant="primary" type="submit" disabled={!agreed || busy || save.isPending}>
-            Write the outline
-          </Button>
-        )}
-        <Button
-          disabled={save.isPending}
-          onClick={() => save.mutate({ text: value, write: false })}
-        >
-          Save for later
-        </Button>
-      </div>
-      <p role="status" className="muted">
-        {save.isSuccess && "Saved"}
-      </p>
-      {save.isError && <p role="alert">{save.error.message}</p>}
-      <AiPrograms
-        id={id}
-        text={OUTLINE_STEP}
-        disabled={!agreed || save.isPending}
-        before={() => saveBrief(id, value)}
-      />
-    </form>
-  );
-}
-
-export function Outline({ outline, open }: { outline: OutlineView; open: boolean }) {
+export function Outline({ outline }: { outline: OutlineView }) {
   const minutes = outline.modules.reduce((sum, m) => sum + m.minutes, 0);
   return (
-    <details className="ai-outline" open={open}>
-      <summary>
-        Outline: {outline.modules.length} modules, about {Math.max(1, Math.round(minutes / 60))}{" "}
-        hours
-      </summary>
+    <div className="ai-outline">
+      <h3>
+        {outline.modules.length} modules, about {Math.max(1, Math.round(minutes / 60))} hours
+      </h3>
       <p>
         <strong>At the end, students can:</strong> {outline.outcome}
       </p>
@@ -642,7 +607,7 @@ export function Outline({ outline, open }: { outline: OutlineView; open: boolean
           ask your technical team for help.
         </p>
       )}
-    </details>
+    </div>
   );
 }
 
@@ -662,75 +627,55 @@ function Lines({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-export function Continue({
+/** The next part of the course: one main button, and at the outline the choice to change it first. */
+export function NextPart({
   draft,
   outline,
-  busy,
-  onStart,
-  changing = null,
+  sender,
+  onChangeFirst,
 }: {
   draft: DraftSummary;
-  outline: OutlineView;
-  busy: boolean;
-  onStart: (work: AiWork) => void;
-  /** A written module the teacher chose to change: the form opens for it. */
-  changing?: string | null;
+  outline: OutlineView | null;
+  sender: Sender;
+  onChangeFirst?: (() => void) | undefined;
 }) {
-  const written = outline.modules.filter((m) => m.written);
-  const next = outline.modules.find((m) => !m.written);
-  const finished = draft.stage === "course";
+  if (!outline) return null;
+  const left = outline.modules.filter((m) => !m.written);
+  const next = left[0];
+  const say = nextStep(draft);
+  const copy = "Copy the instructions";
+  const rest: Task = {
+    label: next ? "Write everything that is left" : "Put the course together",
+    copy,
+    say,
+    work: { kind: "rest" },
+  };
   return (
     <>
-      {!finished && (
-        <>
-          {draft.stage === "outline" && (
-            <p>Read the outline. Ask for changes now: later, only single modules can change.</p>
-          )}
-          <div className="btn-row">
-            {next ? (
-              <>
-                <Button
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => onStart({ kind: "next_module" })}
-                >
-                  Write “{next.title}”
-                </Button>
-                <Button disabled={busy} onClick={() => onStart({ kind: "rest" })}>
-                  Write everything that is left
-                </Button>
-              </>
-            ) : (
-              <Button variant="primary" disabled={busy} onClick={() => onStart({ kind: "rest" })}>
-                Put the course together
-              </Button>
-            )}
-          </div>
-          <p className="muted">
-            {jobSize(outline.modules.filter((m) => !m.written).length)} If the limit is reached,
-            everything written so far is kept and you can go on later.
-          </p>
-        </>
+      {onChangeFirst && (
+        <p>
+          Read the outline. This is the time to change it: later, only single modules can change.
+        </p>
       )}
-      {draft.stage === "outline" ? (
-        <Change
-          id={draft.id}
-          label="What should change in the outline?"
-          busy={busy}
-          onSend={(request) => onStart({ kind: "change_outline", request })}
+      <div className="btn-row">
+        <SendButton
+          sender={sender}
+          task={
+            next
+              ? { label: `Write “${next.title}”`, copy, say, work: { kind: "next_module" } }
+              : rest
+          }
         />
-      ) : (
-        written.length > 0 && (
-          <Change
-            key={changing ?? ""}
-            id={draft.id}
-            label="What should change in this module?"
-            modules={written}
-            initial={changing}
-            busy={busy}
-            onSend={(request, module) => onStart({ kind: "change_module", module, request })}
-          />
-        )
+        {next && left.length > 1 && sender.mode === "here" && (
+          <SendButton sender={sender} task={rest} secondary />
+        )}
+        {onChangeFirst && <Button onClick={onChangeFirst}>Change something first</Button>}
+      </div>
+      {sender.mode === "here" && (
+        <p className="muted">
+          {next && jobSize(left.length)} If the limit is reached, everything written so far is kept
+          and you can go on later.
+        </p>
       )}
     </>
   );
@@ -738,70 +683,98 @@ export function Continue({
 
 /** Says what should change, in the teacher's own words. */
 export function Change({
-  id,
-  label,
-  modules = [],
+  question = "What should change in this module?",
+  modules,
   initial = null,
-  shown = false,
-  busy,
-  onSend,
+  sender,
+  task,
+  onCancel,
+  onShowEarlier,
 }: {
-  /** The course. */
-  id: string;
-  label: string;
-  modules?: { id: string; title: string }[];
-  /** Opens the form with this module chosen. */
+  question?: string | undefined;
+  modules: { id: string; title: string }[];
+  /** Starts with this module chosen. */
   initial?: string | null;
-  /** Starts open, without taking the focus. */
-  shown?: boolean;
-  busy: boolean;
-  onSend: (request: string, module: string) => void;
+  sender: Sender;
+  task: (request: string, module: string) => Task;
+  /** The form was opened by the teacher: it takes the focus and can be closed. */
+  onCancel?: (() => void) | undefined;
+  onShowEarlier: () => void;
 }) {
   const [request, setRequest] = useState("");
   const [module, setModule] = useState(initial ?? modules[0]?.id ?? "");
+  const [empty, setEmpty] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const opened = onCancel !== undefined;
+  const hint = useId();
   useEffect(() => {
-    if (initial) field.current?.focus();
-  }, [initial]);
+    if (opened) field.current?.focus();
+  }, [opened]);
+  const send = () => {
+    if (request.trim()) return sender.run(task(request.trim(), module));
+    setEmpty(true);
+    field.current?.focus();
+  };
   return (
-    <details className="ai-change" open={initial || shown ? true : undefined}>
-      <summary>Ask for a change</summary>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (request.trim()) onSend(request, module);
-        }}
-      >
-        {modules.length > 0 && (
-          <label>
-            Module{" "}
-            <select value={module} onChange={(e) => setModule(e.target.value)}>
-              {modules.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+    <form
+      className="ai-change"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!sender.disabled) send();
+      }}
+    >
+      {modules.length > 0 && (
         <label>
-          {label}
-          <textarea
-            ref={field}
-            rows={3}
-            maxLength={2000}
-            value={request}
-            onChange={(e) => setRequest(e.target.value)}
-          />
+          Module{" "}
+          <select value={module} onChange={(e) => setModule(e.target.value)}>
+            {modules.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.title}
+              </option>
+            ))}
+          </select>
         </label>
-        <Button type="submit" disabled={busy || !request.trim()}>
-          Change it
-        </Button>
-        <p className="muted">
-          The earlier version is kept in the course’s folder, under authoring/history.
+      )}
+      <label>
+        {question}
+        <textarea
+          ref={field}
+          rows={3}
+          maxLength={2000}
+          value={request}
+          aria-describedby={empty ? hint : undefined}
+          onChange={(e) => {
+            setRequest(e.target.value);
+            setEmpty(false);
+          }}
+        />
+      </label>
+      {empty && (
+        <p role="alert" id={hint}>
+          Write what should change first.
         </p>
-        <AiPrograms id={id} text={changeText(request, module)} disabled={busy || !request.trim()} />
-      </form>
-    </details>
+      )}
+      <div className="btn-row">
+        <SendButton
+          sender={sender}
+          task={task(request, module)}
+          onSend={send}
+          secondary={!opened}
+        />
+        {onCancel && (
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+      {sender.mode === "here" && (
+        <p className="muted">
+          The version before the change is kept.{" "}
+          <button type="button" className="link-button" onClick={onShowEarlier}>
+            Show earlier versions
+          </button>
+        </p>
+      )}
+    </form>
   );
 }

@@ -1253,9 +1253,14 @@ table.gradebook {
   border-top-color: var(--color-ink-red);
   color: var(--color-text);
 }
+/* The stage on screen: a printed sheet pulled forward, apart from the red "next" mark. */
 .course-stages button[aria-current="step"] {
   color: var(--color-text);
-  background: none;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 -3px 0 var(--color-text);
+}
+.course-stages button[aria-current="step"] .course-stages-label {
+  font-weight: 800;
 }
 .course-stages-dot {
   display: grid;
@@ -1299,7 +1304,7 @@ table.gradebook {
   font-variant-numeric: tabular-nums;
 }
 .is-live .course-stages-note {
-  color: var(--color-success);
+  color: var(--color-text);
   font-weight: 600;
 }
 @media (max-width: 860px) {
@@ -1320,17 +1325,6 @@ table.gradebook {
     gap: 0 var(--space-2);
   }
 }
-.draft-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-  align-items: start;
-  gap: var(--space-6);
-}
-@media (max-width: 1080px) {
-  .draft-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .draft-stage {
   min-width: 0;
   padding: var(--space-5) var(--space-6) var(--space-6);
@@ -1338,40 +1332,67 @@ table.gradebook {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
-.draft-stage > h2 {
-  margin: 0 0 var(--space-4);
+.draft-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.draft-stage-head h2 {
+  margin: 0;
   font-size: 1.25rem;
 }
-.draft-stage > p,
-.draft-stage .draft-next p {
-  max-width: 70ch;
-}
-.draft-aside {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.draft-aside .ai-key,
-.draft-aside .ai-usage {
+.draft-stage-head p {
   margin: 0;
+  font-size: 0.92rem;
 }
-.draft-aside .ai-usage {
-  padding: var(--space-4) var(--space-5);
-  font-size: 0.9rem;
+.draft-stage h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+}
+/* "0" is wide in this typeface: 55ch holds about 75 letters. */
+.draft-stage p,
+.draft-stage li,
+.draft-stage dd,
+.teach-page > h1 + p,
+.draft-new-hint {
+  max-width: 55ch;
+}
+.draft-stage :is(.draft-list, .ai-modules-now, .check-steps) > li {
+  max-width: none;
+}
+.draft-stage .btn-row + p {
+  margin-top: var(--space-3);
+}
+/* What the teacher does next, apart from what they read. */
+.draft-act {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+.draft-act:empty {
+  display: none;
+}
+/* Always in reach, however long the outline is. */
+.draft-act.is-in-reach {
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-5) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-3) var(--space-6) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-top-color: var(--color-border-strong);
 }
-.draft-aside .ai-usage > summary {
-  font-weight: 600;
-  cursor: pointer;
+.draft-act.is-in-reach p {
+  max-width: 100ch;
+  margin: var(--space-2) 0;
 }
-.draft-aside .ai-usage table {
-  width: 100%;
+.draft-act > p:first-child {
+  margin-top: 0;
 }
-.draft-aside .ai-usage th,
-.draft-aside .ai-usage td {
-  padding-inline: var(--space-1);
+.notice-line {
+  margin: 0 0 var(--space-4);
 }
 .draft-stage .btn-row + .muted {
   margin-top: var(--space-2);
@@ -1392,26 +1413,6 @@ table.gradebook {
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-}
-.draft-next {
-  margin: var(--space-4) 0;
-}
-.draft-next p {
-  margin: 0;
-}
-.draft-say {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-.draft-say code {
-  padding: 0.45rem 0.7rem;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  user-select: all;
 }
 .draft-check {
   margin-top: var(--space-4);
@@ -1440,11 +1441,6 @@ table.gradebook {
   border-bottom: var(--rule) solid var(--color-rule);
   text-align: center;
   font-size: 0.9rem;
-}
-.draft-sent {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
 }
 .draft-sent p {
   margin: 0 0 var(--space-3);
@@ -1478,23 +1474,23 @@ table.gradebook {
   margin-top: 0;
 }
 .ai-key summary,
-.draft-stage summary,
-.draft-next > summary {
+.draft-stage summary {
   font-weight: 600;
   cursor: pointer;
 }
-.ai-key li {
+.ai-key-form li {
   margin: var(--space-3) 0;
 }
-.ai-key li > label,
-.ai-brief > label:first-child {
+.ai-key-form li > label {
   display: block;
   margin-bottom: var(--space-2);
   font-weight: 600;
 }
 .ai-key select,
-.ai-change select,
-.draft-stage textarea {
+.ai-job select,
+.writer-list select,
+.draft-stage :is(select, textarea),
+.plan-field input {
   padding: 0.5rem 0.7rem;
   font: inherit;
   color: inherit;
@@ -1525,6 +1521,11 @@ table.gradebook {
 }
 .ai-change label textarea {
   margin-top: var(--space-2);
+}
+.ai-outline > ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 0 var(--space-6);
 }
 .ai-outline li {
   margin: var(--space-3) 0;
@@ -1560,13 +1561,12 @@ table.gradebook {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* A dot that beats while Gemini answers, and rests when nothing has come for a while. */
+/* A cell that beats while Gemini answers, and rests when nothing has come for a while. */
 .ai-pulse {
   flex: none;
   align-self: center;
   width: 10px;
   height: 10px;
-  border-radius: 50%;
   background: var(--color-primary);
 }
 .ai-pulse-quiet {
@@ -1654,36 +1654,29 @@ table.gradebook {
 }
 .ai-modules-now li {
   display: flex;
+  min-height: 40px;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
 }
-.ai-modules-now li::before {
-  content: "";
+.ai-modules-now li > svg {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid var(--color-border-strong);
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
 }
-.ai-modules-now li.done::before {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+.ai-modules-now li:is(.done, .now) > svg {
+  color: var(--color-primary);
 }
 .ai-modules-now li.now {
   background: var(--color-surface);
   box-shadow: inset 0 0 0 var(--rule-thin) var(--color-ink-red);
   font-weight: 600;
 }
-.ai-modules-now li.now::before {
-  border-color: var(--color-accent);
-}
 .ai-modules-now li .btn {
-  min-height: 0;
-  margin-block: -2px;
-  padding: 0 var(--space-2);
-  line-height: 1.5;
+  min-height: 32px;
+  padding: 0 var(--space-3);
 }
 .ai-module-state {
   margin-left: auto;
@@ -1693,7 +1686,7 @@ table.gradebook {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ai-modules-now li.now::before {
+  .ai-modules-now li.now > svg {
     animation: ai-pulse 1.6s ease-out infinite;
   }
   .ai-pulse:not(.ai-pulse-quiet) {
@@ -1880,4 +1873,188 @@ table.gradebook {
   max-width: 72ch;
   margin: var(--space-4) 0 0;
   font-size: 0.9rem;
+}
+
+/* Which AI writes this course: asked once (ADR-0053). */
+.ai-writer fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ai-writer legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.ai-writer-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+.ai-writer-option input {
+  align-self: start;
+  margin-top: 0.35rem;
+}
+.ai-writer-option label {
+  font-weight: 650;
+}
+.ai-writer-option p {
+  margin: 2px 0 0;
+}
+.ai-choose {
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+.ai-choose .ai-key {
+  padding-inline: 0;
+  border: 0;
+}
+.ai-handoff ol {
+  margin: var(--space-3) 0;
+  padding-left: 1.4rem;
+}
+.ai-handoff li {
+  margin: var(--space-1) 0;
+}
+.ai-handoff .btn-row {
+  margin-top: var(--space-3);
+}
+
+/* The lesson plan: paste first, then a few questions. */
+.plan-title {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.plan p {
+  margin: var(--space-1) 0 0;
+}
+.plan-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0;
+}
+.plan-field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+.plan-field :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+.plan-field ::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+.plan-field.is-wide {
+  grid-column: 1 / -1;
+}
+/* Always in reach, however long the plan is. */
+.plan-send {
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-5) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-strong);
+}
+.plan-send .draft-agree {
+  margin: var(--space-2) 0;
+}
+.plan-send p {
+  max-width: 100ch;
+  font-size: 0.92rem;
+}
+.plan-send .btn-row {
+  align-items: center;
+}
+.plan-read {
+  margin: var(--space-4) 0;
+}
+.plan-read > div {
+  margin-bottom: var(--space-2);
+}
+.plan-read dt {
+  font-weight: 650;
+}
+.plan-read dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Check, then preview: two steps in the order they are done. */
+.check-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: check;
+}
+.check-steps > li {
+  counter-increment: check;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) 0;
+}
+.check-steps > li + li {
+  border-top: 1px solid var(--color-border);
+}
+.check-steps > li::before {
+  content: counter(check);
+  align-self: start;
+  font-weight: 800;
+}
+.check-steps p {
+  margin: 0;
+}
+.check-steps h3 {
+  margin: 0 0 2px;
+}
+.check-steps p[role="status"]:not(:empty) {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .check-steps > li {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+  .check-steps .btn-row {
+    grid-column: 2;
+  }
+}
+.draft-check li code {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.module-read {
+  max-height: min(60vh, 40rem);
+  overflow: auto;
+  padding-right: var(--space-3);
+}
+.module-read:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.writer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.writer-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0;
 }

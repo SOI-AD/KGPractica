@@ -3,6 +3,8 @@
 
 import type { FocusOwner } from "./bindings/FocusOwner";
 import type { AiProgress } from "./bindings/AiProgress";
+import type { AiWriter } from "./bindings/AiWriter";
+import type { AiWriterChoice } from "./bindings/AiWriterChoice";
 import type { AiSetup } from "./bindings/AiSetup";
 import type { AiWork } from "./bindings/AiWork";
 import type { OutlineView } from "./bindings/OutlineView";
@@ -202,6 +204,9 @@ export const COMMAND_NAMES = [
   "start_ai",
   "list_ai_programs",
   "open_ai_program",
+  "get_draft_lesson",
+  "get_ai_writer",
+  "set_ai_writer",
   "get_ai_progress",
   "stop_ai",
 ] as const;
@@ -791,8 +796,9 @@ export function hideDraft(id: string) {
   return call<null>("hide_draft", { id });
 }
 
-export function showDraftFolder(id: string) {
-  return call<null>("show_draft_folder", { id });
+/** `earlier`: the versions before each change, when there are any. */
+export function showDraftFolder(id: string, earlier = false) {
+  return call<null>("show_draft_folder", { id, earlier });
 }
 
 export function checkDraft(id: string) {
@@ -905,4 +911,19 @@ export function listAiPrograms() {
 /** Opens the teacher's own AI program in the course's folder, in its own window. */
 export function openAiProgram(id: string, program: AiProgram) {
   return call<null>("open_ai_program", { id, program });
+}
+
+/** The lesson of one written module, as Markdown. */
+export function getDraftLesson(id: string, module: string) {
+  return call<string>("get_draft_lesson", { id, module });
+}
+
+/** Who writes this course (ADR-0053). Without a course, only the usual choice. */
+export function getAiWriter(id: string | null) {
+  return call<AiWriterChoice>("get_ai_writer", { id });
+}
+
+/** `id: null` sets the usual choice; `writer: null` asks for each course again. */
+export function setAiWriter(id: string | null, writer: AiWriter | null) {
+  return call<AiWriterChoice>("set_ai_writer", { id, writer });
 }

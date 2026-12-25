@@ -12,8 +12,8 @@ import { StateView } from "../../ui/components/StateView";
 import { StatusBadge } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon, ArrowRightIcon } from "../../ui/icons";
 import { DRAFTS_KEY, useDrafts } from "./DraftPage";
-import { AiKey, useAiProgress } from "./WriteWithAi";
-import { STAGES, currentStage, stageLabel } from "./drafts";
+import { useAiProgress } from "./WriteWithAi";
+import { STAGES, currentStage, stageLabel, stageState } from "./drafts";
 
 /**
  * Teach → Create a course (ADR-0043): save the course template to a folder, write it with AI here
@@ -55,9 +55,8 @@ export function DraftsPage() {
       </Link>
       <h1>Create a course</h1>
       <p className="muted">
-        Save the course template to your computer, let an AI write the course there, and see it here
-        as your students will. Gemini can write it inside KGPractica, or you can use your own Claude
-        Code or Codex.
+        Paste your lesson plan, and an AI writes the course with you, step by step. You read,
+        correct and try everything before students see it.
       </p>
 
       {drafts.isPending ? (
@@ -96,44 +95,43 @@ export function DraftsPage() {
         }}
       >
         <h2 className="draft-new-title">
-          <label htmlFor="draft-title">
-            {drafts.data?.length ? "Start another course" : "Start your first course"}
-          </label>
+          {drafts.data?.length ? "Start another course" : "Start your first course"}
         </h2>
+        <label htmlFor="draft-title">Course name</label>
         <div className="draft-new-row">
           <input
             id="draft-title"
             value={title}
             maxLength={120}
-            placeholder="Course name"
             autoComplete="off"
             aria-describedby="draft-title-hint"
             onChange={(e) => setTitle(e.target.value)}
           />
           <Button variant="primary" type="submit" disabled={!title.trim() || create.isPending}>
-            {create.isPending ? "Saving…" : "Save as…"}
+            {create.isPending ? "Creating…" : "Create course"}
           </Button>
-          <Button
+        </div>
+        <p id="draft-title-hint" className="muted draft-new-hint">
+          Next, you choose where to keep its files on this computer. Already have a course folder?{" "}
+          <button
+            type="button"
+            className="link-button"
             disabled={open.isPending}
             onClick={() => {
               create.reset();
               open.mutate();
             }}
           >
-            Open a folder…
-          </Button>
-        </div>
-        <p id="draft-title-hint" className="muted draft-new-hint">
-          Type a name, then Save as… chooses the folder for its template. Already have one? Open a
-          folder.
+            Open it
+          </button>
         </p>
         {problem && <p role="alert">{problem.message}</p>}
       </form>
-
-      <AiKey />
     </>
   );
 }
+
+const CELL = { done: "is-done", now: "is-current", later: undefined };
 
 /**
  * One course in the list: how far it is, and a link to its page. The stage cells are its status;
@@ -152,8 +150,8 @@ export function DraftRow({ draft, ai }: { draft: DraftSummary; ai: AiProgress | 
       {stage && (
         <span className="draft-row-stage">
           <span className="stage-cells" aria-hidden="true">
-            {STAGES.map((s, i) => (
-              <i key={s.id} className={i < at ? "is-done" : i === at ? "is-current" : undefined} />
+            {STAGES.map((s) => (
+              <i key={s.id} className={CELL[stageState(s.id, draft)]} />
             ))}
           </span>
           <span className="visually-hidden">

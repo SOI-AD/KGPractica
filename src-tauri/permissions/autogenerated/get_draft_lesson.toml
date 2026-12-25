@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-draft-lesson"
+description = "Enables the get_draft_lesson command without any pre-configured scope."
+commands.allow = ["get_draft_lesson"]
+
+[[permission]]
+identifier = "deny-get-draft-lesson"
+description = "Denies the get_draft_lesson command without any pre-configured scope."
+commands.deny = ["get_draft_lesson"]

@@ -148,7 +148,10 @@ export function SubmitDialog({
                 approved, they are warned that it is not verified.
               </li>
             )}
-            <li>An SOI-AD owner other than you approves it. Then it shows as Verified.</li>
+            <li>
+              SOI-AD is the GitHub organization that holds your college’s courses. A colleague who
+              manages it approves the course. Then it shows as Verified.
+            </li>
           </ul>
           <label className="draft-agree">
             <input
@@ -171,23 +174,29 @@ export function SubmitDialog({
 }
 
 const STATES: Record<ApprovalState, string> = {
-  waiting: "is waiting for an SOI-AD owner’s approval.",
+  waiting: "is waiting for approval by a colleague who manages SOI-AD.",
   check_failed:
     "did not pass the automatic check. Open the request to see why, correct the course, and submit it again.",
   changes_requested:
-    "needs changes. Open the request to read what the owner wrote, correct the course, and submit it again.",
+    "needs changes. Open the request to read what your colleague wrote, correct the course, and submit it again.",
   approved: "is approved. Students see it as Verified.",
   declined: "was not approved. Open the request to read why.",
 };
 
-/** Where the last submitted version stands. */
-export function SentStatus({ id, sent }: { id: string; sent: DraftSent }) {
-  const state = useQuery<ApprovalState | null, AppError>({
-    queryKey: ["approval", id, sent.request],
+/** Asks GitHub how the approval of the last sent version stands. */
+export function useApproval({ id, sent }: DraftSummary) {
+  return useQuery<ApprovalState | null, AppError>({
+    queryKey: ["approval", id, sent?.request],
     queryFn: () => draftApproval(id),
+    enabled: sent !== null,
     refetchOnWindowFocus: "always",
     retry: false,
   });
+}
+
+/** Where the last submitted version stands. */
+export function SentStatus({ draft, sent }: { draft: DraftSummary; sent: DraftSent }) {
+  const state = useApproval(draft);
   const [failed, setFailed] = useState(false);
   const open = (url: string) => {
     setFailed(false);
@@ -200,10 +209,15 @@ export function SentStatus({ id, sent }: { id: string; sent: DraftSent }) {
         {state.data
           ? STATES[state.data]
           : state.isError
-            ? "was sent. Its approval could not be read now."
+            ? "was sent. Its approval could not be read. Check your internet connection."
             : "was sent."}
       </p>
       <div className="btn-row">
+        {state.isError && (
+          <Button disabled={state.isFetching} onClick={() => void state.refetch()}>
+            Try again
+          </Button>
+        )}
         <Button
           onClick={() =>
             open(`https://github.com/SOI-AD/course-catalogue/pull/${String(sent.request)}`)

@@ -141,7 +141,7 @@ a:hover {
   border-color: var(--color-rule);
   color: var(--color-primary);
 }
-:root[data-theme="dark"] .btn-secondary {
+:root[data-theme="dark"] .btn-secondary:not(:disabled) {
   color: var(--color-text);
 }
 .btn-secondary:hover:not(:disabled) {

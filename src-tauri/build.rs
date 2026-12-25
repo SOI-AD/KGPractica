@@ -116,6 +116,9 @@ const APP_COMMANDS: &[&str] = &[
     "start_ai",
     "list_ai_programs",
     "open_ai_program",
+    "get_draft_lesson",
+    "get_ai_writer",
+    "set_ai_writer",
     "get_ai_progress",
     "stop_ai",
 ];

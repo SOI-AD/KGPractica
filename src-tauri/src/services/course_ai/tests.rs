@@ -690,6 +690,22 @@ fn fix_also_gets_the_solutions_that_failed() {
 }
 
 #[test]
+fn only_the_lesson_of_a_planned_module_can_be_read() {
+    let w = World::new();
+    assert!(super::lesson(&w.folder(), "m1-x").is_err());
+    let ai = fake(|prompt, _| Ok(good(prompt)));
+    w.run(&ai, AiWork::Outline);
+    w.run(&ai, AiWork::NextModule);
+    let plan = outline_view(&w.folder()).unwrap().unwrap();
+    let first = &plan.modules[0].id;
+    assert!(!super::lesson(&w.folder(), first).unwrap().is_empty());
+    w.put("course/modules/other/lesson.md", "not in the outline");
+    for id in ["other", "../../authoring", "", "."] {
+        assert!(super::lesson(&w.folder(), id).is_err(), "{id}");
+    }
+}
+
+#[test]
 fn a_broken_outline_is_reported_and_the_brief_can_be_edited() {
     let w = World::new();
     w.put(OUTLINE, "{");
@@ -700,6 +716,8 @@ fn a_broken_outline_is_reported_and_the_brief_can_be_edited() {
     save_brief(&w.folder(), "My plan\r\nLine 2\n").unwrap();
     assert_eq!(read_brief(&w.folder()).unwrap(), "My plan\nLine 2\n");
     assert!(save_brief(&w.folder(), "  ").is_err());
+    // Typing saves often, so it does not fill the history.
+    assert!(!w.folder().join("authoring/history").exists());
     fs::remove_file(w.folder().join(BRIEF)).unwrap();
     assert!(
         read_brief(&w.folder())

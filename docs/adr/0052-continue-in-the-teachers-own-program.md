@@ -1,6 +1,6 @@
 # 0052 · Continuing in the teacher's own Claude Code or Codex
 
-Accepted. Amends ADR-0037. Teachers with a Claude or ChatGPT plan want to use it for writing courses.
+Accepted. Amends ADR-0037. ADR-0053 changes where the buttons are and what they are called. Teachers with a Claude or ChatGPT plan want to use it for writing courses.
 
 ADR-0037 planned to run these programs hidden, with KGPractica sending the prompts and reading the answers. Read on 2026-12-25, Anthropic's legal page does not permit third-party developers to route requests through plan credentials on behalf of their users, and OpenAI recommends API keys for automation. So this is not built for subscriptions unless a provider agrees in writing.
 

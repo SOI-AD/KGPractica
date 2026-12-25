@@ -25,6 +25,7 @@ import {
   BuildIcon,
   SaveIcon,
   PlusIcon,
+  TeachIcon,
 } from "../../ui/icons";
 import { CourseBrowser } from "./CourseBrowser";
 import { ProfileGitHub } from "../submissions/ProfileGitHub";
@@ -42,6 +43,7 @@ import { Button } from "../../ui/components/Button";
 import { runtime, runtimeLabel } from "../../runtime/runtimes";
 import { RuntimeCheck } from "./RuntimeCheck";
 import { YourDetails } from "./YourDetails";
+import { CourseWriting, useIsTeacher } from "../teach/CourseWriting";
 
 const SUPPORT_SERVICES: SupportServices = {
   storage: getStorageInfo,
@@ -59,6 +61,8 @@ const groups = [
   ["Learning tools", BuildIcon],
   ["Data & updates", SaveIcon],
 ] as const;
+/** Only for teachers, like Teach itself. */
+const TEACHING = ["Creating courses", TeachIcon] as const;
 export function SettingsScreen({
   courses,
   onSelectCourse,
@@ -78,6 +82,7 @@ export function SettingsScreen({
   const git = useQuery({ queryKey: ["git-check"], queryFn: checkGit });
   const client = useQueryClient();
   const github = useGitHubServices();
+  const teacher = useIsTeacher();
   const archive = useMutation({
     mutationFn: archiveCourse,
     onSuccess: (list) => client.setQueryData(["courses"], list),
@@ -92,7 +97,7 @@ export function SettingsScreen({
       </header>
       <div className="pref-layout">
         <nav aria-label="Settings sections">
-          {groups.map(([name, Icon]) => (
+          {(teacher ? [...groups, TEACHING] : groups).map(([name, Icon]) => (
             <button
               key={name}
               type="button"
@@ -152,6 +157,7 @@ export function SettingsScreen({
               <RuntimeCheck runtime={runtime} label={runtimeLabel} listPacks={getRuntimePacks} />
             </>
           )}
+          {group === TEACHING[0] && <CourseWriting />}
           {group === "Data & updates" && (
             <>
               <DataCard services={support} />

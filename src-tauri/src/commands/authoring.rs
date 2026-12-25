@@ -110,15 +110,27 @@ pub fn hide_draft(state: State<'_, AppState>, id: String) -> AppResult<()> {
         .hide_authored_course(&id, &crate::clock::now_rfc3339())?)
 }
 
+/// `earlier`: the folder that keeps the versions before each change, when there is one.
 #[tauri::command]
-pub fn show_draft_folder(app: AppHandle, state: State<'_, AppState>, id: String) -> AppResult<()> {
+pub fn show_draft_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    earlier: bool,
+) -> AppResult<()> {
     check_len(&id, "the course", 64)?;
     let draft = {
         let store = state.store()?;
         authoring::find(&store, &id)?
     };
+    let history = PathBuf::from(&draft.folder).join("authoring/history");
+    let folder = if earlier && history.is_dir() {
+        history.display().to_string()
+    } else {
+        draft.folder
+    };
     app.opener()
-        .open_path(draft.folder, None::<&str>)
+        .open_path(folder, None::<&str>)
         .map_err(|_| AppError::new(ErrorCode::NotFound, "The folder could not be opened."))
 }
 

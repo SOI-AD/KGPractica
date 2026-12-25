@@ -121,6 +121,9 @@
     "allow-start-ai",
     "allow-list-ai-programs",
     "allow-open-ai-program",
+    "allow-get-draft-lesson",
+    "allow-get-ai-writer",
+    "allow-set-ai-writer",
     "allow-get-ai-progress",
     "allow-stop-ai"
   ]

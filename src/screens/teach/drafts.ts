@@ -1,3 +1,4 @@
+import type { ApprovalState } from "../../ipc/bindings/ApprovalState";
 import type { AiPart } from "../../ipc/bindings/AiPart";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
 import type { Usage } from "../../ipc/bindings/Usage";
@@ -28,49 +29,91 @@ export function stageLabel(draft: DraftSummary): string {
 /** What to say for the first step, once the lesson plan is written. */
 export const OUTLINE_STEP = "Read AGENTS.md and do step 1.";
 
-/** What to do next, and the sentence to give to the AI tool. */
-export function nextStep(draft: DraftSummary): { text: string; say?: string } {
-  switch (draft.stage) {
-    case "missing":
-      return { text: "The folder was moved or deleted. Use “Open a folder…” to find it again." };
-    case "brief":
-      return {
-        text: "Fill in authoring/brief.md and paste your lesson plan at the end. Then open the folder in your AI tool and say:",
-        say: OUTLINE_STEP,
-      };
-    case "outline":
-      return {
-        text: "Read the outline in authoring/blueprint.json and ask the AI for changes. When you agree with it, say:",
-        say: "Read AGENTS.md and do steps 2A, 2B and 2C for the first module.",
-      };
-    case "modules":
-      return draft.modules_planned !== null && draft.modules_written >= draft.modules_planned
-        ? {
-            text: "Every module is written. To put the course together, say:",
-            say: "Read AGENTS.md and do step 3.",
-          }
-        : {
-            text: "Read the module, then continue. Say:",
-            say: "Read AGENTS.md and do steps 2A, 2B and 2C for the next module.",
-          };
-    case "course":
-      return { text: "Check the course, go through it as a student, then submit it for approval." };
-  }
+/** What to say for the next part of the course, after the outline. */
+export function nextStep(draft: DraftSummary): string {
+  if (draft.stage === "brief") return OUTLINE_STEP;
+  if (draft.stage === "outline")
+    return "Read AGENTS.md and do steps 2A, 2B and 2C for the first module.";
+  return draft.modules_planned !== null && draft.modules_written >= draft.modules_planned
+    ? "Read AGENTS.md and do step 3."
+    : "Read AGENTS.md and do steps 2A, 2B and 2C for the next module.";
+}
+
+/** Step 5 of the template, with what the teacher wrote. */
+export function changeText(request: string, module = ""): string {
+  const place = module ? ` for the module \`${module}\`` : "";
+  return `Read AGENTS.md and do step 5${place}. The teacher asks:\n\n${request.trim()}\n`;
 }
 
 export interface DraftProblem {
+  /** Where it is, in the teacher's words. */
   place: string | null;
+  /** The file or id, for those who edit files themselves. */
+  path: string | null;
   message: string;
 }
 
-function solutionLines(found: SolutionReport["failed"] = [], must: boolean, code: string) {
-  return found.map((p) => ({ must, code, place: `${p.module}, ${p.task}`, message: p.message }));
+type Titles = ReadonlyMap<string, string>;
+
+/** "“Loops”, lesson, line 41" for `modules/m2-loops/lesson.md, line 41`. */
+export function placeName(file: string | null, location: string | null, titles: Titles): string {
+  const parts = (file ?? "").split("/");
+  const at = parts.indexOf("modules");
+  const module = at >= 0 ? parts[at + 1] : undefined;
+  const last = parts.at(-1) ?? "";
+  const kind =
+    last === "lesson.md"
+      ? "lesson"
+      : last === "assessment.json" || parts.includes("assessments")
+        ? "checkpoint"
+        : parts.includes("cards")
+          ? "learn card"
+          : parts.includes("activities") || last === "activities.json"
+            ? last.startsWith("activities")
+              ? "tasks"
+              : `task “${last.replace(/\.json$/, "")}”`
+            : null;
+  const item = /^\/(activities|levels|questions)\/(\d+)/.exec(location ?? "");
+  const names: Record<string, string> = {
+    activities: "task",
+    levels: "level",
+    questions: "question",
+  };
+  return [
+    module ? `“${titles.get(module) ?? module}”` : "The whole course",
+    kind,
+    item && `${names[item[1] ?? ""] ?? ""} ${String(Number(item[2]) + 1)}`,
+    /^line \d+$/.test(location ?? "") && location,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+export function solutionProblem(
+  p: SolutionReport["failed"][number],
+  titles: Titles = new Map(),
+): DraftProblem {
+  return {
+    place: `“${titles.get(p.module) ?? p.module}”, task “${p.task}”`,
+    path: `${p.module}, ${p.task}`,
+    message: p.message,
+  };
+}
+
+function solutionLines(
+  found: SolutionReport["failed"] = [],
+  must: boolean,
+  code: string,
+  titles: Titles,
+) {
+  return found.map((p) => ({ must, code, ...solutionProblem(p, titles) }));
 }
 
 /** The check in two lists, and as text for the AI (step 4 of the template). */
 export function draftReport(
   check: DraftCheck,
   solutions: SolutionReport | null = null,
+  titles: Titles = new Map(),
 ): {
   fix: DraftProblem[];
   advice: DraftProblem[];
@@ -80,23 +123,25 @@ export function draftReport(
     ...check.diagnostics.diagnostics.map((d) => ({
       must: d.severity === "error",
       code: d.code,
-      place: [d.file, d.location].filter(Boolean).join(", ") || null,
+      place: d.file ? placeName(d.file, d.location, titles) : null,
+      path: [d.file, d.location].filter(Boolean).join(", ") || null,
       message: d.message,
     })),
     ...(check.quality?.findings ?? []).map((f) => ({
       must: f.level === "must_fix",
       code: f.code,
-      place: f.module_id,
+      place: f.module_id && `“${titles.get(f.module_id) ?? f.module_id}”`,
+      path: f.module_id,
       message: f.message,
     })),
-    ...solutionLines(solutions?.failed, true, "solution_fails"),
-    ...solutionLines(solutions?.easy, false, "starter_passes"),
+    ...solutionLines(solutions?.failed, true, "solution_fails", titles),
+    ...solutionLines(solutions?.easy, false, "starter_passes", titles),
   ];
   const fix = all.filter((p) => p.must);
   const advice = all.filter((p) => !p.must);
   const line = (p: (typeof all)[number]) =>
-    `- ${p.must ? "must fix" : "advice"} [${p.code}] ${p.place ? `${p.place}: ` : ""}${p.message}`;
-  const plain = ({ place, message }: DraftProblem) => ({ place, message });
+    `- ${p.must ? "must fix" : "advice"} [${p.code}] ${p.path ? `${p.path}: ` : ""}${p.message}`;
+  const plain = ({ place, path, message }: DraftProblem) => ({ place, path, message });
   return {
     fix: fix.map(plain),
     advice: advice.map(plain),
@@ -173,11 +218,10 @@ export function liveText(p: AiProgress, now: number): string {
     : "Waiting for Gemini to start";
 }
 
-/** How big "write everything that is left" is, before it starts. */
+/** How long "write everything that is left" takes, before it starts. */
 export function jobSize(modules: number): string {
-  if (modules <= 1) return "A module needs at least 3 requests to Google, often 3 to 15 minutes.";
-  const n = String(modules);
-  return `Everything that is left is ${n} modules: at least ${String(modules * 3)} requests to Google, often ${String(modules * 3)} to ${String(modules * 15)} minutes. A free key may need more than one day for it.`;
+  if (modules <= 1) return "This often takes 3 to 15 minutes.";
+  return `Everything that is left is ${String(modules)} modules, often ${String(modules * 3)} to ${String(modules * 15)} minutes. A free key may need a second day for it.`;
 }
 
 const PACIFIC = "America/Los_Angeles";
@@ -241,6 +285,21 @@ export const STAGES: readonly { id: StageId; label: string }[] = [
   { id: "submit", label: "Submit" },
 ];
 
+/** The approval of the last sent version, in the few words of its stage. */
+export const APPROVAL_NOTES: Record<ApprovalState, string> = {
+  waiting: "Waiting for approval",
+  check_failed: "Did not pass the check",
+  changes_requested: "Needs changes",
+  approved: "Approved",
+  declined: "Not approved",
+};
+/** The teacher has to do something before this course can be approved. */
+export const NEEDS_WORK: ReadonlySet<ApprovalState> = new Set([
+  "check_failed",
+  "changes_requested",
+  "declined",
+]);
+
 /** The stage the course is at, read from its files. A missing folder has none. */
 export function currentStage(draft: DraftSummary): StageId | null {
   switch (draft.stage) {
@@ -280,6 +339,7 @@ export function stageState(stage: StageId, draft: DraftSummary): StageState {
   if (!now) return "later";
   const at = STAGES.findIndex((s) => s.id === now);
   const i = STAGES.findIndex((s) => s.id === stage);
+  if (stage === "submit" && draft.sent) return "done";
   return i < at ? "done" : i === at ? "now" : "later";
 }
 

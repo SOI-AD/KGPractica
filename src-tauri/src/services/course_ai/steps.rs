@@ -589,12 +589,17 @@ impl Course<'_> {
                     fs::write(kept, old).map_err(io)?;
                 }
             }
-            // Never leaves half a file behind.
-            let part = self.target(&format!("{rel}.part"))?;
-            fs::write(&part, text).map_err(io)?;
-            fs::rename(&part, &path).map_err(io)?;
+            self.replace(rel, text)?;
         }
         Ok(())
+    }
+
+    /// Writes one file without keeping the version before. Never leaves half a file behind.
+    pub fn replace(&self, rel: &str, text: &str) -> AppResult<()> {
+        let path = self.target(rel)?;
+        let part = self.target(&format!("{rel}.part"))?;
+        fs::write(&part, text).map_err(io)?;
+        fs::rename(&part, &path).map_err(io)
     }
 
     /// Where `rel` is written. Refuses links, so nothing outside the course's folder can change.

@@ -64,7 +64,7 @@ impl AiError {
                 "The answer was too long for this model. Try again, or choose another model."
             }
             Self::Blocked => {
-                "Gemini refused to write this part. Change the brief or the request and try again."
+                "Gemini refused to write this part. Change the lesson plan or the request and try again."
             }
             Self::Network => "The connection to Gemini was lost. Check your internet and continue.",
             Self::Stopped => "Stopped.",
@@ -902,13 +902,33 @@ pub fn outline_view(folder: &Path) -> AppResult<Option<OutlineView>> {
     }))
 }
 
-/// The brief, or the empty form when the folder has none.
+/// The lesson of one written module, to read before the whole course can be previewed.
+pub fn lesson(folder: &Path, module: &str) -> AppResult<String> {
+    let course = Course {
+        folder,
+        staging: folder,
+    };
+    // Only a module of the outline, so the webview cannot name another file.
+    let known = course
+        .outline()?
+        .is_some_and(|plan| plan.modules.iter().any(|m| m.id == module));
+    let rel = format!("course/modules/{module}/lesson.md");
+    if !known || !folder.join(&rel).is_file() {
+        return Err(AppError::new(
+            ErrorCode::NotFound,
+            "This module has no lesson yet.",
+        ));
+    }
+    course.read(&rel)
+}
+
 /// The tokens a course has used so far.
 pub fn usage_view(folder: &Path) -> usage::UsageView {
     let today: String = crate::clock::now_rfc3339().chars().take(10).collect();
     usage::view(folder, &today)
 }
 
+/// The lesson plan, or the empty form when the folder has none.
 pub fn read_brief(folder: &Path) -> AppResult<String> {
     if folder.join(steps::BRIEF).is_file() {
         let course = Course {
@@ -921,16 +941,16 @@ pub fn read_brief(folder: &Path) -> AppResult<String> {
     }
 }
 
+/// Saves the lesson plan while the teacher types, so it keeps no copy of every version.
 pub fn save_brief(folder: &Path, text: &str) -> AppResult<()> {
     if text.trim().is_empty() || text.len() > MAX_BRIEF {
         return Err(refuse(
-            "The brief is empty or too long. Paste only the part of the lesson plan that this course needs.",
+            "The lesson plan is empty or too long. Paste only the part of the lesson plan that this course needs.",
         ));
     }
     let course = Course {
         folder,
         staging: folder,
     };
-    let files = Files::from([(steps::BRIEF.to_owned(), text.replace("\r\n", "\n"))]);
-    course.save(&files, &stamp())
+    course.replace(steps::BRIEF, &text.replace("\r\n", "\n"))
 }

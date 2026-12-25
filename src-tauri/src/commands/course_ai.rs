@@ -10,6 +10,7 @@ use ts_rs::TS;
 use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::ai_programs::{self, AiProgram};
+use crate::services::ai_writer::{self, AiWriter, AiWriterChoice};
 use crate::services::authoring;
 use crate::services::course_ai::usage::UsageView;
 use crate::services::course_ai::{
@@ -174,6 +175,44 @@ pub async fn start_ai(state: State<'_, AppState>, id: String, work: AiWork) -> A
         })
     })
     .await
+}
+
+/// The lesson of one written module, as text.
+#[tauri::command]
+pub fn get_draft_lesson(
+    state: State<'_, AppState>,
+    id: String,
+    module: String,
+) -> AppResult<String> {
+    check_len(&module, "the module", 100)?;
+    course_ai::lesson(&folder(&state, &id)?, &module)
+}
+
+/// Who writes this course, and the usual choice. Without a course, only the usual one.
+#[tauri::command]
+pub fn get_ai_writer(state: State<'_, AppState>, id: Option<String>) -> AppResult<AiWriterChoice> {
+    let store = state.store()?;
+    if let Some(id) = &id {
+        check_len(id, "the course", 64)?;
+        authoring::find(&store, id)?;
+    }
+    ai_writer::choice(&store, id.as_deref())
+}
+
+/// Remembers who writes a course, or without a course the usual choice.
+#[tauri::command]
+pub fn set_ai_writer(
+    state: State<'_, AppState>,
+    id: Option<String>,
+    writer: Option<AiWriter>,
+) -> AppResult<AiWriterChoice> {
+    let store = state.store()?;
+    if let Some(id) = &id {
+        check_len(id, "the course", 64)?;
+        authoring::find(&store, id)?;
+    }
+    ai_writer::choose(&store, id.as_deref(), writer)?;
+    ai_writer::choice(&store, id.as_deref())
 }
 
 /// The AI programs the teacher has installed (ADR-0052).

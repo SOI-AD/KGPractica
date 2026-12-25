@@ -16,6 +16,7 @@ import {
   draftReport,
   jobStage,
   nextStep,
+  placeName,
   stageLabel,
   stageNote,
   stageState,
@@ -80,6 +81,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: fa
 function open(handlers: Record<string, Handler>, at = "/teach/create") {
   mockCommands({
     get_ai_setup: () => ({ connected: false, model: null }),
+    get_ai_writer: () => ({ course: "other", usual: null }),
     get_ai_progress: () => null,
     get_ai_usage: () => ({
       requests: 0,
@@ -117,12 +119,9 @@ describe("Create a course", () => {
       },
     });
     // With nothing in progress, the page leads with starting the first course (F28).
-    expect(await screen.findByLabelText("Start your first course")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Save as…" })).toBeDisabled();
-    await user.type(
-      screen.getByLabelText(/Start (your first|another) course/),
-      "Python for Banks{Enter}",
-    );
+    expect(await screen.findByRole("heading", { name: "Start your first course" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create course" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Course name"), "Python for Banks{Enter}");
     // The new course opens on its own page, at its first stage.
     expect(
       await screen.findByRole("heading", { name: "Python for Banks", level: 1 }),
@@ -133,7 +132,7 @@ describe("Create a course", () => {
       "aria-current",
       "step",
     );
-    expect(await screen.findByLabelText("Describe the course")).toBeVisible();
+    expect(await screen.findByLabelText("Paste your lesson plan or syllabus")).toBeVisible();
     // Nothing to preview yet.
     expect(screen.queryByRole("button", { name: /Preview/ })).toBeNull();
   });
@@ -142,17 +141,19 @@ describe("Create a course", () => {
     const user = userEvent.setup();
     let answer: Handler = () => null;
     open({ list_drafts: () => [], create_draft: (a) => answer(a) });
-    const field = await screen.findByLabelText(/Start (your first|another) course/);
+    const field = await screen.findByLabelText("Course name");
     await user.type(field, "Maths");
-    await user.click(screen.getByRole("button", { name: "Save as…" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Save as…" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Create course" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create course" })).toBeEnabled(),
+    );
     expect(field).toHaveValue("Maths");
-    expect(screen.getByLabelText("Start your first course")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Start your first course" })).toBeVisible();
 
     answer = () => {
       throw { code: "already_installed", message: "There is already a folder there." };
     };
-    await user.click(screen.getByRole("button", { name: "Save as…" }));
+    await user.click(screen.getByRole("button", { name: "Create course" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("There is already a folder there.");
   });
 
@@ -195,10 +196,10 @@ describe("Create a course", () => {
     const write = vi.spyOn(navigator.clipboard, "writeText");
     open({ list_drafts: () => [draft({ stage: "course" })], check_draft: () => good }, COURSE);
     await user.click(await screen.findByRole("button", { name: "Check my course" }));
-    expect(await screen.findByText("Nothing has to be fixed")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Nothing has to be fixed" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Copy this list for the AI" }));
     expect(write.mock.calls[0]?.[0]).toContain("do step 4");
-    expect(await screen.findByText("Copied")).toBeVisible();
+    expect(await screen.findByText(/The instructions are copied/)).toBeVisible();
   });
 
   it("lists the tasks whose own solution is marked wrong", async () => {
@@ -260,7 +261,7 @@ describe("Create a course", () => {
     expect(screen.queryByRole("button", { name: "Open folder" })).toBeNull();
     await user.click(screen.getByText("More"));
     await user.click(screen.getByRole("button", { name: "Remove from list" }));
-    expect(await screen.findByLabelText("Start your first course")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Start your first course" })).toBeVisible();
   });
 });
 
@@ -290,7 +291,8 @@ describe("Submit", () => {
       },
       COURSE,
     );
-    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    await user.click(await screen.findByRole("button", { name: "Go to Submit" }));
+    await user.click(screen.getByRole("button", { name: "Submit…" }));
     const dialog = await screen.findByRole("dialog");
     expect(
       await within(dialog).findByText("https://github.com/SOI-AD/python-for-banks-course"),
@@ -299,7 +301,7 @@ describe("Submit", () => {
     expect(send).toBeDisabled();
     await user.click(within(dialog).getByRole("checkbox"));
     await user.click(send);
-    expect(await screen.findByText(/waiting for an SOI-AD owner/)).toBeVisible();
+    expect(await screen.findByText(/waiting for approval by a colleague/)).toBeVisible();
     expect(submit).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -313,7 +315,8 @@ describe("Submit", () => {
       },
       COURSE,
     );
-    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    await user.click(await screen.findByRole("button", { name: "Go to Submit" }));
+    await user.click(screen.getByRole("button", { name: "Submit…" }));
     expect(await screen.findByText("Fix these before you submit")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -329,7 +332,8 @@ describe("Submit", () => {
       },
       COURSE,
     );
-    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    await user.click(await screen.findByRole("button", { name: "Go to Submit" }));
+    await user.click(screen.getByRole("button", { name: "Submit…" }));
     expect(await screen.findByText("Fix these before you submit")).toBeVisible();
     expect(screen.getByText("It is marked wrong.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -350,7 +354,8 @@ describe("Submit", () => {
       },
       COURSE,
     );
-    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    await user.click(await screen.findByRole("button", { name: "Go to Submit" }));
+    await user.click(screen.getByRole("button", { name: "Submit…" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("ada first published");
     expect(within(dialog).getByText(/new version after 1.2.0/)).toBeVisible();
@@ -371,20 +376,20 @@ describe("Submit", () => {
       },
       COURSE,
     );
-    expect(await screen.findByText(/could not be read now/)).toBeVisible();
+    expect(await screen.findByText(/could not be read. Check your internet/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open the request" })).toBeEnabled();
   });
 });
 
 describe("draft steps and report", () => {
   it("says what to do at every stage", () => {
-    const say = (over: Partial<DraftSummary>) => nextStep(draft(over)).say;
+    const say = (over: Partial<DraftSummary>) => nextStep(draft(over));
     const some = { stage: "modules", modules_written: 2, modules_planned: 4 } as const;
     expect(say({ stage: "outline", modules_planned: 4 })).toContain("first module");
     expect(say(some)).toContain("next module");
     expect(stageLabel(draft(some))).toBe("2 of 4 modules written");
     expect(say({ ...some, modules_written: 4 })).toContain("step 3");
-    expect(say({ stage: "course" })).toBeUndefined();
   });
 
   it("puts each course at one of five stages", () => {
@@ -404,6 +409,8 @@ describe("draft steps and report", () => {
     expect(stageNote("modules", some)).toBe("2 of 4 written");
     expect(stageNote("check", some)).toBe("Not yet");
     expect(stageNote("submit", draft({ stage: "course", sent }))).toBe("Version 1.2.0 sent");
+    // Sent is finished, not one more thing to do.
+    expect(stageState("submit", draft({ stage: "course", sent }))).toBe("done");
     expect(stageLabel(draft({ stage: "course", sent }))).toBe("Version 1.2.0 sent");
     expect(jobStage({ kind: "change_outline", request: "x" })).toBe("outline");
     expect(jobStage({ kind: "rest" })).toBe("modules");
@@ -421,10 +428,57 @@ describe("draft steps and report", () => {
       },
       quality: good.quality,
     });
-    expect(report.fix).toEqual([{ place: "b.json", message: "e" }]);
+    expect(report.fix).toEqual([{ place: "The whole course", path: "b.json", message: "e" }]);
     expect(report.advice).toHaveLength(2);
     expect(report.text).toMatch(/must fix[^]*advice[^]*advice/);
     expect(draftReport({ diagnostics: { diagnostics: [] }, quality: null }).text).toBeNull();
+  });
+});
+
+describe("where a problem is", () => {
+  const titles = new Map([["m2-loops", "Repeat work"]]);
+  it("is named in the teacher's words", () => {
+    expect(placeName("modules/m2-loops/lesson.md", "line 41", titles)).toBe(
+      "“Repeat work”, lesson, line 41",
+    );
+    expect(placeName("modules/m2-loops/module.json", "/activities/2", titles)).toBe(
+      "“Repeat work”, task 3",
+    );
+    expect(placeName("modules/m2-loops/activities/fix-loop.json", "/tests", titles)).toBe(
+      "“Repeat work”, task “fix-loop”",
+    );
+    expect(placeName("modules/m9/assessment.json", null, titles)).toBe("“m9”, checkpoint");
+    expect(placeName("manifest.json", null, titles)).toBe("The whole course");
+  });
+
+  it("keeps the file names for the AI and for those who ask", async () => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    open({ list_drafts: () => [draft({ stage: "course" })], check_draft: () => problems }, COURSE);
+    expect(await screen.findByText("Ready to check")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Check my course" }));
+    // Said aloud, and the tag no longer reads as if all were well.
+    expect(await screen.findByText("The check found 1 problem to fix.")).toBeVisible();
+    expect(screen.getByText("1 to fix")).toBeVisible();
+    expect(screen.queryByText("modules/m1/module.json, /levels/0")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show file names" }));
+    expect(screen.getByText("modules/m1/module.json, /levels/0")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Copy this list for the AI" }));
+    expect(write.mock.lastCall?.[0]).toContain("modules/m1/module.json, /levels/0: no such task");
+  });
+
+  it("closes the menu with Escape and gives the focus back", async () => {
+    const user = userEvent.setup();
+    open({ list_drafts: () => [draft({ stage: "course" })] }, COURSE);
+    const more = await screen.findByText("More");
+    await user.click(more);
+    expect(screen.getByRole("button", { name: "Open folder" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByText("Open folder")).not.toBeVisible());
+    expect(more).toHaveFocus();
+    await user.click(more);
+    await user.click(screen.getByRole("heading", { level: 1 }));
+    await waitFor(() => expect(screen.getByText("Open folder")).not.toBeVisible());
   });
 });
 
