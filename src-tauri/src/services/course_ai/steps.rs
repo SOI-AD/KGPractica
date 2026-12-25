@@ -14,6 +14,7 @@ use kgpractica_content::quality::{self, QualityLevel};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::FailedSolution;
 use super::assemble::{changelog, course_json, manifest_json, module_json, pretty, readme};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil::remove_tree;
@@ -26,6 +27,8 @@ const MAX_FILES: usize = 80;
 /// Everything sent with one request, apart from the instructions.
 const MAX_SENT_BYTES: usize = 700 * 1024;
 const MAX_LISTED_PROBLEMS: usize = 40;
+/// Of what a failed solution printed.
+const MAX_FAILED_CHARS: usize = 600;
 
 pub type Files = BTreeMap<String, String>;
 
@@ -525,7 +528,7 @@ impl Course<'_> {
 
     /// The modules with problems, each with what the check says about it. Advice counts only
     /// when nothing has to be fixed.
-    pub fn to_fix(&self, plan: &Blueprint) -> Vec<Step> {
+    pub fn to_fix(&self, plan: &Blueprint, solutions: &[FailedSolution]) -> Vec<Step> {
         let outcome = load_course(&self.folder.join("course"), &app_version());
         let quality = outcome.model.as_ref().map(quality::check);
         let collect = |must: bool| -> Vec<Step> {
@@ -542,7 +545,18 @@ impl Course<'_> {
                         let level = if must { "must fix" } else { "advice" };
                         format!("{level} [{}] {}", f.code, f.message)
                     });
-                let problems: Vec<String> = errors.chain(found).take(MAX_LISTED_PROBLEMS).collect();
+                let failed = solutions
+                    .iter()
+                    .filter(|s| must && s.module == m.id)
+                    .map(|s| {
+                        let short: String = s.message.chars().take(MAX_FAILED_CHARS).collect();
+                        format!("must fix [solution_fails] {short}")
+                    });
+                let problems: Vec<String> = errors
+                    .chain(found)
+                    .chain(failed)
+                    .take(MAX_LISTED_PROBLEMS)
+                    .collect();
                 (!problems.is_empty()).then_some(Step::Fix(i, problems))
             });
             steps.collect()

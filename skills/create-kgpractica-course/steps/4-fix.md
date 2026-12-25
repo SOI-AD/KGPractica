@@ -30,7 +30,7 @@ You get a report. Each line names a file or module and a problem.
 | Nothing to try | A section has only text | Add a panel that fits the idea |
 | Levels hands-on | Too many quiz levels | Replace a quiz with a task from the level plan |
 | Without an explanation, without hints | The field is missing | Write it |
-| Solution fails a test | One of the two is wrong | Read the prompt, work out the right result, and correct the wrong one |
-| Starter already passes | The student has nothing to do | Take the important part out of the starter |
+| `solution_fails` | One of the two is wrong | Read the prompt, work out the right result, and correct the wrong one |
+| `starter_passes` | The student has nothing to do | Take the important part out of the starter |
 
 Never delete a task, a test or a visual to make a message disappear.

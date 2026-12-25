@@ -2,15 +2,22 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppError } from "../../ipc/bindings/AppError";
 import type { ApprovalState } from "../../ipc/bindings/ApprovalState";
-import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftSent } from "../../ipc/bindings/DraftSent";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import type { Submitted } from "../../ipc/bindings/Submitted";
 import type { SubmitPlan } from "../../ipc/bindings/SubmitPlan";
-import { draftApproval, openExternalUrl, planSubmission, submitDraft } from "../../ipc/commands";
+import {
+  checkDraft,
+  draftApproval,
+  openExternalUrl,
+  planSubmission,
+  submitDraft,
+} from "../../ipc/commands";
 import { Button } from "../../ui/components/Button";
 import { Dialog } from "../../ui/components/Dialog";
 import { StateView } from "../../ui/components/StateView";
+import type { FullCheck } from "./DraftPage";
+import { trySolutions, type SolutionReport } from "./solutions";
 import { TeachError } from "./TeachError";
 
 /** The course's public address, which students paste into KGPractica. */
@@ -30,16 +37,27 @@ export function SubmitDialog({
   onClose: () => void;
   onSent: () => void;
   /** The check found something that must be fixed first. */
-  onBlocked: (check: DraftCheck) => void;
+  onBlocked: (found: FullCheck) => void;
 }) {
   const [agreed, setAgreed] = useState(false);
-  const plan = useQuery<SubmitPlan, AppError>({
+  const [tried, setTried] = useState<[done: number, of: number] | null>(null);
+  const plan = useQuery<{ plan: SubmitPlan; solutions: SolutionReport | null }, AppError>({
     queryKey: ["submit-plan", draft.id],
-    queryFn: async () => {
-      const result = await planSubmission(draft.id);
-      if (result.status === "blocked") onBlocked(result.check);
-      return result;
+    queryFn: async ({ signal }) => {
+      const plan = await planSubmission(draft.id);
+      if (plan.status === "blocked") {
+        onBlocked({ check: plan.check, solutions: null });
+        return { plan, solutions: null };
+      }
+      const solutions = await trySolutions(draft.id, {
+        signal,
+        onProgress: (done, of) => setTried([done, of]),
+      });
+      if (solutions.failed.length) onBlocked({ check: await checkDraft(draft.id), solutions });
+      return { plan, solutions };
     },
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     gcTime: 0,
     retry: false,
   });
@@ -47,7 +65,11 @@ export function SubmitDialog({
     mutationFn: () => submitDraft(draft.id),
     onSuccess: onSent,
   });
-  const ready = plan.data?.status === "ready" ? plan.data : null;
+  const ready =
+    plan.data?.plan.status === "ready" && !plan.data.solutions?.failed.length
+      ? plan.data.plan
+      : null;
+  const untried = plan.data?.solutions?.untried.length ?? 0;
 
   return (
     <Dialog
@@ -72,7 +94,15 @@ export function SubmitDialog({
         </>
       }
     >
-      {plan.isPending && <StateView kind="loading" title="Checking your course…" />}
+      {plan.isPending && (
+        <StateView kind="loading" title="Checking your course…">
+          {tried && (
+            <p>
+              Trying the solutions of the tasks: {tried[0] + 1} of {tried[1]}
+            </p>
+          )}
+        </StateView>
+      )}
       {plan.isError && (
         <TeachError
           title="The course cannot be submitted yet"
@@ -95,6 +125,15 @@ export function SubmitDialog({
             <p role="alert">
               <strong>{ready.published_by}</strong> first published this course. Continue only if
               you agreed on this change together.
+            </p>
+          )}
+          {untried > 0 && (
+            <p>
+              {untried === 1
+                ? "The solution of 1 task"
+                : `The solutions of ${String(untried)} tasks`}{" "}
+              could not be tried. Check my course lists them. Do those tasks yourself in the
+              preview.
             </p>
           )}
           <ul>

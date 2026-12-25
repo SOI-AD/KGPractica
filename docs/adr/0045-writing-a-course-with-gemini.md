@@ -44,7 +44,7 @@ A failed job says in one sentence what happened, with "Try again" (the same requ
 - The new files go into a temporary copy, where the validator that students' apps use checks them. Tasks, types and levels must also match the outline. Coding tasks need a stored solution.
 - Mistakes go back to the AI, at most twice. If they remain, nothing of that step is saved.
 - A file that is replaced is first copied to `authoring/history/<time>/`, which is never published.
-- Model solutions are not run yet, so a wrong expected output can pass. The teacher must try the tasks in the preview.
+- Model solutions are not run while the AI writes. Check my course and Submit run them (ADR-0051), and what fails goes back to the AI.
 
 ## Key, network and privacy
 

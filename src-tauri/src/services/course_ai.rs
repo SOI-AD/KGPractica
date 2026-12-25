@@ -122,11 +122,28 @@ pub trait Ai {
 #[ts(export)]
 pub enum AiWork {
     Outline,
-    ChangeOutline { request: String },
+    ChangeOutline {
+        request: String,
+    },
     NextModule,
     Rest,
-    ChangeModule { module: String, request: String },
-    Fix,
+    ChangeModule {
+        module: String,
+        request: String,
+    },
+    /// `solutions` are the tasks whose model solution failed; the rest is found again here.
+    Fix {
+        #[serde(default)]
+        solutions: Vec<FailedSolution>,
+    },
+}
+
+/// Found by running a solution (ADR-0051).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct FailedSolution {
+    pub module: String,
+    pub message: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -518,13 +535,13 @@ fn run(
             }
             job.all(&[Step::Change(i, request.trim().to_owned())], Some(&plan))
         }
-        AiWork::Fix => {
+        AiWork::Fix { solutions } => {
             if !remaining.is_empty() {
                 return Err(refuse("Finish writing the course first.").into());
             }
             // Often this alone repairs what an edit left behind.
             course.save(&course.refresh_features()?, &stamp())?;
-            job.all(&course.to_fix(&plan), Some(&plan))
+            job.all(&course.to_fix(&plan, solutions), Some(&plan))
         }
     }
 }

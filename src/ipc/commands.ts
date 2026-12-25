@@ -81,6 +81,8 @@ import type { UpdateCheck } from "./bindings/UpdateCheck";
 import type { UpdaterStatus } from "./bindings/UpdaterStatus";
 import type { UpdateStage } from "./bindings/UpdateStage";
 import type { Decision } from "./bindings/Decision";
+import type { SolutionAnswer } from "./bindings/SolutionAnswer";
+import type { SolutionTask } from "./bindings/SolutionTask";
 import type { ReviewList } from "./bindings/ReviewList";
 
 export const COMMAND_NAMES = [
@@ -178,6 +180,8 @@ export const COMMAND_NAMES = [
   "hide_draft",
   "show_draft_folder",
   "check_draft",
+  "draft_solutions",
+  "judge_solutions",
   "preview_draft",
   "plan_submission",
   "submit_draft",
@@ -790,6 +794,16 @@ export function showDraftFolder(id: string) {
 
 export function checkDraft(id: string) {
   return call<DraftCheck>("check_draft", { id });
+}
+
+/** The tasks whose solutions can be tried (ADR-0051). */
+export function draftSolutions(id: string) {
+  return call<SolutionTask[]>("draft_solutions", { id });
+}
+
+/** Whether each answer would get a student full marks. */
+export function judgeSolutions(id: string, answers: SolutionAnswer[]) {
+  return call<boolean[]>("judge_solutions", { id, answers });
 }
 
 /** Opens the course as a student sees it, in a second window with its own temporary data. */

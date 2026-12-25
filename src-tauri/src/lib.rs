@@ -161,6 +161,8 @@ pub fn run() {
             commands::authoring::hide_draft,
             commands::authoring::show_draft_folder,
             commands::authoring::check_draft,
+            commands::authoring::draft_solutions,
+            commands::authoring::judge_solutions,
             commands::authoring::preview_draft,
             commands::course_submit::plan_submission,
             commands::course_submit::submit_draft,

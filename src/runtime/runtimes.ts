@@ -47,27 +47,32 @@ export function setPythonPackages(urls: string[]): void {
   runtime("python").setPackages(urls);
 }
 
+/** A supervised worker of its own, without any course's packages. `reset()` ends it. */
+export function newRuntime(kind: RuntimeKind): RuntimeClient {
+  const { url, dir } = WORKERS[kind];
+  const isC = kind === "c";
+  return new RuntimeClient(
+    () => blobWorker(url, `kgpractica-${kind}`),
+    new URL(`runtimes/${dir}/`, document.baseURI).href,
+    // C compiles first: 60 s to compile, then the usual run limit (ADR-0015). Loading the
+    // compiler's ~100 MB of data takes longer than starting Python.
+    {
+      runMs: RUN_TIME_LIMIT_MS,
+      loadMs: isC ? 180_000 : 60_000,
+      outputChars: OUTPUT_LIMIT_CHARS,
+      ...(isC ? { compileMs: 60_000 } : {}),
+    },
+    undefined,
+    // The installed runtime pack, served by the asset protocol.
+    isC ? assetUrl("_runtime", `${C_PACK_NAME}/`) : undefined,
+  );
+}
+
 /** One supervised worker per language for the whole app, started on first use. */
 export function runtime(kind: RuntimeKind): RuntimeClient {
   let client = clients.get(kind);
   if (!client) {
-    const { url, dir } = WORKERS[kind];
-    const isC = kind === "c";
-    client = new RuntimeClient(
-      () => blobWorker(url, `kgpractica-${kind}`),
-      new URL(`runtimes/${dir}/`, document.baseURI).href,
-      // C compiles first: 60 s to compile, then the usual run limit (ADR-0015). Loading the
-      // compiler's ~100 MB of data takes longer than starting Python.
-      {
-        runMs: RUN_TIME_LIMIT_MS,
-        loadMs: isC ? 180_000 : 60_000,
-        outputChars: OUTPUT_LIMIT_CHARS,
-        ...(isC ? { compileMs: 60_000 } : {}),
-      },
-      undefined,
-      // The installed runtime pack, served by the asset protocol.
-      isC ? assetUrl("_runtime", `${C_PACK_NAME}/`) : undefined,
-    );
+    client = newRuntime(kind);
     clients.set(kind, client);
   }
   return client;

@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 import { APP_INFO, course, mockCommands, type Handler } from "../../test/ipc";
 import { TeachScreen } from "../shell/TeachScreen";
+import { trySolutions, type SolutionReport } from "./solutions";
 import { requestSend, resetAutoSubmit } from "../submissions/autoSubmit";
 import {
   STAGES,
@@ -55,6 +56,23 @@ const good: DraftCheck = {
     ],
   },
 };
+
+vi.mock("./solutions", () => ({ trySolutions: vi.fn() }));
+const solutions = (over: Partial<SolutionReport> = {}): SolutionReport => ({
+  tried: 0,
+  failed: [],
+  easy: [],
+  untried: [],
+  ...over,
+});
+const failing = solutions({
+  tried: 3,
+  failed: [{ module: "m1", task: "m1-sum", message: "It is marked wrong." }],
+  untried: [{ module: "m2", task: "m2-loop", message: "There is no solution." }],
+});
+beforeEach(() => {
+  vi.mocked(trySolutions).mockResolvedValue(solutions());
+});
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -182,6 +200,50 @@ describe("Create a course", () => {
     expect(await screen.findByText("Copied")).toBeVisible();
   });
 
+  it("lists the tasks whose own solution is marked wrong", async () => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    vi.mocked(trySolutions).mockResolvedValue(failing);
+    open({ list_drafts: () => [draft({ stage: "course" })], check_draft: () => good }, COURSE);
+    await user.click(await screen.findByRole("button", { name: "Check my course" }));
+    const result = await screen.findByRole("region", { name: "Check result" });
+    expect(
+      within(result).getByText("3 solutions were tried, and 1 would be marked wrong."),
+    ).toBeVisible();
+    expect(within(result).getByText("Must be fixed (1)")).toBeVisible();
+    expect(within(result).getByText("Could not be tried (1)")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Copy this list for the AI" }));
+    expect(write.mock.lastCall?.[0]).toContain(
+      "must fix [solution_fails] m1, m1-sum: It is marked",
+    );
+  });
+
+  it("can stop trying the solutions", async () => {
+    const user = userEvent.setup();
+    vi.mocked(trySolutions).mockImplementation((_, options) => {
+      options?.onProgress?.(1, 5);
+      return new Promise((_, reject) =>
+        options?.signal?.addEventListener("abort", () => reject(new Error("stopped"))),
+      );
+    });
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        get_outline: () => null,
+        check_draft: () => good,
+      },
+      COURSE,
+    );
+    await user.click(await screen.findByRole("button", { name: "Check my course" }));
+    expect(await screen.findByText("Trying the solutions of the tasks: 2 of 5")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Stop checking" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Check my course" })).toBeEnabled(),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Check result" })).toBeNull();
+  });
+
   it("removes a course from the list only", async () => {
     const user = userEvent.setup();
     let list = [draft({ stage: "missing" })];
@@ -252,6 +314,23 @@ describe("Submit", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Submit…" }));
     expect(await screen.findByText("Fix these before you submit")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not send a course whose own solution is marked wrong", async () => {
+    const user = userEvent.setup();
+    vi.mocked(trySolutions).mockResolvedValue(failing);
+    open(
+      {
+        list_drafts: () => [draft({ stage: "course" })],
+        plan_submission: () => ready,
+        check_draft: () => good,
+      },
+      COURSE,
+    );
+    await user.click(await screen.findByRole("button", { name: "Submit…" }));
+    expect(await screen.findByText("Fix these before you submit")).toBeVisible();
+    expect(screen.getByText("It is marked wrong.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -327,7 +406,7 @@ describe("draft steps and report", () => {
     expect(stageLabel(draft({ stage: "course", sent }))).toBe("Version 1.2.0 sent");
     expect(jobStage({ kind: "change_outline", request: "x" })).toBe("outline");
     expect(jobStage({ kind: "rest" })).toBe("modules");
-    expect(jobStage({ kind: "fix" })).toBe("check");
+    expect(jobStage({ kind: "fix", solutions: [] })).toBe("check");
   });
 
   it("puts what must be fixed first", () => {

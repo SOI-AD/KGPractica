@@ -70,6 +70,8 @@ const DEFAULTS: Record<string, Handler> = {
     course_complete: false,
   }),
   get_project: () => null,
+  // A course has no solutions to try unless a test says otherwise (ADR-0051).
+  draft_solutions: () => [],
   get_lesson_reading: () => [],
   save_lesson_reading: () => null,
   // A checkpoint's window lock succeeds unless a test says otherwise (ADR-0030).

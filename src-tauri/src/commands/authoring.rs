@@ -13,6 +13,7 @@ use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil::remove_tree;
 use crate::services::authoring::{self, DraftCheck, DraftPreview, DraftSummary, Prepared};
+use crate::services::solutions::{self, SolutionAnswer, SolutionTask};
 use crate::state::{AppPaths, AppState};
 
 /// The open preview window: a second KGPractica process and its folder. One at a time.
@@ -131,6 +132,43 @@ pub async fn check_draft(state: State<'_, AppState>, id: String) -> AppResult<Dr
             authoring::find(&store, &id)?
         };
         authoring::check(&draft)
+    })
+    .await
+}
+
+/// The tasks whose model solutions the webview tries in its sandboxed workers (ADR-0051).
+#[tauri::command]
+pub async fn draft_solutions(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<Vec<SolutionTask>> {
+    check_len(&id, "the course", 64)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        let draft = {
+            let store = state.store()?;
+            authoring::find(&store, &id)?
+        };
+        solutions::tasks(&draft)
+    })
+    .await
+}
+
+/// Scores what the solutions gave, exactly as a student's answer.
+#[tauri::command]
+pub async fn judge_solutions(
+    state: State<'_, AppState>,
+    id: String,
+    answers: Vec<SolutionAnswer>,
+) -> AppResult<Vec<bool>> {
+    check_len(&id, "the course", 64)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        let draft = {
+            let store = state.store()?;
+            authoring::find(&store, &id)?
+        };
+        solutions::judge(&draft, &answers)
     })
     .await
 }

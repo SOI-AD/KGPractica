@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-judge-solutions"
+description = "Enables the judge_solutions command without any pre-configured scope."
+commands.allow = ["judge_solutions"]
+
+[[permission]]
+identifier = "deny-judge-solutions"
+description = "Denies the judge_solutions command without any pre-configured scope."
+commands.deny = ["judge_solutions"]

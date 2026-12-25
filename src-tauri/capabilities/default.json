@@ -100,6 +100,8 @@
     "allow-hide-draft",
     "allow-show-draft-folder",
     "allow-check-draft",
+    "allow-draft-solutions",
+    "allow-judge-solutions",
     "allow-preview-draft",
     "allow-plan-submission",
     "allow-submit-draft",

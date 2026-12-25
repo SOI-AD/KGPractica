@@ -56,6 +56,7 @@ not edited in substance; a later ADR supersedes them.
 | [0048](0048-teacher-setup.md) | Teachers set up the app too | Accepted |
 | [0049](0049-windows-popups-during-a-checkpoint.md) | Windows pop-ups during a checkpoint | Accepted |
 | [0050](0050-ask-to-update-at-start.md) | Ask to update when the app starts | Accepted |
+| [0051](0051-trying-model-solutions.md) | Trying the model solutions in Check my course and Submit | Accepted |
 
 ## Open questions
 

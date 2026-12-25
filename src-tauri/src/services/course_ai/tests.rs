@@ -657,7 +657,7 @@ fn fix_sends_each_module_only_its_own_problems() {
         assert!(p.contains("- error ["), "{p}");
         Ok(answer(&[(at(2, "lesson.md"), good_lesson.clone())]))
     });
-    let p = w.run(&ai, AiWork::Fix);
+    let p = w.run(&ai, AiWork::Fix { solutions: vec![] });
     assert_eq!((p.state, p.saved), (AiJobState::Done, 1), "{p:?}");
     assert_eq!(ai.asked.borrow().len(), 1);
     assert!(
@@ -665,6 +665,28 @@ fn fix_sends_each_module_only_its_own_problems() {
             .model
             .is_some()
     );
+}
+
+#[test]
+fn fix_also_gets_the_solutions_that_failed() {
+    let w = World::with_outline();
+    w.run(&fake(|p, _| Ok(good(p))), AiWork::Rest);
+    let lesson = w.get(&at(2, "lesson.md"));
+    let ai = fake(|p, _| {
+        assert!(p.contains("only for the module `m2-b`"));
+        assert!(
+            p.contains("- must fix [solution_fails] `t`: printed 5"),
+            "{p}"
+        );
+        Ok(answer(&[(at(2, "lesson.md"), lesson.clone())]))
+    });
+    let solutions = vec![FailedSolution {
+        module: "m2-b".into(),
+        message: "`t`: printed 5".into(),
+    }];
+    let p = w.run(&ai, AiWork::Fix { solutions });
+    assert_eq!(p.state, AiJobState::Done, "{p:?}");
+    assert_eq!(ai.asked.borrow().len(), 1);
 }
 
 #[test]

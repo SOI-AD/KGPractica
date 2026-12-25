@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { routes } from "../../app/routes";
 import type { AiProgress } from "../../ipc/bindings/AiProgress";
@@ -37,6 +37,7 @@ import {
   useAiSetup,
   useStartAi,
 } from "./WriteWithAi";
+import { trySolutions, type SolutionReport } from "./solutions";
 import {
   STAGES,
   currentStage,
@@ -50,6 +51,12 @@ import {
   type DraftProblem,
   type StageId,
 } from "./drafts";
+
+/** The check, and what running the solutions found: `null` when the course has errors. */
+export interface FullCheck {
+  check: DraftCheck;
+  solutions: SolutionReport | null;
+}
 
 export const DRAFTS_KEY = ["drafts"] as const;
 
@@ -122,7 +129,7 @@ function DraftView({
   const [problem, setProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   /** From Submit, which runs the same check. */
-  const [blocked, setBlocked] = useState<DraftCheck | null>(null);
+  const [blocked, setBlocked] = useState<FullCheck | null>(null);
 
   const outline = useQuery<OutlineView | null, AppError>({
     queryKey: ["outline", draft.id, draft.stage, draft.modules_written, mine?.saved, mine?.state],
@@ -140,9 +147,28 @@ function DraftView({
     },
     onError: (e: AppError) => setProblem(e.message),
   };
-  const check = useMutation<DraftCheck, AppError>({
+  const running = useRef<AbortController | null>(null);
+  const stopTrying = () => running.current?.abort();
+  useEffect(() => () => running.current?.abort(), []);
+  const [tried, setTried] = useState<[done: number, of: number] | null>(null);
+  const check = useMutation<FullCheck | null, AppError>({
     ...shared,
-    mutationFn: () => checkDraft(draft.id),
+    mutationFn: async () => {
+      const check = await checkDraft(draft.id);
+      if (!check.quality) return { check, solutions: null };
+      const { signal } = (running.current = new AbortController());
+      try {
+        const solutions = await trySolutions(draft.id, {
+          signal,
+          onProgress: (done, of) => setTried([done, of]),
+        });
+        return { check, solutions };
+      } catch (e) {
+        if (signal.aborted) return null;
+        throw e;
+      }
+    },
+    onSettled: () => setTried(null),
   });
   const preview = useMutation<DraftPreview, AppError>({
     ...shared,
@@ -277,8 +303,9 @@ function DraftView({
             ) : (
               <>
                 <p>
-                  The check finds broken files and thin lessons. It cannot tell whether a fact or an
-                  answer is right, so go through every module as a student.
+                  The check finds broken files and thin lessons, and runs the solutions of the
+                  coding tasks. It cannot tell whether a fact or an explanation is right, so go
+                  through every module as a student.
                 </p>
                 <div className="btn-row">
                   <Button
@@ -291,9 +318,16 @@ function DraftView({
                   <Button disabled={check.isPending} onClick={() => check.mutate()}>
                     {check.isPending ? "Checking…" : "Check my course"}
                   </Button>
+                  {tried && <Button onClick={stopTrying}>Stop checking</Button>}
                   <Button onClick={() => setSubmitting(true)}>Submit…</Button>
                 </div>
+                {tried && (
+                  <p className="muted">
+                    Trying the solutions of the tasks: {tried[0] + 1} of {tried[1]}
+                  </p>
+                )}
                 <p role="status" className="muted">
+                  {check.isPending && "Checking the course and trying its solutions."}
                   {preview.data?.status === "opened" &&
                     "The preview opened in its own window. Nothing you do there is saved or sent. After a change, choose Preview again."}
                 </p>
@@ -301,9 +335,21 @@ function DraftView({
             )}
             {result && (
               <CheckResult
-                check={result}
+                check={result.check}
+                solutions={result.solutions}
                 blocked={blocked ? "submit" : preview.data?.status === "invalid" ? "preview" : null}
-                onFix={connected ? () => begin({ kind: "fix" }) : undefined}
+                onFix={
+                  connected
+                    ? () =>
+                        begin({
+                          kind: "fix",
+                          solutions: (result.solutions?.failed ?? []).map((p) => ({
+                            module: p.module,
+                            message: `\`${p.task}\`: ${p.message}`,
+                          })),
+                        })
+                    : undefined
+                }
                 busy={busy || start.isPending}
               />
             )}
@@ -529,18 +575,20 @@ function CopyLine({ text, label }: { text: string; label?: string }) {
 
 function CheckResult({
   check,
+  solutions,
   blocked,
   onFix,
   busy,
 }: {
   check: DraftCheck;
+  solutions: SolutionReport | null;
   /** What could not go on because of these problems. */
   blocked: "preview" | "submit" | null;
   /** Lets the connected AI correct the modules. */
   onFix: (() => void) | undefined;
   busy: boolean;
 }) {
-  const { fix, advice, text } = draftReport(check);
+  const { fix, advice, text } = draftReport(check, solutions);
   return (
     <section className="draft-check" aria-label="Check result">
       <h3>
@@ -552,8 +600,26 @@ function CheckResult({
               ? "The preview needs these fixed first"
               : "The check found problems"}
       </h3>
+      {solutions && solutions.tried > 0 && (
+        <p>
+          {solutions.tried === 1
+            ? "1 solution was tried"
+            : `${String(solutions.tried)} solutions were tried`}
+          {solutions.failed.length
+            ? `, and ${String(solutions.failed.length)} would be marked wrong.`
+            : ", and every one is marked right."}
+        </p>
+      )}
       <ProblemList title="Must be fixed" problems={fix} open />
       <ProblemList title="Could be better" problems={advice} open={!fix.length} />
+      <ProblemList
+        title="Could not be tried"
+        problems={(solutions?.untried ?? []).map((p) => ({
+          place: `${p.module}, ${p.task}`,
+          message: p.message,
+        }))}
+        open={false}
+      />
       {text && onFix && (
         <Button variant={fix.length ? "primary" : "secondary"} disabled={busy} onClick={onFix}>
           Let the AI correct this

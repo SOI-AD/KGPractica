@@ -25,5 +25,6 @@ pub mod runtime_packs;
 pub mod sender;
 pub mod settings;
 pub mod snapshot;
+pub mod solutions;
 pub mod submission;
 pub mod teaching_keys;

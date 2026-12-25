@@ -259,7 +259,7 @@ describe("writing with AI", () => {
     await waitFor(() =>
       expect(work).toEqual([
         { kind: "change_module", module: "m2-x", request: "Shorter" },
-        { kind: "fix" },
+        { kind: "fix", solutions: [] },
       ]),
     );
     // The files are changing, so the old result is gone.

@@ -4,6 +4,7 @@ import type { Usage } from "../../ipc/bindings/Usage";
 import type { AiStepKind } from "../../ipc/bindings/AiStepKind";
 import type { AiWork } from "../../ipc/bindings/AiWork";
 import type { DraftCheck } from "../../ipc/bindings/DraftCheck";
+import type { SolutionReport } from "./solutions";
 import type { DraftSummary } from "../../ipc/bindings/DraftSummary";
 
 export function stageLabel(draft: DraftSummary): string {
@@ -59,8 +60,15 @@ export interface DraftProblem {
   message: string;
 }
 
+function solutionLines(found: SolutionReport["failed"] = [], must: boolean, code: string) {
+  return found.map((p) => ({ must, code, place: `${p.module}, ${p.task}`, message: p.message }));
+}
+
 /** The check in two lists, and as text for the AI (step 4 of the template). */
-export function draftReport(check: DraftCheck): {
+export function draftReport(
+  check: DraftCheck,
+  solutions: SolutionReport | null = null,
+): {
   fix: DraftProblem[];
   advice: DraftProblem[];
   text: string | null;
@@ -78,6 +86,8 @@ export function draftReport(check: DraftCheck): {
       place: f.module_id,
       message: f.message,
     })),
+    ...solutionLines(solutions?.failed, true, "solution_fails"),
+    ...solutionLines(solutions?.easy, false, "starter_passes"),
   ];
   const fix = all.filter((p) => p.must);
   const advice = all.filter((p) => !p.must);
