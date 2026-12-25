@@ -1,50 +1,39 @@
 # 0058 · New practice for weak skills
 
-**Proposed** for 0.8.0. Not approved and not built. If accepted, it changes ADR-0036 (no exercise is generated) and the roadmap's exclusion of generated debugging exercises, and adds a network use to `AGENTS.md`.
+Accepted for 0.8.0. Extends ADR-0036: a student who misses a skill gets a new exercise for it, marked "Personalized to you".
 
-KGPractica already finds the skills a student misses and suggests up to four exercises of the course. When those are used up, there is nothing new to practise.
+## Who writes the exercises
 
-## What the student sees
+The **teacher's AI writes them once**, as part of the course. The app then chooses for each student. The first idea was that every student makes exercises with their own Gemini key. It was dropped:
 
-1. In My skills and on Home, a weak skill has the button **Make new practice**. It is always the student's choice.
-2. The first time, the app says what is sent and to whom, and asks for the student's own Gemini key.
-3. About a minute later there are three new exercises on this skill, from easier to harder. Each one is marked "Made by AI".
-4. They work like the course's exercises: hints, tests and an explanation. They stay available offline.
-5. **Something is wrong with this exercise** hides it.
+- Google's terms (effective 23 March 2026) require users of the Gemini API to be 18, and forbid it in apps that people under 18 are likely to use. First-year students can be 17.
+- One set for the whole class costs far fewer tokens than one for every student.
+- Students need no key, account or internet, and nothing about them is sent to an AI provider.
 
-## How an exercise is made
+The price is that the supply is limited: three exercises for each skill of a module.
 
-- One request asks for three exercises, to stay within a free key's limits.
-- Kinds: `code-editor`, `debugging`, `sql-query` and `predict-output`. KGPractica can try all of them by running code. Other kinds have no such proof and are not made.
-- The answer is data. It has to pass the schema, its solution has to pass its own tests in the sandbox (ADR-0015, ADR-0051), and its starter has to fail. What does not pass is thrown away. One retry, then the app says so.
-- It may use only what the course has taught up to the student's place (ADR-0057).
+## In a course
 
-## What is sent
+- `modules/<module>/practice/<skill>.json`, in the format of `activities.json`, at most 10 exercises. The file is named after a skill that the module teaches.
+- Only `code-editor`, `debugging`, `predict-output` and `sql-query`: KGPractica can prove these by running their solution. IDs may not repeat an activity of the module.
+- `module.json` does not name the folder. Versions before 0.8.0 ignore it, so a course needs no higher minimum version for it.
 
-- Sent: the skill, the course's exercises that the student missed, the names of the failed tests, and the words taught so far.
-- Never sent: the student's name, account, code, answers or marks, and never a checkpoint question.
+## For the student
 
-## What does not change
+- A skill is missed when the latest unaided try of one of the course's levels with that `primary_skill` did not pass. The next extra exercise of that module then leads the practice plan, on Home and in My skills, one at a time, until it is passed. After two failed tries, the level itself links to it.
+- Extra exercises earn no XP and change no marks, levels or checkpoints. Only the course's own levels decide whether a skill is still weak.
+- Tries are saved in the attempt log like any other and are part of the submission. Passed ones count towards achievements. Trainers have no separate view of them yet.
+- Turning off suggestions also turns these off.
 
-- Marks, checkpoints, unlocking and the course's path. Checkpoints use only the course's own questions.
-- No XP, because nobody has checked how hard these exercises are.
-- A weak skill is cleared only by the course's own exercises. AI practice is counted separately.
-- Without a key or internet, the suggestions work as today.
-- No new practice can be made while a checkpoint is open.
+## For the teacher
 
-## Storage
+- **Check and preview** has **Write extra practice**, about one request for each module (step 6 of the template). The request holds the lesson and what each task asks, but no answers, tests or unused formats. Other requests do not include the extra exercises, unless the teacher's change speaks of practice.
+- With Gemini, KGPractica then runs every new exercise in the sandboxed workers (ADR-0015, ADR-0051). What fails goes back to the AI, at most twice, with only the files of that skill. What still fails is taken out; `authoring/history/` keeps it.
+- With another AI program, **Check my course** runs them, and lists what to fix.
+- An extra exercise counts as failed when its solution is missing or marked wrong, when its starter already passes, or when it needs a package that the check does not have. **Submit** does not send a course with a failing one. C exercises stay "could not be tried" when the C tools are not installed.
 
-New tables in SQLite by a forward-only migration. Nothing goes into `submissions/` in the first version, so the teacher does not see it yet. Showing teachers a count per skill needs a new submission format and a privacy decision of its own.
+## Limits
 
-## Order of work
-
-1. Make and try exercises for one skill, tested with stored answers and then with a real free key on both of the trainer's courses.
-2. The student's screens, the key and the consent.
-3. The report button, limits and offline behaviour, and a trial with a few students.
-4. The teacher's view, after its own decision.
-
-## Limits and open questions
-
-- Passing its own tests shows that an exercise can be solved. It does not show that it is clear or teaches well. The trial has to show that.
-- Before building: check the age rule and the data rules of Google's free keys for students.
-- Courses without code (ADR-0042, plan B) get no new practice in this version.
+- A working solution does not show that an exercise is clear or teaches well. The teacher should read them; the preview shows one after a missed level.
+- The background run happens while the course's page is open. Leaving the page stops it, and coming back starts it again.
+- Skills without coding levels get no extra practice.

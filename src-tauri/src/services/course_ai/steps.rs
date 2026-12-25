@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use kgpractica_content::blueprint::{self, Blueprint, ModulePlan};
 use kgpractica_content::diagnostics::{Diagnostic, Severity};
 use kgpractica_content::limits::MAX_JSON_BYTES;
-use kgpractica_content::loader::{LoadOutcome, app_version, load_course};
+use kgpractica_content::loader::{LoadOutcome, PRACTICE_KINDS, app_version, load_course};
 use kgpractica_content::path_safe;
 use kgpractica_content::picture;
 use kgpractica_content::quality::{self, QualityLevel};
@@ -47,6 +47,8 @@ pub enum Step {
     Change(usize, String),
     /// One module's part of a change to all modules. It may need nothing.
     ChangeEach(usize, String),
+    /// Extra exercises for one module's skills (ADR-0058), or, with problems, their correction.
+    Practice(usize, Vec<String>),
 }
 
 impl Step {
@@ -57,7 +59,8 @@ impl Step {
             | Self::Cards(i)
             | Self::Fix(i, _)
             | Self::Change(i, _)
-            | Self::ChangeEach(i, _) => Some(*i),
+            | Self::ChangeEach(i, _)
+            | Self::Practice(i, _) => Some(*i),
             Self::Outline | Self::ChangeOutline(_) | Self::Assemble => None,
         }
     }
@@ -89,6 +92,43 @@ fn module_dir(m: &ModulePlan) -> String {
 
 fn solutions_dir(m: &ModulePlan) -> String {
     format!("authoring/solutions/{}", m.id)
+}
+
+/// What the IDs of a module's extra exercises begin with, so they never meet another task's.
+fn practice_prefix(m: &ModulePlan) -> String {
+    format!("{}-extra-", m.id.split('-').next().unwrap_or("m"))
+}
+
+/// The skills of a module that get extra exercises: those its students practise by running code.
+pub fn practice_skills(m: &ModulePlan) -> Vec<&str> {
+    const RUNS: [&str; 3] = ["project-step", "tdd", "code-editor"];
+    m.skills
+        .iter()
+        .map(String::as_str)
+        .filter(|skill| {
+            m.levels.iter().any(|t| {
+                t.skill == *skill
+                    && (RUNS.contains(&t.kind.as_str())
+                        || PRACTICE_KINDS.contains(&t.kind.as_str()))
+            })
+        })
+        .collect()
+}
+
+fn practice_file(m: &ModulePlan, skill: &str) -> String {
+    format!("{}/practice/{skill}.json", module_dir(m))
+}
+
+/// The tasks by what they ask. New exercises must differ from them, and need no more than this.
+fn short_tasks(text: &str) -> String {
+    let tasks: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+    let short: Vec<Value> = tasks
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| json!({ "id": t["id"], "type": t["type"], "title": t["title"], "prompt": t["prompt"] }))
+        .collect();
+    json!(short).to_string()
 }
 
 impl Course<'_> {
@@ -142,6 +182,64 @@ impl Course<'_> {
             out.push(Step::Assemble);
         }
         out
+    }
+
+    /// The skills of a module that have no extra exercises yet.
+    pub fn practice_missing<'m>(&self, m: &'m ModulePlan) -> Vec<&'m str> {
+        practice_skills(m)
+            .into_iter()
+            .filter(|skill| !self.exists(&practice_file(m, skill)))
+            .collect()
+    }
+
+    /// The extra exercises with these problems, module by module.
+    pub fn practice_to_fix(&self, plan: &Blueprint, failed: &[FailedSolution]) -> Vec<Step> {
+        plan.modules
+            .iter()
+            .enumerate()
+            .filter_map(|(i, m)| {
+                let problems: Vec<String> = failed
+                    .iter()
+                    .filter(|s| s.module == m.id && s.task.starts_with(&practice_prefix(m)))
+                    .map(solution_problem)
+                    .collect();
+                (!problems.is_empty()).then_some(Step::Practice(i, problems))
+            })
+            .collect()
+    }
+
+    /// Takes these extra exercises out of the course. What was there is kept in the history.
+    pub fn drop_practice(&self, tasks: &[(String, String)], stamp: &str) -> AppResult<()> {
+        let Some(plan) = self.outline()? else {
+            return Ok(());
+        };
+        for m in &plan.modules {
+            let mut files = self.files_in(&format!("{}/practice", module_dir(m)))?;
+            files.retain(|_, text| {
+                let Ok(Value::Array(mut list)) = serde_json::from_str::<Value>(text) else {
+                    return false;
+                };
+                let before = list.len();
+                list.retain(|a| {
+                    !tasks
+                        .iter()
+                        .any(|(module, id)| *module == m.id && a["id"] == id.as_str())
+                });
+                let changed = list.len() != before;
+                *text = if list.is_empty() {
+                    String::new()
+                } else {
+                    pretty(&json!(list))
+                };
+                changed
+            });
+            self.save(&files, stamp)?;
+            for (rel, _) in files.iter().filter(|(_, text)| text.is_empty()) {
+                // An empty list is no valid file; the skill has no extra exercises again.
+                fs::remove_file(self.target(rel)?).map_err(io)?;
+            }
+        }
+        self.save(&self.refresh_features()?, stamp)
     }
 
     /// The text files below `dir`, by path inside the course's folder.
@@ -239,6 +337,17 @@ impl Course<'_> {
                 ],
                 "Do step 2C now".to_owned(),
             ),
+            Step::Practice(_, problems) => (
+                &["steps/6-practice.md", "guide/tasks.md"],
+                if problems.is_empty() {
+                    "Do step 6 now".to_owned()
+                } else {
+                    format!(
+                        "These extra exercises do not work:\n\n{}\nRead the prompt, work out the right result, and correct what is wrong: the solution, the tests, the starter code or the prompt. Leave the other exercises as they are. Do step 6 now",
+                        list(problems)
+                    )
+                },
+            ),
             Step::Assemble => (&[], String::new()),
             Step::Fix(_, problems) => (
                 &[
@@ -304,11 +413,23 @@ impl Course<'_> {
                     );
                 }
                 files.insert(OUTLINE.to_owned(), outline);
-                if !matches!(step, Step::Lesson(_) | Step::Cards(_)) {
+                if let Step::Practice(_, problems) = step {
+                    self.practice_files(m, problems, &mut files, &mut task)?;
+                } else if !matches!(step, Step::Lesson(_) | Step::Cards(_)) {
                     files.extend(self.project_before(plan, i)?);
                     files.extend(self.files_in(&solutions_dir(m))?);
                 }
-                files.extend(self.files_in(&module_dir(m))?);
+                if !matches!(step, Step::Practice(..)) {
+                    files.extend(self.files_in(&module_dir(m))?);
+                    // Extra exercises have their own step, so the others are not charged for them.
+                    let wanted = matches!(step, Step::Change(_, r) | Step::ChangeEach(_, r)
+                        if r.to_lowercase().contains("practice"));
+                    let folder = format!("{}/practice/", module_dir(m));
+                    let answers = format!("{}/{}", solutions_dir(m), practice_prefix(m));
+                    files.retain(|rel, _| {
+                        wanted || !(rel.starts_with(&folder) || rel.starts_with(&answers))
+                    });
+                }
             }
             _ => {
                 files.insert(BRIEF.to_owned(), self.read(BRIEF)?);
@@ -334,6 +455,107 @@ impl Course<'_> {
         out += &blocks(&files);
         out += &format!("\n# Your task\n\n{task}\n");
         Ok(out)
+    }
+
+    /// What the AI needs for extra exercises: the lesson, what the module's tasks ask, and when
+    /// it corrects some, only the files of their skills.
+    fn practice_files(
+        &self,
+        m: &ModulePlan,
+        problems: &[String],
+        files: &mut Files,
+        task: &mut String,
+    ) -> AppResult<()> {
+        let dir = module_dir(m);
+        if problems.is_empty() {
+            let skills = self.practice_missing(m);
+            *task += &format!(
+                "\n\nWrite the exercises for these skills: {}. Every exercise's ID begins with `{}`.",
+                skills
+                    .iter()
+                    .map(|s| format!("`{s}`"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                practice_prefix(m)
+            );
+            let lesson = format!("{dir}/lesson.md");
+            files.insert(lesson.clone(), self.read(&lesson)?);
+            let tasks = format!("{dir}/activities.json");
+            files.insert(tasks.clone(), short_tasks(&self.read(&tasks)?));
+            *task += " `activities.json` is shortened to what each task asks.";
+        } else {
+            for (rel, text) in self.files_in(&format!("{dir}/practice"))? {
+                let ids: Vec<String> = serde_json::from_str::<Value>(&text)
+                    .ok()
+                    .and_then(|v| {
+                        v.as_array().map(|a| {
+                            a.iter()
+                                .filter_map(|t| t["id"].as_str().map(str::to_owned))
+                                .collect()
+                        })
+                    })
+                    .unwrap_or_default();
+                if !ids
+                    .iter()
+                    .any(|id| problems.iter().any(|p| p.contains(&format!("`{id}`"))))
+                {
+                    continue;
+                }
+                files.insert(rel, text);
+                for (rel, text) in self.files_in(&solutions_dir(m))? {
+                    let name = rel.rsplit('/').next().and_then(|n| n.split('.').next());
+                    if ids.iter().any(|id| name == Some(id)) {
+                        files.insert(rel, text);
+                    }
+                }
+            }
+        }
+        files.extend(self.files_in(&format!("{dir}/datasets"))?);
+        Ok(())
+    }
+
+    /// What is wrong with extra exercises, besides the check of their format.
+    fn practice_problems(&self, m: &ModulePlan, step: &Step, files: &Files) -> Vec<String> {
+        let mut out = Vec::new();
+        if matches!(step, Step::Practice(_, p) if p.is_empty()) {
+            for skill in self.practice_missing(m) {
+                let rel = practice_file(m, skill);
+                if !files.contains_key(&rel) {
+                    out.push(format!("`{rel}` is missing."));
+                }
+            }
+        }
+        for (rel, text) in files.iter().filter(|(rel, _)| rel.contains("/practice/")) {
+            let Ok(Value::Array(list)) = serde_json::from_str::<Value>(text) else {
+                // Reported with its line by the check of the copy.
+                continue;
+            };
+            if list.len() != PRACTICE_EACH {
+                out.push(format!("`{rel}` needs exactly {PRACTICE_EACH} exercises."));
+            }
+            for a in &list {
+                let id = a["id"].as_str().unwrap_or_default();
+                if !id.starts_with(&practice_prefix(m)) {
+                    out.push(format!(
+                        "`{rel}`: the ID `{id}` must begin with `{}`.",
+                        practice_prefix(m)
+                    ));
+                    continue;
+                }
+                let kind = a["type"].as_str().unwrap_or_default();
+                let ext = match (kind, a["language"].as_str()) {
+                    ("sql-query", _) => "sql",
+                    ("code-editor" | "debugging", Some("c")) => "c",
+                    ("code-editor" | "debugging", _) => "py",
+                    _ => continue,
+                };
+                let solution = format!("{}/{id}.{ext}", solutions_dir(m));
+                if !files.contains_key(&solution) && !self.exists(&solution) {
+                    out.push(format!("`{solution}` is missing."));
+                }
+            }
+        }
+        out
     }
 
     /// Everything that is wrong with an answer. Empty when it can be saved.
@@ -397,6 +619,17 @@ impl Course<'_> {
             serde_json::from_str(&text).ok()
         };
         // Broken JSON is reported, with its line, by the check of the temporary copy below.
+        if matches!(step, Step::Practice(..)) {
+            out.extend(self.practice_problems(m, step, files));
+            let outcome = self.staged(plan, Some(i), files)?;
+            out.extend(
+                module_errors(m, &outcome)
+                    .filter(|d| d.file.as_deref().is_some_and(|f| f.contains("/practice/")))
+                    .map(|d| format!("[{}] {}", d.code, place(d))),
+            );
+            out.truncate(MAX_LISTED_PROBLEMS);
+            return Ok(out);
+        }
         if let (Some(tasks), Some(test)) = (read("activities.json"), read("assessment.json")) {
             out.extend(compare_tasks(m, &tasks, &test));
         }
@@ -616,11 +849,10 @@ impl Course<'_> {
                     });
                 let failed = solutions
                     .iter()
-                    .filter(|s| must && s.module == m.id)
-                    .map(|s| {
-                        let short: String = s.message.chars().take(MAX_FAILED_CHARS).collect();
-                        format!("must fix [solution_fails] {short}")
-                    });
+                    .filter(|s| {
+                        must && s.module == m.id && !s.task.starts_with(&practice_prefix(m))
+                    })
+                    .map(solution_problem);
                 let problems: Vec<String> = errors
                     .chain(found)
                     .chain(failed)
@@ -628,7 +860,11 @@ impl Course<'_> {
                     .collect();
                 (!problems.is_empty()).then_some(Step::Fix(i, problems))
             });
-            steps.collect()
+            let mut steps: Vec<Step> = steps.collect();
+            if must {
+                steps.extend(self.practice_to_fix(plan, solutions));
+            }
+            steps
         };
         let must = collect(true);
         if must.is_empty() {
@@ -696,6 +932,14 @@ impl Course<'_> {
         }
         Ok(path)
     }
+}
+
+/// Exercises that the AI writes for each skill.
+pub const PRACTICE_EACH: usize = 3;
+
+fn solution_problem(s: &FailedSolution) -> String {
+    let short: String = s.message.chars().take(MAX_FAILED_CHARS).collect();
+    format!("must fix [solution_fails] {short}")
 }
 
 /// The errors that belong to one module. Others are not this step's to correct.
@@ -820,6 +1064,15 @@ impl Needs {
         match step {
             Step::Tasks(_) | Step::Lesson(_) => {}
             // A card is one short idea.
+            Step::Practice(..) => {
+                pictures = false;
+                kinds = PRACTICE_KINDS.iter().map(|k| (*k).to_owned()).collect();
+                // The language of the module decides between them.
+                let languages: Vec<&str> = m.levels.iter().map(|t| t.kind.as_str()).collect();
+                if !languages.contains(&"sql-query") {
+                    kinds.remove("sql-query");
+                }
+            }
             Step::Cards(_) => kinds = ["check", "compare"].map(str::to_owned).into(),
             Step::Fix(_, problems) => {
                 let text: String = files.values().map(String::as_str).collect();
@@ -939,6 +1192,12 @@ fn may_write(step: &Step, plan: Option<&Blueprint>, path: &str) -> bool {
             course == Some("module.json")
                 || within("learn/", ".md")
                 || within("visualizations/", ".json")
+        }
+        Step::Practice(..) => {
+            path.starts_with(&format!("{}/{}", solutions_dir(m), practice_prefix(m)))
+                || practice_skills(m)
+                    .iter()
+                    .any(|skill| path == practice_file(m, skill))
         }
         Step::Change(..) | Step::ChangeEach(..) => solution || course.is_some() || path == OUTLINE,
         _ => solution || course.is_some(),

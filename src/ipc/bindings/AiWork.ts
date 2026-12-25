@@ -8,4 +8,8 @@ export type AiWork = { "kind": "outline" } | { "kind": "change_outline", request
 /**
  * The last module that is done, so that trying again goes on after it.
  */
-after: string | null, } | { "kind": "fix", solutions: Array<FailedSolution>, };
+after: string | null, } | { "kind": "practice", solutions: Array<FailedSolution>, 
+/**
+ * How often KGPractica has already asked for corrections by itself.
+ */
+round: number, } | { "kind": "fix", solutions: Array<FailedSolution>, };

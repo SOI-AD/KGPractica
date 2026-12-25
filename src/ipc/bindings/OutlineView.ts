@@ -16,4 +16,8 @@ assumptions: Array<string>,
 /**
  * Extra Python packages. KGPractica cannot prepare their safety list itself.
  */
-packages: Array<string>, };
+packages: Array<string>, 
+/**
+ * Modules that can have extra exercises (ADR-0058), and those that have them all.
+ */
+practice_planned: number, practice_written: number, };

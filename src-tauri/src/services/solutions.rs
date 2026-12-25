@@ -37,6 +37,8 @@ pub struct SolutionTask {
     /// What the student begins with, when that is known.
     pub starter: Option<BTreeMap<String, String>>,
     pub dataset: Option<String>,
+    /// An extra exercise (ADR-0058): students get it only when its answer is proven.
+    pub practice: bool,
 }
 
 /// What a solution printed or returned.
@@ -154,6 +156,7 @@ fn task(
         solution,
         starter,
         dataset,
+        practice: m.practice.iter().any(|p| p.activity.id == a.id),
     }))
 }
 
@@ -170,7 +173,11 @@ pub fn tasks(draft: &CourseDraft) -> AppResult<Vec<SolutionTask>> {
     let mut project = None;
     let mut out = Vec::new();
     for m in &model.modules {
-        for a in &m.activities {
+        for a in m
+            .activities
+            .iter()
+            .chain(m.practice.iter().map(|p| &p.activity))
+        {
             out.extend(task(&folder, &model, m, a, &mut project)?);
         }
     }
@@ -187,7 +194,7 @@ pub fn judge(draft: &CourseDraft, answers: &[SolutionAnswer]) -> AppResult<Vec<b
                 .modules
                 .iter()
                 .find(|m| m.descriptor.id == answer.module_id)
-                .and_then(|m| m.activities.iter().find(|a| a.id == answer.activity_id))
+                .and_then(|m| super::activities::find_activity(m, &answer.activity_id).ok())
                 .and_then(|a| scoring::score(&a.data, &answer.response).ok())
                 .and_then(|s| s.score)
                 .is_some_and(|s| s.score == s.max)

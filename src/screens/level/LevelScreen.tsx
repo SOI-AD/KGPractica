@@ -363,38 +363,10 @@ export function LevelScreen({ contentId }: { contentId: string }) {
   );
 }
 
-function LevelView({
-  contentId,
-  module: m,
-  level,
-  activities,
-  onProgress,
-}: {
-  contentId: string;
-  module: PathModule;
-  level: LevelSummary;
-  activities: ModuleActivities;
-  onProgress: (progress: ActivityProgress) => void;
-}) {
+/** What a task's texts and code editors need from its module. */
+export function useTaskContext(contentId: string, moduleId: string) {
   const navigate = useNavigate();
   const outline = useOutline(contentId);
-  const moduleId = m.module_id;
-  const card = useQuery<LevelCard, AppError>({
-    queryKey: ["level-card", contentId, moduleId, level.activity_id],
-    queryFn: () => getLevelCard(contentId, moduleId, level.activity_id),
-    staleTime: Infinity,
-  });
-  const activity = activities.activities.find((a) => a.id === level.activity_id);
-  const [started, setStarted] = useState(level.state === "done");
-  const taskRef = useRef<HTMLElement>(null);
-  // Pressing Start moves focus to the work, so keyboard and screen reader users land on it.
-  // Only a change from not started to started does: never on opening the level.
-  const wasStarted = useRef(started);
-  useEffect(() => {
-    if (started && !wasStarted.current) taskRef.current?.focus();
-    wasStarted.current = started;
-  }, [started]);
-
   const lessonFile = outline.data?.modules.find((x) => x.id === moduleId)?.lesson_file;
   const context = useMemo<LessonContextValue>(
     () => ({
@@ -419,6 +391,41 @@ function LevelView({
     }),
     [contentId, moduleId],
   );
+  return { lessonFile, context, coder };
+}
+
+function LevelView({
+  contentId,
+  module: m,
+  level,
+  activities,
+  onProgress,
+}: {
+  contentId: string;
+  module: PathModule;
+  level: LevelSummary;
+  activities: ModuleActivities;
+  onProgress: (progress: ActivityProgress) => void;
+}) {
+  const navigate = useNavigate();
+  const moduleId = m.module_id;
+  const card = useQuery<LevelCard, AppError>({
+    queryKey: ["level-card", contentId, moduleId, level.activity_id],
+    queryFn: () => getLevelCard(contentId, moduleId, level.activity_id),
+    staleTime: Infinity,
+  });
+  const activity = activities.activities.find((a) => a.id === level.activity_id);
+  const [started, setStarted] = useState(level.state === "done");
+  const taskRef = useRef<HTMLElement>(null);
+  // Pressing Start moves focus to the work, so keyboard and screen reader users land on it.
+  // Only a change from not started to started does: never on opening the level.
+  const wasStarted = useRef(started);
+  useEffect(() => {
+    if (started && !wasStarted.current) taskRef.current?.focus();
+    wasStarted.current = started;
+  }, [started]);
+
+  const { lessonFile, context, coder } = useTaskContext(contentId, moduleId);
 
   if (level.state === "locked") {
     const current = m.levels.find((l) => l.state === "current");

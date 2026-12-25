@@ -35,6 +35,24 @@ pub async fn get_module_activities(
     .await
 }
 
+/// One extra exercise for a skill the learner missed (ADR-0058).
+#[tauri::command]
+pub async fn get_practice_activity(
+    state: State<'_, AppState>,
+    content_id: String,
+    module_id: String,
+    activity_id: String,
+) -> AppResult<ModuleActivities> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let model = state
+            .models
+            .get(state.store_mutex()?, &state.paths, &content_id)?;
+        activities::practice_activity(&*state.store()?, &model, &module_id, &activity_id)
+    })
+    .await
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn submit_attempt(

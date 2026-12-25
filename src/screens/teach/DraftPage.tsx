@@ -25,6 +25,7 @@ import { StateView } from "../../ui/components/StateView";
 import { StatusBadge, type Tone } from "../../ui/components/StatusBadge";
 import { ArrowLeftIcon, CheckIcon } from "../../ui/icons";
 import { GetProgram, HandOffPanel, SendButton, WriterQuestion } from "./AiWriterPanel";
+import { ExtraPractice, useProvePractice } from "./ExtraPractice";
 import { LessonPlan, WrittenPlan } from "./LessonPlan";
 import { ReadModule } from "./ReadModule";
 import { SentStatus, SubmitDialog, useApproval } from "./SubmitCourse";
@@ -223,6 +224,7 @@ function DraftView({
   };
   const start = useStartAi(draft.id, onStarted);
   const begin = (work: AiWork) => start.mutate(work);
+  const proof = useProvePractice(draft.id, mine, begin);
   const choice = useWriterChoice(draft.id);
   // A course that Gemini is writing now was started with it, before this was asked.
   const writer = choice.data?.course ?? choice.data?.usual ?? (mine ? "gemini" : null);
@@ -440,6 +442,9 @@ function DraftView({
                     }
                     sender={sender}
                   />
+                )}
+                {outline.data && (
+                  <ExtraPractice outline={outline.data} sender={sender} proof={proof} />
                 )}
                 {written.length > 0 && sender.mode && (
                   <section className="draft-act" aria-labelledby="change-title">
@@ -749,6 +754,7 @@ function CheckResult({
           kind: "fix",
           solutions: (solutions?.failed ?? []).map((p) => ({
             module: p.module,
+            task: p.task,
             message: `\`${p.task}\`: ${p.message}`,
           })),
         },

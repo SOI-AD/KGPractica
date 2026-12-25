@@ -1302,3 +1302,42 @@ fn quality_asks_for_pictures_that_work() {
     c.write(file, picture.to_string());
     assert!(has(&codes(&c, "m1-basics"), "picture_does_not_work"));
 }
+
+// ---- Extra practice (ADR-0058) -----------------------------------------------------------
+
+#[test]
+fn extra_practice_belongs_to_a_skill_and_can_be_proven() {
+    let one = |id: &str, kind: &str| {
+        let mut a = Course::new()
+            .json(ACTS1)
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["type"] == kind)
+            .unwrap()
+            .clone();
+        a["id"] = id.into();
+        Value::Array(vec![a]).to_string()
+    };
+    let with = |file: &str, text: String| {
+        let course = Course::new();
+        course.write(&format!("{M1}/practice/{file}"), text);
+        course
+    };
+    let good = with("loops.json", one("m1-extra-a", "predict-output")).load();
+    assert!(!good.diagnostics.has_errors(), "{:?}", good.diagnostics);
+    let model = good.model.unwrap();
+    let m = model.modules.iter().find(|m| m.dir == M1).unwrap();
+    assert_eq!(m.practice[0].skill, "loops");
+    assert_eq!(m.practice[0].activity.id, "m1-extra-a");
+    // It is no task of the module.
+    assert!(!m.activities.iter().any(|a| a.id == "m1-extra-a"));
+
+    let text = one("m1-extra-a", "predict-output");
+    assert_rejected(&with("unknown.json", text.clone()), "unknown_reference");
+    assert_rejected(&with("notes.md", text), "unknown_reference");
+    let taken = one("mc-1", "predict-output");
+    assert_rejected(&with("loops.json", taken), "duplicate_id");
+    let quiz = one("m1-extra-a", "multiple-choice");
+    assert_rejected(&with("loops.json", quiz), "inconsistent_activity");
+}

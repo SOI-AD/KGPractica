@@ -107,6 +107,8 @@ export const COMMAND_NAMES = [
   "open_external_url",
   "open_video_embed",
   "get_module_activities",
+  "get_practice_activity",
+  "drop_practice",
   "submit_attempt",
   "record_self_review",
   "save_draft",
@@ -337,6 +339,11 @@ export function getModuleActivities(
   moduleId: string,
 ): Promise<ModuleActivities> {
   return call<ModuleActivities>("get_module_activities", { contentId, moduleId });
+}
+
+/** One extra exercise for a skill the learner missed (ADR-0058). */
+export function getPracticeActivity(contentId: string, moduleId: string, activityId: string) {
+  return call<ModuleActivities>("get_practice_activity", { contentId, moduleId, activityId });
 }
 
 export interface AttemptSubmission {
@@ -811,6 +818,11 @@ export function checkDraft(id: string) {
 /** The tasks whose solutions can be tried (ADR-0051). */
 export function draftSolutions(id: string) {
   return call<SolutionTask[]>("draft_solutions", { id });
+}
+
+/** Takes out extra exercises that could not be corrected; `authoring/history/` keeps them. */
+export function dropPractice(id: string, tasks: { module: string; task: string }[]) {
+  return call<null>("drop_practice", { id, tasks: tasks.map((t) => [t.module, t.task]) });
 }
 
 /** Whether each answer would get a student full marks. */

@@ -178,6 +178,23 @@ pub async fn start_ai(state: State<'_, AppState>, id: String, work: AiWork) -> A
     .await
 }
 
+/// Takes out extra exercises that could not be corrected (ADR-0058).
+#[tauri::command]
+pub fn drop_practice(
+    state: State<'_, AppState>,
+    id: String,
+    tasks: Vec<(String, String)>,
+) -> AppResult<()> {
+    not_in_preview(&state)?;
+    if tasks.len() > 500 {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "Too many exercises.",
+        ));
+    }
+    course_ai::drop_practice(&folder(&state, &id)?, &tasks)
+}
+
 /// The lesson of one written module, as text.
 #[tauri::command]
 pub fn get_draft_lesson(

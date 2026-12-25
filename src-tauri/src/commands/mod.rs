@@ -56,6 +56,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "open_external_url",
     "open_video_embed",
     "get_module_activities",
+    "get_practice_activity",
+    "drop_practice",
     "submit_attempt",
     "record_self_review",
     "save_draft",

@@ -23,6 +23,8 @@
     "allow-open-external-url",
     "allow-open-video-embed",
     "allow-get-module-activities",
+    "allow-get-practice-activity",
+    "allow-drop-practice",
     "allow-submit-attempt",
     "allow-record-self-review",
     "allow-save-draft",

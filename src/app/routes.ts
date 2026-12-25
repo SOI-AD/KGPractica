@@ -23,6 +23,9 @@ export const routes = {
     activityId
       ? `/learn/${moduleId}/level?activity=${encodeURIComponent(activityId)}`
       : `/learn/${moduleId}/level`,
+  /** An extra exercise for a missed skill (ADR-0058). */
+  practice: (moduleId: string, activityId: string) =>
+    `/learn/${moduleId}/practice?activity=${encodeURIComponent(activityId)}`,
   placement: "/placement",
   quiz: (moduleId: string) => `/learn/${moduleId}/quiz`,
   skills: "/skills",

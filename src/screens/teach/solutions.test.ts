@@ -64,6 +64,7 @@ const task = (id: string, data: object, over: Partial<SolutionTask> = {}): Solut
   solution: null,
   starter: null,
   dataset: null,
+  practice: false,
   ...over,
 });
 const main = (code: string) => ({ "main.py": code });
@@ -105,6 +106,28 @@ beforeEach(() => {
 });
 
 describe("trying the solutions", () => {
+  it("accepts an extra exercise only when it is proven", async () => {
+    const extra = (id: string, code: string | null, starter = "print()") =>
+      task(id, prints("6"), {
+        solution: code === null ? null : main(code),
+        starter: main(starter),
+        practice: true,
+      });
+    const tasks = [
+      extra("good", "print(6)"),
+      extra("none", null),
+      extra("package", "import missing_package"),
+      extra("easy", "print(6)", "print(6)"),
+      task("level", prints("6"), { solution: main("print(5)") }),
+    ];
+    const r = await report(tasks);
+    expect(r.failed.map((f) => f.task).sort()).toEqual(["easy", "level", "none", "package"]);
+    expect([r.easy, r.untried]).toEqual([[], []]);
+    // On its own, without the course's other tasks.
+    const only = await trySolutions("d1", { start, practiceOnly: true });
+    expect(only.failed.map((f) => f.task).sort()).toEqual(["easy", "none", "package"]);
+  });
+
   it("finds an expected output that the course's own solution does not give", async () => {
     const r = await report([
       task("right", prints("6"), { solution: main("print(2 * 3)"), starter: main("print()") }),

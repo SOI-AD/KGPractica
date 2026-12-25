@@ -16,6 +16,7 @@ import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import { CourseLayout } from "../lesson/CourseLayout";
 import { LessonScreen } from "../lesson/LessonScreen";
 import { LevelScreen } from "../level/LevelScreen";
+import { PracticeScreen } from "../level/PracticeScreen";
 import { PlacementScreen } from "../placement/PlacementScreen";
 import { HomeScreen } from "./HomeScreen";
 import { GITHUB_SERVICES } from "../github/services";
@@ -185,6 +186,14 @@ export function Shell({
               element={
                 <CourseLayout course={course}>
                   <LevelScreen key={id} contentId={id} />
+                </CourseLayout>
+              }
+            />
+            <Route
+              path="/learn/:moduleId/practice"
+              element={
+                <CourseLayout course={course}>
+                  <PracticeScreen key={id} contentId={id} />
                 </CourseLayout>
               }
             />

@@ -84,6 +84,8 @@ pub fn run() {
             commands::lessons::open_external_url,
             commands::lessons::open_video_embed,
             commands::activities::get_module_activities,
+            commands::activities::get_practice_activity,
+            commands::course_ai::drop_practice,
             commands::activities::submit_attempt,
             commands::activities::record_self_review,
             commands::activities::save_draft,

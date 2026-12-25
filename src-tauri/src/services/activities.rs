@@ -267,6 +267,7 @@ pub(crate) fn find_activity<'a>(module: &'a Module, activity_id: &str) -> AppRes
     module
         .activities
         .iter()
+        .chain(module.practice.iter().map(|p| &p.activity))
         .find(|a| a.id == activity_id)
         .ok_or_else(|| AppError::new(ErrorCode::NotFound, "this activity is not in the module"))
 }
@@ -280,7 +281,12 @@ pub(crate) fn context<'a>(
         content_id: &model.manifest.content_id,
         module_id: &module.descriptor.id,
         activity: &activity.data,
-        module_xp: module.descriptor.xp_reward,
+        // Extra practice earns no XP (ADR-0058).
+        module_xp: if module.practice.iter().any(|p| p.activity.id == activity.id) {
+            0
+        } else {
+            module.descriptor.xp_reward
+        },
         module_activity_count: module.activities.len(),
     }
 }
@@ -303,18 +309,53 @@ pub fn module_activities(
     module_id: &str,
 ) -> AppResult<ModuleActivities> {
     let module = lessons::module(model, module_id)?;
-    let ids: Vec<&str> = module.activities.iter().map(|a| a.id.as_str()).collect();
+    views(
+        store,
+        model,
+        module,
+        &module.activities.iter().collect::<Vec<_>>(),
+    )
+}
+
+/// One extra exercise (ADR-0058), in the same form as a module's activities.
+pub fn practice_activity(
+    store: &Store,
+    model: &CourseModel,
+    module_id: &str,
+    activity_id: &str,
+) -> AppResult<ModuleActivities> {
+    let module = lessons::module(model, module_id)?;
+    let practice = module
+        .practice
+        .iter()
+        .find(|p| p.activity.id == activity_id)
+        .ok_or_else(|| {
+            AppError::new(
+                ErrorCode::NotFound,
+                "this exercise is no longer in the course",
+            )
+        })?;
+    views(store, model, module, &[&practice.activity])
+}
+
+fn views(
+    store: &Store,
+    model: &CourseModel,
+    module: &Module,
+    activities: &[&Activity],
+) -> AppResult<ModuleActivities> {
+    let module_id = module.descriptor.id.as_str();
+    let ids: Vec<&str> = activities.iter().map(|a| a.id.as_str()).collect();
     let progress = store.activity_progress(
         &model.manifest.content_id,
         module_id,
         &ids,
         &Params::default(),
     )?;
-    let activities = module
-        .activities
+    let activities = activities
         .iter()
         .zip(progress)
-        .map(|(activity, progress)| {
+        .map(|(&activity, progress)| {
             let draft = if CODE_TYPES.contains(&activity.kind.as_str()) {
                 store.draft(&model.manifest.content_id, module_id, &activity.id)?
             } else {

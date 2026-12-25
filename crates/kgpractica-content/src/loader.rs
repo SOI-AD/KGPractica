@@ -14,12 +14,15 @@ use super::limits;
 use super::markdown_check::{LessonContext, check_lesson};
 use super::model::{
     Activity, Assessment, Course, CourseKind, CourseModel, Level, Manifest, Module,
-    ModuleDescriptor,
+    ModuleDescriptor, Practice,
 };
 use super::path_safe;
 use super::schema::schemas;
 use super::semantic::{ActivityContext, check_activity};
 use super::tree::{ContentTree, scan};
+
+/// Extra exercises whose answer KGPractica can prove by running it (ADR-0058).
+pub const PRACTICE_KINDS: &[&str] = &["code-editor", "debugging", "predict-output", "sql-query"];
 
 pub const SUPPORTED_SCHEMA_VERSIONS: &[&str] = &["1.0"];
 
@@ -355,6 +358,8 @@ impl Loader<'_> {
             }
         }
 
+        let practice = self.load_practice(dir, &descriptor.skills, &activity_ids, &datasets);
+
         // Assessment.
         let assessment_path =
             self.module_path(dir, &descriptor.assessment_file, &descriptor_path)?;
@@ -440,6 +445,7 @@ impl Loader<'_> {
             lesson_markdown: lesson,
             levels,
             activities,
+            practice,
             assessment: assessment?,
             datasets: datasets.into_iter().collect(),
         })
@@ -671,6 +677,80 @@ impl Loader<'_> {
             }
         }
         names
+    }
+
+    /// ADR-0058: extra exercises, one file for each skill. Only types that KGPractica can prove by
+    /// running their solution are allowed.
+    fn load_practice(
+        &mut self,
+        dir: &str,
+        skills: &[String],
+        taken: &HashSet<&str>,
+        datasets: &BTreeSet<String>,
+    ) -> Vec<Practice> {
+        let files: Vec<String> = self
+            .tree
+            .files_in(&format!("{dir}/practice"))
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let mut out: Vec<Practice> = Vec::new();
+        for file in files {
+            let name = file.rsplit('/').next().unwrap_or_default();
+            let Some(skill) = name
+                .strip_suffix(".json")
+                .filter(|s| skills.iter().any(|k| k == s))
+                .map(str::to_owned)
+            else {
+                self.diags.error(
+                    codes::UNKNOWN_REFERENCE,
+                    Some(&file),
+                    "a practice file is named after a skill that this module teaches",
+                );
+                continue;
+            };
+            let found = self
+                .load_activities(&file, dir, datasets)
+                .unwrap_or_default();
+            if found.len() > limits::MAX_PRACTICE_PER_SKILL {
+                self.diags.error(
+                    codes::INCONSISTENT_ACTIVITY,
+                    Some(&file),
+                    format!(
+                        "at most {} practice exercises for one skill",
+                        limits::MAX_PRACTICE_PER_SKILL
+                    ),
+                );
+            }
+            for activity in found {
+                if !PRACTICE_KINDS.contains(&activity.kind.as_str()) {
+                    self.diags.error(
+                        codes::INCONSISTENT_ACTIVITY,
+                        Some(&file),
+                        format!(
+                            "`{}` is a `{}`; practice uses only {}",
+                            activity.id,
+                            activity.kind,
+                            PRACTICE_KINDS.join(", ")
+                        ),
+                    );
+                }
+                if taken.contains(activity.id.as_str())
+                    || out.iter().any(|p| p.activity.id == activity.id)
+                {
+                    self.diags.error(
+                        codes::DUPLICATE_ID,
+                        Some(&file),
+                        format!("activity `{}` already exists in this module", activity.id),
+                    );
+                }
+                out.push(Practice {
+                    skill: skill.clone(),
+                    activity,
+                });
+            }
+        }
+        out
     }
 
     fn load_activities(

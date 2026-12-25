@@ -47,6 +47,8 @@ pub enum ConceptState {
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum PracticeReason {
+    /// An extra exercise for a missed skill (ADR-0058).
+    Personalized,
     Targeted,
     Retry,
     Reinforce,
@@ -169,7 +171,22 @@ pub async fn learning_view(
             return Ok(result);
         }
         let path = course_path(&store, &model)?;
-        Ok(recommend(&model, &path, &events))
+        let mut passed = HashSet::new();
+        for m in &model.modules {
+            let ids: Vec<&str> = m.practice.iter().map(|p| p.activity.id.as_str()).collect();
+            let done = store.activity_progress(
+                &content_id,
+                &m.descriptor.id,
+                &ids,
+                &kgpractica_domain::params::Params::default(),
+            )?;
+            passed.extend(
+                done.into_iter()
+                    .filter(|p| p.passed)
+                    .map(|p| (m.descriptor.id.clone(), p.activity_id)),
+            );
+        }
+        Ok(recommend(&model, &path, &events, &passed))
     })
     .await
     .map_err(|_| AppError::new(ErrorCode::Internal, "Practice history could not be read"))?
@@ -201,6 +218,8 @@ fn recommend(
     model: &kgpractica_content::model::CourseModel,
     path: &crate::services::levels::CoursePath,
     events: &[kgpractica_store::evidence::Observation],
+    // Extra exercises that were passed, with or without hints: (module, exercise).
+    practised: &HashSet<(String, String)>,
 ) -> LearningView {
     let mut result = LearningView {
         enabled: true,
@@ -260,8 +279,9 @@ fn recommend(
         }
     }
     // Each topic combines distinct current-version exercises, not raw attempt volume.
+    let course = model;
     let mut priorities = Vec::new();
-    for ((tagged, _), (title, candidates)) in groups {
+    for ((tagged, topic), (title, candidates)) in groups {
         let items: HashMap<_, _> = candidates
             .iter()
             .enumerate()
@@ -295,6 +315,47 @@ fn recommend(
             .filter(|h| h.had_miss && h.consecutive_passes > 0)
             .count() as u32;
         let state = concept_state(passed, missed, recovered);
+        // ADR-0058: the next extra exercise of a module where the learner missed this skill. The
+        // course's own exercises alone decide whether the skill is still weak.
+        let extra = path
+            .modules
+            .iter()
+            .filter(|_| tagged)
+            .filter(|m| {
+                recent
+                    .iter()
+                    .any(|(i, h)| h.consecutive_passes == 0 && candidates[*i].module == m.module_id)
+            })
+            .filter_map(|m| {
+                course
+                    .modules
+                    .iter()
+                    .find(|s| s.descriptor.id == m.module_id)
+            })
+            .flat_map(|m| m.practice.iter().map(move |p| (&m.descriptor.id, p)))
+            .find(|(m, p)| {
+                p.skill == topic && !practised.contains(&((*m).clone(), p.activity.id.clone()))
+            });
+        if let Some((m, p)) = extra {
+            let tries = events
+                .iter()
+                .filter(|e| &e.module == m && e.activity == p.activity.id)
+                .count();
+            priorities.push((
+                state,
+                PracticeRecommendation {
+                    module: m.clone(),
+                    title: title.clone(),
+                    activity: p.activity.id.clone(),
+                    label: p.activity.data["title"]
+                        .as_str()
+                        .unwrap_or("New exercise")
+                        .to_owned(),
+                    reason: PracticeReason::Personalized,
+                    attempts: u32::try_from(tries).unwrap_or(u32::MAX),
+                },
+            ));
+        }
         let mut add = |candidate: &Candidate, reason: PracticeReason, attempts: u32| {
             priorities.push((
                 state,
@@ -426,18 +487,20 @@ mod tests {
             recommend(
                 &model,
                 &path,
-                &[event(0, false, true), event(1, false, false)]
+                &[event(0, false, true), event(1, false, false)],
+                &HashSet::new()
             )
             .plan
             .is_empty()
         );
-        let retry = recommend(&model, &path, &[event(0, false, false)]);
+        let retry = recommend(&model, &path, &[event(0, false, false)], &HashSet::new());
         assert_eq!(retry.plan.len(), 1);
         assert_eq!(retry.plan[0].reason, PracticeReason::Retry);
         let reinforce = recommend(
             &model,
             &path,
             &[event(0, false, false), event(0, true, false)],
+            &HashSet::new(),
         );
         assert_eq!(reinforce.plan.len(), 1);
         assert_eq!(reinforce.plan[0].reason, PracticeReason::Reinforce);
@@ -449,7 +512,8 @@ mod tests {
                     event(0, false, false),
                     event(0, true, false),
                     event(0, true, false)
-                ]
+                ],
+                &HashSet::new()
             )
             .plan
             .is_empty()
@@ -458,7 +522,12 @@ mod tests {
         opened_path.modules[0].levels[0].state = LevelState::Done;
         opened_path.modules[0].levels[1].state = LevelState::Current;
         let same_skill = source.levels[0].primary_skill == source.levels[1].primary_skill;
-        let plan = recommend(&model, &opened_path, &[event(0, true, false)]);
+        let plan = recommend(
+            &model,
+            &opened_path,
+            &[event(0, true, false)],
+            &HashSet::new(),
+        );
         assert_eq!(plan.plan.len(), usize::from(same_skill));
         if same_skill {
             assert_eq!(plan.plan[0].reason, PracticeReason::Next);
@@ -516,10 +585,58 @@ mod tests {
                 passed,
             }
         };
-        let single = recommend(&model, &path, &[event(0, 0, false), event(0, 0, false)]);
+        let single = recommend(
+            &model,
+            &path,
+            &[event(0, 0, false), event(0, 0, false)],
+            &HashSet::new(),
+        );
         assert_eq!(single.insights[0].state, ConceptState::MoreEvidence);
         assert_eq!(single.insights[0].latest_missed, 1);
-        let weak = recommend(&model, &path, &[event(0, 0, false), event(1, 0, false)]);
+        // An extra exercise comes first, one at a time, until it is passed (ADR-0058).
+        let mut extra = model.clone();
+        for id in ["m1-extra-a", "m1-extra-b"] {
+            let mut activity = extra.modules[0].activities[0].clone();
+            activity.id = id.to_owned();
+            activity.data["title"] = id.into();
+            extra.modules[0]
+                .practice
+                .push(kgpractica_content::model::Practice {
+                    skill: "variables".to_owned(),
+                    activity,
+                });
+        }
+        let module = extra.modules[0].descriptor.id.clone();
+        let at = path
+            .modules
+            .iter()
+            .position(|m| m.module_id == module)
+            .unwrap();
+        let next = |events: &[Observation], done: &[&str]| {
+            let done = done
+                .iter()
+                .map(|id| (module.clone(), (*id).to_owned()))
+                .collect();
+            recommend(&extra, &path, events, &done)
+                .plan
+                .into_iter()
+                .filter(|p| p.reason == PracticeReason::Personalized)
+                .map(|p| p.activity)
+                .collect::<Vec<_>>()
+        };
+        let miss = [event(at, 0, false)];
+        assert_eq!(next(&miss, &[]), ["m1-extra-a"]);
+        assert_eq!(next(&miss, &["m1-extra-a"]), ["m1-extra-b"]);
+        assert!(next(&miss, &["m1-extra-a", "m1-extra-b"]).is_empty());
+        // Nothing was missed, or only in a module without extra exercises.
+        assert!(next(&[event(at, 0, true)], &[]).is_empty());
+        assert!(next(&[event(1 - at, 0, false)], &[]).is_empty());
+        let weak = recommend(
+            &model,
+            &path,
+            &[event(0, 0, false), event(1, 0, false)],
+            &HashSet::new(),
+        );
         assert_eq!(weak.insights.len(), 1);
         assert_eq!(weak.insights[0].state, ConceptState::NeedsPractice);
         assert_eq!(weak.insights[0].latest_missed, 2);
@@ -528,6 +645,7 @@ mod tests {
             &model,
             &path,
             &[event(0, 0, false), event(1, 0, false), event(0, 0, true)],
+            &HashSet::new(),
         );
         assert_eq!(improved.insights[0].state, ConceptState::Improving);
         assert_eq!(improved.insights[0].recovered, 1);
@@ -540,6 +658,7 @@ mod tests {
                 event(0, 0, true),
                 event(1, 0, true),
             ],
+            &HashSet::new(),
         );
         assert_eq!(demonstrated.insights[0].state, ConceptState::Demonstrated);
         assert_eq!(demonstrated.insights[0].latest_passed, 2);

@@ -19,4 +19,8 @@ solution: { [key in string]: string } | null,
 /**
  * What the student begins with, when that is known.
  */
-starter: { [key in string]: string } | null, dataset: string | null, };
+starter: { [key in string]: string } | null, dataset: string | null, 
+/**
+ * An extra exercise (ADR-0058): students get it only when its answer is proven.
+ */
+practice: boolean, };

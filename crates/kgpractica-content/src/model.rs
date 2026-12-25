@@ -194,6 +194,13 @@ pub struct Activity {
     pub data: Value,
 }
 
+/// An extra exercise for students who miss a skill (ADR-0058). It is no level and counts for nothing.
+#[derive(Debug, Clone, Serialize)]
+pub struct Practice {
+    pub skill: String,
+    pub activity: Activity,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Module {
     pub descriptor: ModuleDescriptor,
@@ -202,6 +209,8 @@ pub struct Module {
     pub lesson_file: String,
     pub lesson_markdown: String,
     pub activities: Vec<Activity>,
+    /// From `practice/<skill>.json`, easiest first within a skill.
+    pub practice: Vec<Practice>,
     /// The levels in order (ADR-0025), resolved from `levels` or from the activities.
     pub levels: Vec<Level>,
     pub assessment: Assessment,

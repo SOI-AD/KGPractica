@@ -55,6 +55,7 @@ Technology choices may be changed only through a documented architecture decisio
 - Feature identifiers use `namespace:feature-name@major-version` syntax, where namespace is `activity`, `viz`, `runtime`, or `media` (ADR-0002, ADR-0015). Every activity renderer and visualization a course uses must be declared; there is no implicit baseline (ADR-0002).
 - Markdown custom directives must be documented and allowlisted (ADR-0001: `callout`, `image`, `video-link`, `interactive`, and `mermaid` code blocks; ADR-0016: `python trace` and `sql trace` code blocks; ADR-0017: `video`, `video-embed`, `animation`).
 - Follow the cognitive-load rules in DESIGN.md §11 for every learning screen and visualization. Unknown directives fail validation, or render as a safe, visible unsupported-content block if one reaches the renderer.
+- Extra practice (`practice/<skill>.json`, ADR-0058) uses only activity types whose solution KGPractica can run, earns no XP and changes no marks or unlocking.
 - Content links and asset references must be relative to the content root unless explicitly allowlisted.
 
 ## TypeScript and Rust conventions
