@@ -25,6 +25,7 @@ import { Button } from "../../ui/components/Button";
 import { AiPrograms, changeText } from "./AiPrograms";
 import { StateView } from "../../ui/components/StateView";
 import {
+  OUTLINE_STEP,
   QUIET_MS,
   count,
   duration,
@@ -505,7 +506,19 @@ export function ModuleList({
   );
 }
 
-export function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrite: () => void }) {
+/** The lesson plan. Gemini writes the outline from it here, or the teacher's own program does. */
+export function Brief({
+  id,
+  connected,
+  busy,
+  onWrite,
+}: {
+  id: string;
+  /** Gemini is connected. */
+  connected: boolean;
+  busy: boolean;
+  onWrite: () => void;
+}) {
   const brief = useQuery<string, AppError>({
     queryKey: ["brief", id],
     queryFn: () => getBrief(id),
@@ -529,7 +542,7 @@ export function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrit
       className="ai-brief"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate({ text: value, write: true });
+        if (connected && agreed && !busy) save.mutate({ text: value, write: true });
       }}
     >
       <label htmlFor={`brief-${id}`}>Describe the course</label>
@@ -547,20 +560,24 @@ export function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrit
           save.reset();
         }}
       />
-      <div className="notice">
-        <p>
-          KGPractica sends this text, and later the course itself, to Google. With a free key,
-          Google may use what you send to improve its products.
-        </p>
-      </div>
+      {connected && (
+        <div className="notice">
+          <p>
+            Gemini: KGPractica sends this text, and later the course itself, to Google. With a free
+            key, Google may use what you send to improve its products.
+          </p>
+        </div>
+      )}
       <label className="draft-agree">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
         It has no student names or marks, no confidential papers, and nothing I may not share.
       </label>
       <div className="btn-row">
-        <Button variant="primary" type="submit" disabled={!agreed || busy || save.isPending}>
-          Write the outline
-        </Button>
+        {connected && (
+          <Button variant="primary" type="submit" disabled={!agreed || busy || save.isPending}>
+            Write the outline
+          </Button>
+        )}
         <Button
           disabled={save.isPending}
           onClick={() => save.mutate({ text: value, write: false })}
@@ -572,6 +589,12 @@ export function Brief({ id, busy, onWrite }: { id: string; busy: boolean; onWrit
         {save.isSuccess && "Saved"}
       </p>
       {save.isError && <p role="alert">{save.error.message}</p>}
+      <AiPrograms
+        id={id}
+        text={OUTLINE_STEP}
+        disabled={!agreed || save.isPending}
+        before={() => saveBrief(id, value)}
+      />
     </form>
   );
 }

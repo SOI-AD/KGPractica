@@ -56,7 +56,8 @@ export function DraftsPage() {
       <h1>Create a course</h1>
       <p className="muted">
         Save the course template to your computer, let an AI write the course there, and see it here
-        as your students will.
+        as your students will. Gemini can write it inside KGPractica, or you can use your own Claude
+        Code or Codex.
       </p>
 
       {drafts.isPending ? (

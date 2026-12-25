@@ -240,13 +240,19 @@ function DraftView({
         return draft.stage === "brief" ? (
           writing ? (
             <p className="muted">The AI is writing the outline from this lesson plan.</p>
-          ) : connected ? (
+          ) : (
             <>
-              <Brief id={draft.id} busy={busy} onWrite={() => begin({ kind: "outline" })} />
+              <Brief
+                id={draft.id}
+                connected={connected}
+                busy={busy}
+                onWrite={() => begin({ kind: "outline" })}
+              />
+              {!connected && (
+                <p className="muted">Or connect Gemini, and KGPractica writes the outline here.</p>
+              )}
               {other}
             </>
-          ) : (
-            other
           )
         ) : (
           <BriefText id={draft.id} />
@@ -537,13 +543,17 @@ function BriefText({ id }: { id: string }) {
 function OtherTool({ draft, connected }: { draft: DraftSummary; connected: boolean }) {
   const step = nextStep(draft);
   if (!step.say) return null;
-  return connected ? (
-    <details className="draft-next">
-      <summary>Use another AI tool instead</summary>
-      <p>{step.text}</p>
-      <CopyLine text={step.say} />
-      <AiPrograms id={draft.id} text={step.say} />
-    </details>
+  // The lesson plan's form has the programs itself, because it saves the plan first.
+  const plan = draft.stage === "brief";
+  return connected || plan ? (
+    <>
+      {!plan && <AiPrograms id={draft.id} text={step.say} />}
+      <details className="draft-next">
+        <summary>Use another AI tool instead</summary>
+        <p>{step.text}</p>
+        <CopyLine text={step.say} />
+      </details>
+    </>
   ) : (
     <div className="draft-next">
       <p>{step.text}</p>

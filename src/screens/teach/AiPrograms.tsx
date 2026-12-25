@@ -18,11 +18,14 @@ export function AiPrograms({
   id,
   text,
   disabled = false,
+  before,
 }: {
   id: string;
   /** What to say to the program. */
   text: string;
   disabled?: boolean;
+  /** Runs first, such as saving what the program will read. If it fails, nothing opens. */
+  before?: () => Promise<unknown>;
 }) {
   const [noBrowser, setNoBrowser] = useState(false);
   const installed = useQuery<AiProgram[], AppError>({
@@ -40,6 +43,7 @@ export function AiPrograms({
         () => true,
         () => false,
       );
+      await before?.();
       await openAiProgram(id, program);
       return copied;
     },

@@ -132,7 +132,8 @@ describe("the Gemini key", () => {
       },
     });
     // Without a key, the other way still works.
-    expect(await screen.findByText("Read AGENTS.md and do step 1.")).toBeVisible();
+    await user.click(await screen.findByText("Use another AI tool instead"));
+    expect(screen.getByText("Read AGENTS.md and do step 1.")).toBeVisible();
     await user.click(await screen.findByText("Let Gemini write the course here"));
     const field = screen.getByLabelText("Paste the key here");
     expect(field).toHaveAttribute("type", "password");
@@ -289,6 +290,51 @@ describe("writing with AI", () => {
     await waitFor(() =>
       expect(work).toEqual([{ kind: "change_module", module: "m2-x", request: "Use rupees" }]),
     );
+  });
+
+  it("saves the lesson plan before the teacher's own program reads it", async () => {
+    const user = userEvent.setup();
+    const calls: unknown[] = [];
+    let fail = true;
+    const { container } = open({
+      get_ai_setup: () => ({ connected: false, model: null }),
+      list_ai_programs: () => ["claude_code"],
+      save_brief: ({ text }) => {
+        if (fail) throw { code: "invalid_argument", message: "The brief is empty." };
+        calls.push(text);
+        return null;
+      },
+      open_ai_program: ({ program }) => {
+        calls.push(program);
+        return null;
+      },
+    });
+    const write = vi.spyOn(navigator.clipboard, "writeText");
+    await user.type(await screen.findByLabelText("Describe the course"), " Python");
+    // Nothing here goes to Google, so nothing says so.
+    expect(screen.queryByText(/KGPractica sends this text/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write the outline" })).toBeNull();
+    const go = await button("Continue in Claude Code");
+    expect(go).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /no student names/ }));
+    await user.click(go);
+    expect(await screen.findByText("The brief is empty.")).toBeVisible();
+    expect(calls).toEqual([]);
+    fail = false;
+    await user.click(go);
+    expect(await screen.findByText(/Claude Code opened in its own window/)).toBeVisible();
+    expect(calls).toEqual(["- **Subject:** Python", "claude_code"]);
+    expect(write.mock.lastCall?.[0]).toBe("Read AGENTS.md and do step 1.");
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("offers the teacher's own program for the next step while Gemini is connected", async () => {
+    open({ get_outline: () => outline([true, false]), list_ai_programs: () => ["codex"] }, [
+      draft({ stage: "modules", modules_written: 1, modules_planned: 2 }),
+    ]);
+    expect(await button("Write “Module 2”")).toBeVisible();
+    const all = await screen.findAllByRole("button", { name: "Continue in Codex" });
+    expect(all.some((b) => !b.hasAttribute("disabled"))).toBe(true);
   });
 
   it("offers the teacher's own program beside Gemini, for the chosen module", async () => {

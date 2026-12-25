@@ -25,6 +25,9 @@ export function stageLabel(draft: DraftSummary): string {
   }
 }
 
+/** What to say for the first step, once the lesson plan is written. */
+export const OUTLINE_STEP = "Read AGENTS.md and do step 1.";
+
 /** What to do next, and the sentence to give to the AI tool. */
 export function nextStep(draft: DraftSummary): { text: string; say?: string } {
   switch (draft.stage) {
@@ -33,7 +36,7 @@ export function nextStep(draft: DraftSummary): { text: string; say?: string } {
     case "brief":
       return {
         text: "Fill in authoring/brief.md and paste your lesson plan at the end. Then open the folder in your AI tool and say:",
-        say: "Read AGENTS.md and do step 1.",
+        say: OUTLINE_STEP,
       };
     case "outline":
       return {

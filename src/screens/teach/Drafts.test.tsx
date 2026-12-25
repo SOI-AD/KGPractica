@@ -89,6 +89,7 @@ function open(handlers: Record<string, Handler>, at = "/teach/create") {
       today_requests: 0,
       today: { input: 0, cached: 0, output: 0, thinking: 0 },
     }),
+    get_brief: () => "- Course title:",
     ...handlers,
   });
   render(
@@ -132,7 +133,7 @@ describe("Create a course", () => {
       "aria-current",
       "step",
     );
-    expect(screen.getByText("Read AGENTS.md and do step 1.")).toBeVisible();
+    expect(await screen.findByLabelText("Describe the course")).toBeVisible();
     // Nothing to preview yet.
     expect(screen.queryByRole("button", { name: /Preview/ })).toBeNull();
   });
