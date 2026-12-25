@@ -63,6 +63,7 @@ not edited in substance; a later ADR supersedes them.
 | [0055](0055-living-pictures.md) | Living pictures: drawings described as data | Accepted |
 | [0056](0056-ready-made-objects.md) | Ready-made objects, and an AI that looks at its pictures | Accepted |
 | [0057](0057-teach-once-before-it-is-needed.md) | Teach once, before it is needed | Accepted |
+| [0058](0058-new-practice-for-weak-skills.md) | New practice for weak skills | Proposed |
 
 ## Open questions
 
