@@ -1,6 +1,7 @@
 import { art, dots, f, flat, line, many, n, oval, p, rect, smile, star, turn, wheel } from "./art";
 import type { ObjectArt } from "./art";
 import { ENGINEERING } from "./engineering";
+import { MORE } from "./more";
 
 const EVERYDAY: Readonly<Record<string, ObjectArt>> = {
   // ---- People ----
@@ -558,7 +559,11 @@ const EVERYDAY: Readonly<Record<string, ObjectArt>> = {
 };
 
 /** Every ready-made object by name. The schema lists the same names. */
-export const OBJECTS: Readonly<Record<string, ObjectArt>> = { ...EVERYDAY, ...ENGINEERING };
+export const OBJECTS: Readonly<Record<string, ObjectArt>> = {
+  ...EVERYDAY,
+  ...ENGINEERING,
+  ...MORE,
+};
 
 /** A backdrop: rays or a wall behind `ground`, and what stands far away. */
 export interface SceneArt {

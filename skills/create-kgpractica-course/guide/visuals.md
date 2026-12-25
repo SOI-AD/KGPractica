@@ -205,7 +205,7 @@ Every shape may also have `fill`, `stroke`, `width` (of the line), `opacity` (0 
 { "kind": "object", "name": "car", "x": "80 + t * 60", "y": 262, "h": 60, "fill": "blue" }
 ```
 
-`x` is its middle, `y` is **where it stands** (its lowest point), `h` is its height. `fill` changes its main colour. `"flip": 1` turns it round: vehicles, `fish`, `bird` and `cctv` look to the left without it. `rotate`, `opacity`, `when`, `repeat` and `drag` work as for every shape. At most 120 objects in a picture. The number is the width for a height of 1, so a `car` that is 60 high is 126 wide.
+`x` is its middle, `y` is **where it stands** (its lowest point), `h` is its height. `fill` changes its main colour. `"flip": 1` turns it round: vehicles, `drill`, `fish`, `bird` and `cctv` look to the left without it. `rotate`, `opacity`, `when`, `repeat` and `drag` work as for every shape. At most 120 objects in a picture. The number is the width for a height of 1, so a `car` that is 60 high is 126 wide.
 
 - People: `person` 0.4, `student` 0.5, `hand` 0.8, `robot` 0.7
 - Living things: `tree` 0.8, `palm` 0.8, `plant` 0.7, `flower` 0.6, `leaf` 0.6, `fish` 1.7, `bird` 1.2
@@ -219,6 +219,14 @@ Every shape may also have `fill`, `stroke`, `width` (of the line), `opacity` (0 
 - Computing: `desktop` 1.3, `keyboard` 2.6, `mouse` 0.7, `tablet` 0.8, `database` 0.9, `router` 1.3, `hard_disk` 0.7, `graphics_card` 1.8, `usb_stick` 0.4, `printer` 1.3, `folder` 1.2, `file` 0.8, `browser` 1.5, `terminal` 1.5, `chat` 1.2, `shield` 0.8, `bug` 1.0, `globe` 1.0, `brain` 1.2, `game_controller` 1.5, `smartwatch` 0.5, `bank_card` 1.6
 - Seeing and sensing: `eye` 1.7, `face` 0.8, `cat` 0.9, `dog` 1.0, `drone` 1.9, `cctv` 1.2, `sensor` 1.2, `traffic_light` 0.4, `road_sign` 0.6
 - For any subject: `board` 1.5, `table` 1.7, `shelf` 1.1, `scales` 1.3, `thermometer` 0.3, `microscope` 0.8, `cart` 1.1, `trolley` 1.3, `trophy` 0.9, `flag` 0.7, `pencil` 0.3, `magnifier` 0.8, `calculator` 0.7, `hourglass` 0.7
+- Circuits: `and_gate` 1.6, `or_gate` 1.6, `not_gate` 1.6, `nand_gate` 1.6, `nor_gate` 1.6, `xor_gate` 1.6, `diode` 2.0, `coil` 1.8, `transformer` 1.3, `potentiometer` 0.8, `seven_segment` 0.7
+- Machines: `engine` 1.4, `lathe` 2.0, `printer_3d` 1.0, `drill` 1.4, `caliper` 2.0, `pump` 1.3, `fan` 0.8, `tank` 0.8, `pipe` 2.2, `propeller` 1.0, `toolbox` 1.3, `ladder` 0.5
+- Travel: `train` 2.3, `plane` 2.4, `helicopter` 1.9, `motorbike` 1.7, `ship` 2.0, `ambulance` 1.9
+- Buildings: `school` 1.7, `hospital` 1.2, `bank` 1.3, `tower_block` 0.7, `bridge` 2.7
+- Devices and home: `headphones` 0.9, `vr_headset` 1.5, `television` 1.6, `fridge` 0.6, `washing_machine` 0.8, `lamp` 0.6, `water_tap` 1.1, `door` 0.6, `chair` 0.6, `bin` 0.7
+- Data and codes: `qr_code` 1.0, `barcode` 1.5, `container` 2.1, `firewall` 1.2
+- Health: `heart` 1.1, `stethoscope` 0.8, `pill` 2.0
+- Food and prizes: `apple` 0.9, `banana` 1.2, `gift` 1.0, `medal` 0.6
 
 **A backdrop** saves many shapes: `"scene": "street"` at the top level of the file. There are `field`, `street`, `room`, `lab`, `workshop`, `data_centre`, `sea`, `night` and `space`. Its ground begins at `ground`, by default 50 above the lower edge. Let objects stand 5 to 25 below that line. The ones nearer to the student are lower and larger. For a graph, a circuit or a grid of numbers, use no backdrop.
 

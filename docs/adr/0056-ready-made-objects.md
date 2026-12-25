@@ -6,9 +6,9 @@ An AI that has to draw a car from circles and boxes draws it badly, and it never
 
 ## Objects and backdrops
 
-- `viz:picture@1` gets the shape `object` with a `name`, and `scene` for a backdrop. There are 130 objects (people, nature, transport, electronics, mechanics, computing, computer vision, everyday things) and 9 backdrops.
+- `viz:picture@1` gets the shape `object` with a `name`, and `scene` for a backdrop. There are 185 objects (people, nature, transport, electronics, mechanics, computing, computer vision, buildings, health, everyday things) and 9 backdrops.
 - They are drawn in the style of the app's identity (ADR-0047): flat ink, a bold line, halftone shade and colour slightly off its line. On dark backdrops they get a pale edge.
-- They are paths in the app's own code (`src/viz/picture/objects.ts`, `engineering.ts`), not files of a course. A course only names them. The schema lists the names, and tests keep the schema, the drawings and the guide the same.
+- They are paths in the app's own code (`src/viz/picture/objects.ts`, `engineering.ts`, `more.ts`), not files of a course. A course only names them. The schema lists the names, and tests keep the schema, the drawings and the guide the same.
 - `viz:picture@1` was not released before, so its version stays 1. From the first release on, objects may be added only with a new version or a higher minimum app version, and never removed.
 - At most 120 objects in a picture, because each one is several paths.
 
