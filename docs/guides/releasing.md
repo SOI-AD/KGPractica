@@ -40,6 +40,14 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.7.2** (upgrade from 0.7.1). No migrations.
+
+- [ ] Start 0.7.1 online after 0.7.2 is published: it offers the update by itself; Install and restart reopens on 0.7.2 with the same XP and answers.
+- [ ] Run a Python program that asks for input and leave some unread, then submit a right answer to another input task: it is marked right.
+- [ ] A course with a living picture shows and moves it (ADR-0055).
+- [ ] Teach → a course: Change the AI, open Claude Code or Codex, and it starts with the instructions (ADR-0054).
+- [ ] Check my course tries the solutions of the coding tasks (ADR-0051), and Ask for a change offers All modules.
+
 **New in 0.7.1** (upgrade from 0.7.0). No migrations, no native changes.
 
 - [ ] Start 0.7.0 online after 0.7.1 is published: it asks "A new version of KGPractica is ready" by itself (ADR-0050); Install and restart reopens on 0.7.1.
