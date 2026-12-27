@@ -365,3 +365,88 @@ textarea.input,
 .course-stages button[aria-current="step"] {
   background: var(--color-surface);
 }
+
+/* The remaining panels, on every page. Each keeps its own border and lifts off the page.
+   :where() has no specificity, so a chosen, changed or wrong item keeps its own ring. */
+:where(
+  .practice-cta,
+  .pager-card,
+  .media-card,
+  .review-row,
+  .device-code,
+  .quick-submit,
+  .placement-offer,
+  .project-browser,
+  .project-step-row,
+  .practice-coach,
+  .module-timeline > li,
+  .record-review details,
+  .ai-key,
+  .ai-job,
+  .signup-note,
+  .learning-panel,
+  .teaching .tabs
+) {
+  box-shadow: var(--shadow-1);
+}
+.practice-cta,
+.placement-offer,
+.practice-coach,
+.teaching .tabs {
+  border-color: var(--edge);
+  border-radius: var(--radius-lg);
+}
+
+/* Things to press, drag or choose are raised. */
+:where(
+  .section-cells button,
+  .chip-button,
+  .file-button,
+  .version-option,
+  .pref-panel .choices-inline .choice,
+  .ordering li,
+  .explore button,
+  .check-options button,
+  .sort-items button,
+  .sort-groups ul li,
+  .stage-links .lesson-first,
+  .draft-more > summary
+) {
+  box-shadow: 0 1px 2px rgb(20 24 45 / 0.14);
+}
+.section-cells button {
+  border-radius: var(--radius-sm);
+}
+
+/* Output, drop areas and places to type are sunken. */
+:where(
+  .test-output,
+  .test-check,
+  .diagnostics,
+  .blanks-template,
+  .public-key,
+  .draft-brief-text,
+  .sort-groups section,
+  .teaching input:not([type="radio"], [type="checkbox"]),
+  .teaching textarea,
+  .skills-columns input[type="search"],
+  .library-browser input:not([type="radio"], [type="checkbox"]),
+  .home-library input:not([type="radio"], [type="checkbox"])
+) {
+  box-shadow: var(--sink);
+}
+.test-output,
+.test-check,
+.timer {
+  border-radius: var(--radius-sm);
+}
+/* White, so they do not read as switched off. */
+.explore button:not([aria-pressed="true"]),
+.sort-items button:not([aria-pressed="true"]),
+.check-options button:not([class]) {
+  background: var(--color-surface);
+}
+.explore button:not([aria-pressed="true"]):hover,
+.sort-items button:not([aria-pressed="true"]):hover {
+  background: var(--color-surface-raised);
+}
