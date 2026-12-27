@@ -10,6 +10,7 @@ import "./ui/skills.css";
 import "./ui/learning.css";
 import "./ui/teach.css";
 import "./ui/panels.css";
+import "./ui/elements.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

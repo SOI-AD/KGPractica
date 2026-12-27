@@ -1,0 +1,323 @@
+/*
+ * Element styling with depth. Loaded last: it changes how buttons, panels, level boxes, tags,
+ * cells, tiles and inputs look, never where they are or how big they are. Borders keep their
+ * width (a transparent border with a ring drawn by box-shadow), so no layout moves, and forced
+ * colours still show the border.
+ *
+ * Three heights: sunken (inputs, locked items, empty cells), level (the page), raised (panels,
+ * buttons, answer tiles). What is next is raised the most.
+ */
+:root {
+  --color-bg: #eaecf1;
+  --color-surface-raised: #f3f4f7;
+  --color-surface-sunken: #e3e6ec;
+  --color-border: #d3d7e0;
+  --color-border-strong: #858b9e;
+  --color-rule: #858b9e;
+  --color-primary-soft: #dcdaf0;
+  --edge: #c8cdd8;
+  --edge-light: rgb(255 255 255 / 0.22);
+  --edge-dark: rgb(12 10 40 / 0.4);
+  --sink: inset 0 1px 3px rgb(20 24 45 / 0.16);
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --shadow-1: 0 1px 2px rgb(20 24 45 / 0.12), 0 3px 8px rgb(20 24 45 / 0.07);
+  --shadow-2: 0 2px 4px rgb(20 24 45 / 0.14), 0 8px 20px rgb(20 24 45 / 0.12);
+}
+:root[data-theme="dark"] {
+  --color-bg: #11131a;
+  --color-surface: #1c1f29;
+  --color-surface-raised: #272b38;
+  --color-surface-sunken: #0c0e13;
+  --color-border: #343947;
+  --color-border-strong: #777e93;
+  --color-rule: #777e93;
+  --edge: #383e4d;
+  --edge-light: rgb(255 255 255 / 0.18);
+  --edge-dark: rgb(0 0 0 / 0.55);
+  --sink: inset 0 1px 3px rgb(0 0 0 / 0.55);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 8px rgb(0 0 0 / 0.28);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.5), 0 10px 24px rgb(0 0 0 / 0.42);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --color-bg: #11131a;
+    --color-surface: #1c1f29;
+    --color-surface-raised: #272b38;
+    --color-surface-sunken: #0c0e13;
+    --color-border: #343947;
+    --color-border-strong: #777e93;
+    --color-rule: #777e93;
+    --edge: #383e4d;
+    --edge-light: rgb(255 255 255 / 0.18);
+    --edge-dark: rgb(0 0 0 / 0.55);
+    --sink: inset 0 1px 3px rgb(0 0 0 / 0.55);
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 8px rgb(0 0 0 / 0.28);
+    --shadow-2: 0 2px 4px rgb(0 0 0 / 0.5), 0 10px 24px rgb(0 0 0 / 0.42);
+  }
+}
+:root[data-contrast="more"] {
+  --edge: var(--color-border-strong);
+}
+
+/* App bar: in front of the page. */
+.topbar {
+  position: relative;
+  z-index: 20;
+  box-shadow:
+    inset 0 -1px 0 var(--edge-dark),
+    var(--shadow-2);
+}
+.topbar .mode-switch,
+.topbar-settings {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+/* Buttons: a lit top edge and a darker foot; pressed, they go in. */
+.btn-primary:not(:disabled) {
+  border-color: var(--edge-dark);
+  background-image: linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0) 60%);
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    var(--shadow-1);
+}
+.btn-secondary:not(:disabled) {
+  background-image: linear-gradient(transparent 40%, rgb(20 24 45 / 0.05));
+  box-shadow: 0 1px 2px rgb(20 24 45 / 0.14);
+}
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled) {
+  background-image: none;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3);
+}
+.btn-primary:active:not(:disabled) {
+  background-color: var(--color-primary-strong);
+}
+
+/* Panels: one edge and a shadow, in place of double frames and cut marks. */
+.up-next,
+.continue-card,
+.story-card,
+.learn-card,
+.pref-panel > .card.card,
+.activity,
+.lesson,
+.course-card,
+.project-card,
+.course-details > .card,
+.card,
+.stat-grid {
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-1);
+}
+.up-next,
+.continue-card {
+  outline: 0;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-2);
+}
+.up-next-inner {
+  border-color: transparent;
+}
+/* A panel inside a panel stays level with it. */
+.card .card,
+.lesson .activity,
+.dialog .card {
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.course-details > .goal-card:not(.goal-card + .goal-card) {
+  background: var(--color-marigold);
+  box-shadow:
+    0 0 0 1px rgb(90 60 0 / 0.35),
+    var(--shadow-1);
+}
+.course-overview .course-banner {
+  border-bottom-color: var(--edge);
+}
+.course-cover {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    var(--shadow-1);
+}
+
+/* Level boxes on the course page. */
+.level-label {
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-1);
+}
+.level-label::before,
+.level-label::after {
+  display: none;
+}
+.level-label.is-done {
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 0 0 1px var(--edge-dark),
+    var(--shadow-1);
+}
+.level-label.is-current {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--color-ink-red),
+    var(--shadow-2);
+}
+.level-tag {
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-red);
+  color: var(--color-on-ink-red);
+}
+.level-label.is-locked,
+.level-label.is-checkpoint.is-locked {
+  border-color: transparent;
+  background: var(--color-surface-sunken);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sink);
+}
+.level-label.is-checkpoint,
+.level-pip.is-checkpoint {
+  border-style: solid;
+  border-color: transparent;
+}
+.level-label.is-checkpoint.is-passed,
+.level-pip.is-checkpoint.is-passed {
+  outline: 0;
+}
+
+/* Its thick border would show the sunken shade as a second frame. */
+.level-label.is-checkpoint.is-locked {
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+/* Level buttons on the level page. */
+.level-pip {
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-1);
+}
+.level-pip.is-done {
+  border-color: transparent;
+  background-origin: border-box;
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 0 0 1px var(--edge-dark),
+    var(--shadow-1);
+}
+.level-pip.is-current {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--color-ink-red),
+    var(--shadow-1);
+}
+.level-pip.is-locked,
+.level-pip.is-checkpoint.is-locked {
+  border-color: transparent;
+  background-color: var(--color-surface-sunken);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--sink);
+}
+
+.level-pip.is-checkpoint.is-locked {
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+/* Numbers and question buttons. */
+.module-number,
+.q-dot,
+.side-number {
+  border-radius: var(--radius-sm);
+}
+.stage.is-locked .module-number {
+  background: var(--color-surface-sunken);
+}
+
+/* Progress cells: empty ones are sunken, done ones filled. */
+.progress-track i,
+.level-cells-row i {
+  border-radius: 2px;
+}
+.progress-track i:not(.is-done) {
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+.level-cells-row i:not(.is-done, .is-current) {
+  background: var(--color-surface-sunken);
+}
+.level-cells-row i.is-done {
+  border-color: var(--color-primary);
+}
+
+/* Tags. */
+.badge.tone-info,
+.up-next-state,
+.up-next-state.is-next,
+.type-chip:not(.chip-success) {
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  box-shadow: none;
+}
+.badge.tone-neutral {
+  border-color: transparent;
+  background: var(--color-surface-sunken);
+}
+
+/* Answer tiles: raised to press, ringed when chosen. */
+.choice-tile {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-1);
+}
+.choice-tile:hover {
+  border-color: transparent;
+  background: var(--color-surface-raised);
+  box-shadow:
+    0 0 0 1px var(--color-border-strong),
+    var(--shadow-2);
+}
+.choice-tile.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.choice-tile.is-correct {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  box-shadow: none;
+}
+.choice-tile.is-wrong {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  box-shadow: none;
+}
+
+/* Places to type are sunken. */
+.field input:not([type="checkbox"], [type="radio"], [type="range"]),
+.welcome input:not([type="radio"], [type="checkbox"]),
+input.input,
+textarea.input,
+.code-editor,
+.console {
+  box-shadow: var(--sink);
+}
+
+/* Where you are in the course contents: a filled row. */
+.side-items a.active {
+  background: var(--color-primary-soft);
+  box-shadow: none;
+}
