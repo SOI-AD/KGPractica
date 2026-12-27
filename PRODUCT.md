@@ -44,7 +44,7 @@ Take beginners from zero to a clear, stated outcome (for example, "write, run an
 - College brand: **KGiSL Institute of Technology (KiTE)**, tagline "co-Kreate your Genius". Brand colours, sampled from the official logo (`https://www.kgkite.ac.in/wp-content/uploads/2025/12/KiTE.png`): **navy `#2E276C`** (main) and **red `#DA2A28`** (accent, used sparingly). The user confirmed these as the colours to use.
 - The KG Practica app mark (`src-tauri/icons/app-icon.svg`, code brackets around a pass tick) is the product's own logo since 0.6.1.
 - The KiTE logo file is not bundled. Using the college logo in the app stays an open decision (confirmed not yet, December 2026).
-- The 0.7 look (Offset Print, ADR-0047) is to be replaced with a new visual identity (decided 27 December 2026). The college colours, the features and the accessibility standard stay. The new direction is not chosen yet; until it is, DESIGN.md describes the current app.
+- The interface has depth (ADR-0059, December 2026): raised panels and buttons, sunken inputs and locked items. The user chose to keep every view and layout, the college colours and the wording, and to change only the look of the elements. They rejected decorative 3D effects, rounded cards everywhere and pastel backgrounds as looking machine-made.
 
 ## Evidence on Hand
 

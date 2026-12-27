@@ -12,9 +12,11 @@
   --color-surface-raised: #f3f4f7;
   --color-surface-sunken: #e3e6ec;
   --color-border: #d3d7e0;
-  --color-border-strong: #858b9e;
-  --color-rule: #858b9e;
+  --color-border-strong: #7b8195;
+  --color-rule: #7b8195;
   --color-primary-soft: #dcdaf0;
+  /* The print red is under 4.5:1 as small text on the grey page. */
+  --color-ink-red-text: #b8211f;
   --edge: #c8cdd8;
   --edge-light: rgb(255 255 255 / 0.22);
   --edge-dark: rgb(12 10 40 / 0.4);
@@ -30,6 +32,8 @@
   --color-surface: #1c1f29;
   --color-surface-raised: #272b38;
   --color-surface-sunken: #0c0e13;
+  --color-ink-red-text: var(--color-ink-red);
+  --color-primary-soft: rgb(120 112 230 / 0.2);
   --color-border: #343947;
   --color-border-strong: #777e93;
   --color-rule: #777e93;
@@ -46,6 +50,8 @@
     --color-surface: #1c1f29;
     --color-surface-raised: #272b38;
     --color-surface-sunken: #0c0e13;
+    --color-ink-red-text: var(--color-ink-red);
+    --color-primary-soft: rgb(120 112 230 / 0.2);
     --color-border: #343947;
     --color-border-strong: #777e93;
     --color-rule: #777e93;
@@ -62,7 +68,8 @@
 }
 
 /* App bar: in front of the page. */
-.topbar {
+.topbar,
+.teaching .teach-bar {
   position: relative;
   z-index: 20;
   box-shadow:
@@ -272,7 +279,7 @@
   box-shadow: none;
 }
 .badge.tone-neutral {
-  border-color: transparent;
+  border-color: var(--edge);
   background: var(--color-surface-sunken);
 }
 
@@ -320,4 +327,41 @@ textarea.input,
 .side-items a.active {
   background: var(--color-primary-soft);
   box-shadow: none;
+}
+
+/* Teach: course rows, tiles, stages and figures. */
+.draft-row,
+.course-tile,
+.draft-stage,
+.review-card,
+.stat-tiles {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    var(--shadow-1);
+}
+.draft-row:hover,
+.course-tile:hover {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px var(--color-border-strong),
+    var(--shadow-2);
+}
+.table-scroll {
+  background: var(--color-surface);
+}
+.stage-cells i {
+  border-radius: 2px;
+}
+.stage-cells i:not(.is-done, .is-current) {
+  background: var(--color-surface-sunken);
+}
+.course-stages-dot {
+  border-radius: var(--radius-sm);
+}
+.course-stages .is-done:not(.is-now, .is-live) button {
+  border-top-color: var(--color-primary);
+}
+.course-stages button[aria-current="step"] {
+  background: var(--color-surface);
 }
