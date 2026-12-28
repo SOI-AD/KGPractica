@@ -244,7 +244,13 @@ pub fn project(store: &Store, model: &CourseModel) -> AppResult<Option<ProjectVi
         .iter()
         .find(|v| !v.passed)
         .or(views.last())
-        .map_or(0, |v| u64::from(v.step));
+        .map_or(0, |v| {
+            // A step the schedule has not opened yet does not show its files (ADR-0060).
+            let closed = modules
+                .iter()
+                .any(|m| m.module_id == v.module_id && m.opens_at.is_some());
+            u64::from(v.step) - u64::from(closed)
+        });
     let files = workspace(store, model, current)?;
     Ok(Some(view(project, model, views, files)))
 }

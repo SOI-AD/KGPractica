@@ -180,6 +180,28 @@ impl Loader<'_> {
         loader.check_skills(&course, &modules, &manifest.course_file);
         loader.check_placement(&course, &modules, &manifest.course_file);
         loader.check_project(&course, &modules, &manifest.course_file);
+        if let Some(schedule) = &course.schedule {
+            if let Some(problem) = schedule.problem() {
+                loader.diags.error_at(
+                    codes::SCHEMA,
+                    &manifest.course_file,
+                    "/schedule".to_owned(),
+                    problem,
+                );
+            }
+            if semver::Version::parse(&manifest.minimum_app_version)
+                .is_ok_and(|v| v < crate::schedule::SCHEDULE_SINCE)
+            {
+                loader.diags.error(
+                    codes::SCHEMA,
+                    Some("manifest.json"),
+                    format!(
+                        "a course with a schedule needs minimum_app_version {} or newer",
+                        crate::schedule::SCHEDULE_SINCE
+                    ),
+                );
+            }
+        }
         loader.check_requirements();
 
         // 9: features, all reported together.

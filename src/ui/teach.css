@@ -2058,3 +2058,26 @@ table.gradebook {
   gap: var(--space-2) var(--space-4);
   padding: var(--space-2) 0;
 }
+
+/* When modules open (ADR-0060) */
+.schedule-editor {
+  margin-bottom: var(--space-6);
+}
+.schedule-row,
+.schedule-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+}
+.schedule-row input[type="number"] {
+  width: 7rem;
+}
+.schedule-holidays,
+.schedule-openings {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+.schedule-editor h4 {
+  margin: var(--space-4) 0 var(--space-2);
+}

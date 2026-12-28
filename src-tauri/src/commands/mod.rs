@@ -133,6 +133,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     "hide_draft",
     "show_draft_folder",
     "check_draft",
+    "get_draft_schedule",
+    "set_draft_schedule",
     "draft_solutions",
     "judge_solutions",
     "preview_draft",

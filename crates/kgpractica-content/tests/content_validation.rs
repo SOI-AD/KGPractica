@@ -1302,3 +1302,34 @@ fn quality_asks_for_pictures_that_work() {
     c.write(file, picture.to_string());
     assert!(has(&codes(&c, "m1-basics"), "picture_does_not_work"));
 }
+
+/// ADR-0060: a schedule is checked when the course loads, and older apps are kept out.
+#[test]
+fn schedules_are_validated() {
+    let with = |schedule: Value, app: &str| {
+        let c = Course::new();
+        c.edit_json("course.json", |m| m["schedule"] = schedule);
+        c.edit_json("manifest.json", |m| m["minimum_app_version"] = json!(app));
+        c
+    };
+    let good = json!({"unit": "day", "start_date": "2027-01-04", "time": "09:00",
+        "utc_offset": "+05:30", "days_off": ["sunday"], "holidays": ["2027-01-14"]});
+    let model = with(good.clone(), "0.8.0").load().model.expect("valid");
+    let schedule = model.course.schedule.unwrap();
+    assert!(schedule.every == 1 && schedule.modules_per_opening == 1 && schedule.require_previous);
+
+    assert_rejected(&with(good.clone(), "0.7.3"), "schema_violation");
+    for (field, bad) in [
+        ("unit", json!("minute")),
+        ("every", json!(0)),
+        ("start_date", json!("2027-02-30")),
+        ("holidays", json!(["2027-02-30"])),
+        ("time", json!("9 AM")),
+        ("utc_offset", json!("IST")),
+        ("surprise", json!(1)),
+    ] {
+        let mut schedule = good.clone();
+        schedule[field] = bad;
+        assert_rejected(&with(schedule, "0.8.0"), "schema_violation");
+    }
+}

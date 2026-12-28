@@ -36,6 +36,7 @@ const DEFAULTS: Record<string, Handler> = {
   // The course was already given to Gemini unless a test says otherwise (ADR-0053).
   get_ai_writer: () => ({ course: "gemini", usual: null }),
   get_outline: () => null,
+  get_draft_schedule: () => ({ schedule: null, openings: [] }),
   // Not an SOI-AD owner unless a test says otherwise (ADR-0046).
   list_reviews: () => ({ owner: false, courses: [] }),
   // Setup has recorded the learner's details unless a test says otherwise (ADR-0021).

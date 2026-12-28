@@ -96,6 +96,7 @@ pub async fn get_level_card(
         let model = state
             .models
             .get(state.store_mutex()?, &state.paths, &content_id)?;
+        crate::services::progression::require_open(&*state.store()?, &model, &module_id)?;
         levels::level_card(&model, &module_id, &activity_id)
     })
     .await

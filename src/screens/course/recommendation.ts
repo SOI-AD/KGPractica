@@ -5,7 +5,8 @@ import type { LessonReading } from "../../ipc/bindings/LessonReading";
 /** Practice progress is authoritative. Reading is recommended, never a gate. */
 export function recommendation(progress: CourseProgress, reading: LessonReading[] = []) {
   const next = progress.next;
-  if (next.kind === "done") return null;
+  // Nothing to do now: the course is finished, or its schedule opens the next module later.
+  if (next.kind === "done" || next.kind === "waiting") return null;
   const moduleId = next.module_id;
   if (next.kind === "assessment")
     return {

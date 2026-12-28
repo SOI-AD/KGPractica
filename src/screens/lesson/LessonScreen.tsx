@@ -10,6 +10,7 @@ import type { LessonContextValue } from "../../markdown/context";
 import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
 import { ArrowLeftIcon, ArrowRightIcon, ClockIcon, PencilIcon } from "../../ui/icons";
+import { lockText } from "../course/opening";
 import { useCourseProgress } from "../progress/useCourseProgress";
 import { duration } from "../progress/coursePercent";
 import { LessonView } from "./LessonView";
@@ -36,6 +37,8 @@ export function LessonScreen({ contentId }: { contentId: string }) {
   const lesson = useQuery<Lesson, AppError>({
     queryKey: ["lesson", contentId, moduleId],
     queryFn: () => getLesson(contentId, moduleId),
+    // Not before the schedule opens the module (ADR-0060); it loads by itself then.
+    enabled: !progress.isPending && !status?.opens_at,
   });
   const reading = useLessonReading(contentId);
   const saveReading = useSaveLessonReading(contentId);
@@ -58,6 +61,21 @@ export function LessonScreen({ contentId }: { contentId: string }) {
       onOpenModule: (id: string) => void navigate(routes.lesson(id)),
     };
   }, [lesson.data, outline.data, contentId, moduleId, navigate]);
+
+  if (status?.opens_at)
+    return (
+      <StateView
+        kind="empty"
+        title={`${status.title} isn’t open yet`}
+        actions={
+          <Link className="btn btn-primary" to={routes.course}>
+            Back to the course
+          </Link>
+        }
+      >
+        <p>{lockText(status)}</p>
+      </StateView>
+    );
 
   // The saved place decides which section opens. If it cannot be read, the lesson still opens.
   if (lesson.isPending || reading.isPending)
