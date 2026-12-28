@@ -40,6 +40,12 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.7.3** (upgrade from 0.7.2). No migrations.
+
+- [ ] Start 0.7.2 online after 0.7.3 is published: it offers the update by itself; Install and restart reopens on 0.7.3 with the same XP and answers.
+- [ ] Home, Course, a lesson, a task and a checkpoint show raised panels and buttons, and sunken inputs and locked levels (ADR-0059), in light, dark and high contrast. Nothing has moved.
+- [ ] The same pages look right on Linux.
+
 **New in 0.7.2** (upgrade from 0.7.1). No migrations.
 
 - [ ] Start 0.7.1 online after 0.7.2 is published: it offers the update by itself; Install and restart reopens on 0.7.2 with the same XP and answers.
