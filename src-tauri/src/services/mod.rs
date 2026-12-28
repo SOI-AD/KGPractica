@@ -23,6 +23,7 @@ pub mod levels;
 pub mod profile;
 pub mod progression;
 pub mod projects;
+pub mod real_time;
 pub mod runtime_packs;
 pub mod sender;
 pub mod settings;

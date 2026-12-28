@@ -5,7 +5,7 @@ import { describeError } from "../../app/errors";
 import { routes } from "../../app/routes";
 import type { CourseList } from "../../ipc/bindings/CourseList";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
-import { openingTime } from "../course/opening";
+import { opensWhen } from "../course/opening";
 import { recommendation } from "../course/recommendation";
 import { getAppUpdateStatus, githubStatus } from "../../ipc/commands";
 import { CourseCover } from "../../ui/components/CourseCover";
@@ -52,7 +52,7 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
               ) : waiting ? (
                 <>
                   You are up to date. <strong>{waiting.title}</strong> opens{" "}
-                  {openingTime(waiting.opens_at)}.
+                  {opensWhen(waiting.opens_at)}.
                 </>
               ) : (
                 "You have completed every module of this course. Well done!"

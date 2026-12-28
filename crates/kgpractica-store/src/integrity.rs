@@ -15,6 +15,7 @@ pub const FLAG_KINDS: &[&str] = &[
     "history_rewritten",
     "local_db_modified",
     "local_content_modified",
+    crate::real_time::SCHEDULE_BYPASSED,
 ];
 
 pub struct NewFlag<'a> {
@@ -97,6 +98,14 @@ impl Store {
             return Ok(None);
         }
         let flag_id = tx.last_insert_rowid();
+        if flag.kind == crate::real_time::SCHEDULE_BYPASSED {
+            // Brought back from the fork: it names modules, not a period, so nothing else is void.
+            tx.commit()?;
+            return Ok(self
+                .integrity_flags(content_id)?
+                .into_iter()
+                .find(|f| f.flag_uid == flag.flag_uid));
+        }
         let in_window =
             "(?2 <= started_at AND started_at <= ?3) OR (?2 <= finished_at AND finished_at <= ?3)";
         tx.execute(

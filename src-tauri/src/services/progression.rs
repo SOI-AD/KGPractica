@@ -179,22 +179,23 @@ fn modules_in_order(model: &CourseModel) -> Vec<&Module> {
 /// Progress of every module, in course order, with unlocking applied. A module the placement
 /// test opened (ADR-0026) is unlocked and satisfies prerequisites, without being complete.
 pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgress>> {
-    modules_at(store, model, &clock::now_rfc3339())
+    modules_at(
+        store,
+        model,
+        &clock::format(super::real_time::confirmed(store)?),
+    )
 }
 
 /// When the schedule opens each module, in course order; `None` without a schedule.
-fn openings(
-    store: &Store,
-    model: &CourseModel,
-    now: OffsetDateTime,
-) -> AppResult<Option<Vec<OffsetDateTime>>> {
+fn openings(store: &Store, model: &CourseModel) -> AppResult<Option<Vec<OffsetDateTime>>> {
     let Some(schedule) = &model.course.schedule else {
         return Ok(None);
     };
+    // Joining counts by GitHub's clock too, from the first check (ADR-0061).
     let joined = store
-        .installed_course(&model.manifest.content_id)?
-        .and_then(|c| clock::parse(&c.installed_at))
-        .unwrap_or(now);
+        .course_join(&model.manifest.content_id)?
+        .and_then(|at| clock::parse(&at))
+        .unwrap_or_else(OffsetDateTime::now_utc);
     schedule
         .openings(joined, model.modules.len())
         .map(Some)
@@ -204,6 +205,18 @@ fn openings(
                 "the course schedule is not valid",
             )
         })
+}
+
+/// Modules whose time has not come by GitHub's clock, whether or not work in them has begun.
+pub fn not_yet_due(store: &Store, model: &CourseModel) -> AppResult<Vec<String>> {
+    let now = super::real_time::confirmed(store)?;
+    Ok(openings(store, model)?
+        .into_iter()
+        .flatten()
+        .zip(modules_in_order(model))
+        .filter(|(at, _)| now < *at)
+        .map(|(_, m)| m.descriptor.id.clone())
+        .collect())
 }
 
 /// Refuses a module that the schedule has not opened yet (ADR-0060). The files are on the
@@ -239,7 +252,7 @@ pub fn modules_at(store: &Store, model: &CourseModel, now: &str) -> AppResult<Ve
     let openings = if preview {
         None
     } else {
-        openings(store, model, now)?
+        openings(store, model)?
     };
     let order: Vec<(String, String)> = list
         .iter()

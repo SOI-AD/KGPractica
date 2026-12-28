@@ -23,23 +23,20 @@ export function openingTime(iso: string, now = new Date()): string {
   return `${date} at ${time}`;
 }
 
+/**
+ * For a closed module: its time, or, when this computer's clock is already past it, what it waits
+ * for. Only GitHub's clock opens a module (ADR-0061).
+ */
+export function opensWhen(iso: string, now = new Date()): string {
+  return Date.parse(iso) <= now.getTime()
+    ? "once KGPractica has checked the date online"
+    : openingTime(iso, now);
+}
+
 /** Why a module is closed, and what opens it. */
 export function lockText(m: Timed, now?: Date): string {
   const before = m.waiting_for.join(", ");
   if (m.opens_at)
-    return `Opens ${openingTime(m.opens_at, now)}${before ? `, if you have completed: ${before}` : ""}.`;
+    return `Opens ${opensWhen(m.opens_at, now)}${before ? `, if you have completed: ${before}` : ""}.`;
   return `Opens when you complete: ${before || "the earlier modules"}.`;
-}
-
-/**
- * How long to wait before asking again whether a module has opened; `false` when none is waiting
- * for its time. At most a minute, so a computer that was asleep catches up quickly.
- */
-export function nextOpeningCheck(
-  modules: Pick<Timed, "opens_at">[] | undefined,
-  now = Date.now(),
-): number | false {
-  const times = (modules ?? []).flatMap((m) => (m.opens_at ? [Date.parse(m.opens_at)] : []));
-  if (times.length === 0) return false;
-  return Math.min(60_000, Math.max(1_000, Math.min(...times) - now + 500));
 }

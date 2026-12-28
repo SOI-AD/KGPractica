@@ -6,6 +6,7 @@ import { axe } from "vitest-axe";
 import { course, mockCommands } from "../../test/ipc";
 import { HomeScreen } from "../shell/HomeScreen";
 import { CourseScreen } from "./CourseScreen";
+import { RealTime } from "./RealTime";
 
 /** One finished module, and one that the schedule opens at `opens` (ADR-0060). */
 function mock(opens: Date) {
@@ -88,6 +89,10 @@ function mock(opens: Date) {
         lesson_file: `modules/${m.module_id}/lesson.md`,
       })),
     }),
+    check_course_time: () => ({
+      next_check_seconds: waiting() ? 1 : null,
+      cleared: false,
+    }),
     get_lesson_reading: () => [],
     get_course_outcome: () => ({ outcome: null, skills: [], skills_can_do: 0 }),
     get_project: () => null,
@@ -124,7 +129,12 @@ describe("a course with a schedule", () => {
 
   it("opens the module by itself when its time comes", async () => {
     mock(new Date(Date.now() + 700));
-    show(<CourseScreen course={course()} />);
+    show(
+      <>
+        <RealTime contentId={course().content_id} />
+        <CourseScreen course={course()} />
+      </>,
+    );
     await screen.findByRole("heading", { name: "Day two", level: 2 });
     expect(screen.queryByRole("link", { name: /lesson: Day two/ })).not.toBeInTheDocument();
     await waitFor(

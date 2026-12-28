@@ -35,7 +35,7 @@ import { runtime, runtimeLabel } from "../../runtime/runtimes";
 import { Button } from "../../ui/components/Button";
 import { StateView } from "../../ui/components/StateView";
 import { BookIcon, CheckIcon, LockIcon, QuizIcon } from "../../ui/icons";
-import { lockText, nextOpeningCheck } from "../course/opening";
+import { lockText } from "../course/opening";
 import { useOutline } from "../lesson/useOutline";
 import { useGitHubServices } from "../github/services";
 import { requestSend } from "../submissions/autoSubmit";
@@ -49,10 +49,7 @@ export function useCoursePath(contentId: string) {
   return useQuery<CoursePath, AppError>({
     queryKey: coursePathKey(contentId),
     queryFn: () => getCoursePath(contentId),
-    // Modules open on time without a restart, also offline (ADR-0060).
     networkMode: "always",
-    refetchInterval: (query) => nextOpeningCheck(query.state.data?.modules),
-    refetchIntervalInBackground: true,
   });
 }
 

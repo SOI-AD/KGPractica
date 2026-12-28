@@ -33,6 +33,7 @@ import { AssessmentScreen } from "../assessment/AssessmentScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { HelpSheet } from "../../ui/components/HelpSheet";
 import { HelpScreen } from "../help/HelpScreen";
+import { RealTime } from "../course/RealTime";
 import { IntegrityCheck } from "../progress/IntegrityNotices";
 import { BrandMark } from "../../ui/components/BrandMark";
 import { SaveStatus } from "../submissions/SaveStatus";
@@ -153,6 +154,7 @@ export function Shell({
       )}
       <main className="app-main">
         {!preview && <IntegrityCheck contentId={id} check={checkIntegrity} />}
+        {!preview && <RealTime key={id} contentId={id} />}
         <CoursePackagesNotice contentId={id} />
         <ErrorBoundary
           scope="page"

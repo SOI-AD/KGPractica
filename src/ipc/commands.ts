@@ -15,6 +15,7 @@ import type { SubmitPlan } from "./bindings/SubmitPlan";
 import type { Submitted } from "./bindings/Submitted";
 import type { DraftCheck } from "./bindings/DraftCheck";
 import type { DraftPreview } from "./bindings/DraftPreview";
+import type { CourseTime } from "./bindings/CourseTime";
 import type { DraftSchedule } from "./bindings/DraftSchedule";
 import type { DraftSummary } from "./bindings/DraftSummary";
 import type { Schedule } from "./bindings/Schedule";
@@ -166,6 +167,7 @@ export const COMMAND_NAMES = [
   "submission_preview",
   "submit_work",
   "check_integrity",
+  "check_course_time",
   "check_content_update",
   "prepare_content_update",
   "apply_content_update",
@@ -633,6 +635,11 @@ export function submitWork(
 /** ADR-0014 startup check of the attempt log and course files. Returns flags raised now. */
 export function checkIntegrity(contentId: string): Promise<IntegrityFlag[]> {
   return call<IntegrityFlag[]>("check_integrity", { contentId });
+}
+
+/** Asks GitHub for the time when the course has a schedule (ADR-0061). */
+export function checkCourseTime(contentId: string): Promise<CourseTime> {
+  return call<CourseTime>("check_course_time", { contentId });
 }
 
 /** Looks for newer course content (network). */

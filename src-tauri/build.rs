@@ -75,6 +75,7 @@ const APP_COMMANDS: &[&str] = &[
     "submission_preview",
     "submit_work",
     "check_integrity",
+    "check_course_time",
     "check_content_update",
     "prepare_content_update",
     "apply_content_update",

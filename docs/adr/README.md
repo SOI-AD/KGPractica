@@ -66,6 +66,7 @@ not edited in substance; a later ADR supersedes them.
 | [0058](0058-new-practice-for-weak-skills.md) | New practice for weak skills | Accepted |
 | [0059](0059-depth-in-the-interface.md) | Depth in the interface | Accepted |
 | [0060](0060-scheduled-opening.md) | Modules that open on a schedule | Accepted |
+| [0061](0061-real-time-for-schedules.md) | GitHub's clock opens scheduled modules | Accepted |
 
 ## Open questions
 

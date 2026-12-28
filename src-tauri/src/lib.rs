@@ -141,6 +141,7 @@ pub fn run() {
             commands::submissions::submission_preview,
             commands::submissions::submit_work,
             commands::submissions::check_integrity,
+            commands::submissions::check_course_time,
             commands::updates::check_content_update,
             commands::updates::prepare_content_update,
             commands::updates::apply_content_update,

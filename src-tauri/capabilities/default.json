@@ -80,6 +80,7 @@
     "allow-submission-preview",
     "allow-submit-work",
     "allow-check-integrity",
+    "allow-check-course-time",
     "allow-check-content-update",
     "allow-prepare-content-update",
     "allow-apply-content-update",

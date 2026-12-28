@@ -16,7 +16,8 @@ impl Store {
         Ok(self
             .conn
             .query_row(
-                "SELECT code FROM drafts WHERE content_id = ?1 AND module_id = ?2 AND activity_id = ?3",
+                "SELECT code FROM drafts WHERE content_id = ?1 AND module_id = ?2 AND activity_id = ?3
+                   AND updated_at <> ''",
                 params![content_id, module_id, activity_id],
                 |r| r.get(0),
             )

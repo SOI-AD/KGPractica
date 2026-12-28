@@ -1,6 +1,6 @@
 # 0060 · Modules that open on a schedule
 
-Accepted. Amends ADR-0025 (what opens next) and ADR-0026 (placement).
+Accepted. **Amended by [ADR-0061](0061-real-time-for-schedules.md):** GitHub's clock opens modules, not the computer's. Amends ADR-0025 (what opens next) and ADR-0026 (placement).
 
 Trainers run courses as day-by-day training: one module a day, week or month, or one an hour in a workshop. Until now a module opened as soon as the earlier ones were complete.
 

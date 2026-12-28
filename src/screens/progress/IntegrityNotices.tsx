@@ -13,6 +13,8 @@ const WHAT: Record<string, string> = {
     "Progress data on this computer was changed outside KGPractica, or replaced with an older copy.",
   local_content_modified:
     "Course files on this computer were changed. KGPractica has put the original files back.",
+  schedule_bypassed:
+    "The saved time was changed to open a module before its date. The work done in it was cleared, and the module opens empty on its date.",
 };
 
 function day(rfc3339: string): string {
@@ -21,6 +23,8 @@ function day(rfc3339: string): string {
 }
 
 function consequence(flag: IntegrityFlag): string {
+  if (flag.kind === "schedule_bypassed")
+    return flag.frozen_xp > 0 ? `${flag.frozen_xp} XP from that work does not count.` : "";
   const parts: string[] = [];
   if (flag.voided_assessments > 0) {
     parts.push(

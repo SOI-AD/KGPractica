@@ -22,6 +22,7 @@ export const TEACHER_PROFILE = () => ({
 const DEFAULTS: Record<string, Handler> = {
   learning_view: () => ({ enabled: true, insights: [], plan: [] }),
   check_integrity: () => [],
+  check_course_time: () => ({ next_check_seconds: null, cleared: false }),
   check_course_source: () => ({ status: "verified", checked_at: "2026-01-01T00:00:00Z" }),
   get_course_verification: () => ({ status: "verified", checked_at: "2026-01-01T00:00:00Z" }),
   get_display_settings: () => ({

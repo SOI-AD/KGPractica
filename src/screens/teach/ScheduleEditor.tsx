@@ -327,8 +327,8 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
             </label>
           </div>
           <p className="muted">
-            Modules stay open once they have opened. The app uses each student’s computer clock, so
-            a student who changes the date can open modules early.
+            Each module opens by GitHub’s clock, so changing the computer’s date does not open it.
+            Students need the internet once for each opening. Work in open modules needs none.
           </p>
         </>
       )}

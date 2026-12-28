@@ -312,7 +312,11 @@ fn current(modules: &[PathModule]) -> PathPosition {
 }
 
 pub fn course_path(store: &Store, model: &CourseModel) -> AppResult<CoursePath> {
-    course_path_at(store, model, &clock::now_rfc3339())
+    course_path_at(
+        store,
+        model,
+        &clock::format(super::real_time::confirmed(store)?),
+    )
 }
 
 pub fn course_path_at(store: &Store, model: &CourseModel, now: &str) -> AppResult<CoursePath> {

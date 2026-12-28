@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lockText, nextOpeningCheck, openingTime } from "./opening";
+import { lockText, openingTime } from "./opening";
 
 const now = new Date(2027, 0, 4, 20, 0);
 const at = (...d: [number, number, number, number]) => new Date(...d).toISOString();
@@ -21,13 +21,9 @@ describe("opening times", () => {
     );
   });
 
-  it("asks again at the next opening, and at least every minute", () => {
-    const t = now.getTime();
-    const opens = (ms: number) => ({ opens_at: new Date(t + ms).toISOString() });
-    expect(nextOpeningCheck(undefined, t)).toBe(false);
-    expect(nextOpeningCheck([{ opens_at: null }], t)).toBe(false);
-    expect(nextOpeningCheck([opens(86_400_000), opens(10_000)], t)).toBe(10_500);
-    expect(nextOpeningCheck([opens(86_400_000)], t)).toBe(60_000);
-    expect(nextOpeningCheck([opens(-5_000)], t)).toBe(1_000);
+  it("does not promise a time that this computer's clock has already passed", () => {
+    expect(lockText({ opens_at: at(2027, 0, 4, 9), waiting_for: [] }, now)).toBe(
+      "Opens once KGPractica has checked the date online.",
+    );
   });
 });

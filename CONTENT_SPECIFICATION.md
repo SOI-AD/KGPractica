@@ -139,7 +139,7 @@ Its steps are `project-step` activities (§7), and a project needs at least one 
 }
 ```
 
-`unit` is `hour`, `day`, `week` or `month`. Without `start_date`, the count starts when each learner adds the course. With `"require_previous": false` only the time counts, and prerequisites are ignored.
+`unit` is `hour`, `day`, `week` or `month`. Without `start_date`, the count starts when each learner adds the course. Openings follow GitHub's clock, so each one needs the internet once (ADR-0061). With `"require_previous": false` only the time counts, and prerequisites are ignored.
 
 ## 5. Module descriptor
 

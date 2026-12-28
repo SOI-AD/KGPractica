@@ -37,7 +37,9 @@ Some changes can only come from altering your results outside KGPractica. When K
 - progress data on this computer changed outside KGPractica, or replaced with an older copy;
 - course files on this computer changed, for example answer keys. KGPractica puts the original files back straight away.
 
-A flag has these effects:
+- KGPractica's saved time changed to open a module before its date. The work done in that module is cleared, and the module opens empty on its date. Work in other modules is not affected.
+
+The other flags have these effects:
 
 - **Assessment results from the affected period are void and must be retaken.** The affected period runs from your last clean submission to the moment of detection. Results from before then are kept.
 - **XP earned in that period is frozen:** it is shown struck through and not counted.
