@@ -61,6 +61,8 @@ describe("RegexViz", () => {
       screen.getByText(/group 1 \(year\): \[digit, 4 times\], then '-', then optionally group 2/),
     ).toBeInTheDocument();
     const matches = await screen.findByRole("region", { name: "Matches in the samples" });
+    // The region is there at once; its matches come from the worker.
+    await within(matches).findByText(/Match 1: “2024-12”/);
     const marks = matches.querySelectorAll("mark");
     expect(Array.from(marks, (m) => m.textContent)).toEqual([
       "[match 1: 2024-12]",
