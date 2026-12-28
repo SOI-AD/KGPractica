@@ -21,6 +21,7 @@ ts-rs.workspace = true
 # No default features: remote `$ref` resolution (HTTP/file) must never happen.
 jsonschema = { version = "0.66.0", default-features = false }
 semver = "1.0.28"
+time = { version = "0.3.55", features = ["formatting", "parsing"] }
 regex = "1.13.2"
 dunce = "1.0.5"
 imagesize = "0.15.0"

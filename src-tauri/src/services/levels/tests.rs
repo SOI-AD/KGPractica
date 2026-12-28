@@ -222,3 +222,101 @@ fn placement_is_offered_only_before_the_course_starts() {
     let p = course_path(&store, &model).unwrap().placement;
     assert!(p.available && !p.offered && !p.taken);
 }
+
+/// ADR-0060: the fixture's modules, one a day from 4 January 2027, 9:00 in India (03:30 UTC).
+fn scheduled(require_previous: bool, start: Option<&str>) -> CourseModel {
+    let mut model = fixture();
+    model.course.schedule = Some(
+        serde_json::from_value(json!({
+            "unit": "day", "start_date": start, "time": "09:00", "utc_offset": "+05:30",
+            "require_previous": require_previous,
+        }))
+        .unwrap(),
+    );
+    model
+}
+
+#[test]
+fn a_schedule_opens_modules_at_their_time() {
+    let model = scheduled(false, Some("2027-01-04"));
+    let mut store = Store::open_in_memory(T0).unwrap();
+    let at = |store: &Store, now: &str| course_path_at(store, &model, now).unwrap();
+
+    let before = at(&store, "2027-01-04T03:29:59Z");
+    assert!(before.modules.iter().all(|m| !m.unlocked));
+    assert_eq!(
+        before.current,
+        PathPosition::Waiting {
+            module_id: "m1-basics".into(),
+            module_title: model.modules[0].descriptor.title.clone(),
+            opens_at: "2027-01-04T03:30:00Z".into(),
+        }
+    );
+    let first = at(&store, "2027-01-04T03:30:00Z");
+    assert!(first.modules[0].unlocked && first.modules[0].opens_at.is_none());
+    assert_eq!(
+        first.modules[1].opens_at.as_deref(),
+        Some("2027-01-05T03:30:00Z")
+    );
+    // Only the time counts: the second module opens although the first is not finished.
+    let second = at(&store, "2027-01-05T03:30:00Z");
+    assert!(second.modules[1].unlocked && second.modules[1].waiting_for.is_empty());
+
+    // A checkpoint follows its module, and a started module stays open if the clock goes back.
+    let view =
+        crate::services::assessments::view(&mut store, &model, "m1-basics", "2027-01-01T00:00:00Z")
+            .unwrap();
+    assert!(!view.can_start && view.blocked_reason.unwrap().contains("not open yet"));
+    pass(
+        &mut store,
+        &model,
+        "m1-basics",
+        "mc-1",
+        json!({"kind": "choice", "selected": "a"}),
+    );
+    assert!(at(&store, "2027-01-01T00:00:00Z").modules[0].unlocked);
+}
+
+#[test]
+fn a_schedule_can_also_need_the_module_before() {
+    let model = scheduled(true, Some("2027-01-04"));
+    let store = Store::open_in_memory(T0).unwrap();
+    let path = course_path_at(&store, &model, "2027-02-01T00:00:00Z").unwrap();
+    assert!(path.modules[0].unlocked && !path.modules[1].unlocked);
+    assert_eq!(
+        path.modules[1].waiting_for,
+        [model.modules[0].descriptor.title.clone()]
+    );
+    assert_eq!(path.modules[1].opens_at, None);
+
+    // The placement test skips modules, not days.
+    let record = PlacementRecord {
+        taken_at: T0.into(),
+        placed_module: Some("m2-data".into()),
+        answers: "[]".into(),
+    };
+    store
+        .record_placement(&model.manifest.content_id, &record)
+        .unwrap();
+    let path = course_path_at(&store, &model, "2027-01-04T12:00:00Z").unwrap();
+    assert!(path.modules[0].unlocked && !path.modules[1].unlocked);
+    let path = course_path_at(&store, &model, "2027-01-05T12:00:00Z").unwrap();
+    assert!(path.modules[1].unlocked);
+}
+
+#[test]
+fn closed_modules_are_not_shown_and_previews_open_everything() {
+    let model = scheduled(true, Some("2099-01-01"));
+    let store = Store::open_in_memory(T0).unwrap();
+    let error = progression::require_open(&store, &model, "m1-basics").unwrap_err();
+    assert!(error.message.contains("not open yet"));
+    assert!(progression::require_open(&store, &fixture(), "m2-data").is_ok());
+    let project = crate::services::projects::project(&store, &model)
+        .unwrap()
+        .unwrap();
+    assert!(project.files.is_empty());
+
+    // Starting from joining, the first module is open at once.
+    let joining = scheduled(true, None);
+    assert!(progression::require_open(&store, &joining, "m1-basics").is_ok());
+}

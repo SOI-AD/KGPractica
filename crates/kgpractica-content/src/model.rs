@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::schedule::Schedule;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     pub schema_version: String,
@@ -53,6 +55,9 @@ pub struct Course {
     /// A `project` course is built around its project; each module is a milestone (ADR-0022).
     #[serde(default)]
     pub kind: CourseKind,
+    /// Modules open by themselves at set times (ADR-0060).
+    #[serde(default)]
+    pub schedule: Option<Schedule>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

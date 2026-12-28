@@ -28,6 +28,7 @@ import { GetProgram, HandOffPanel, SendButton, WriterQuestion } from "./AiWriter
 import { ExtraPractice, useProvePractice } from "./ExtraPractice";
 import { LessonPlan, WrittenPlan } from "./LessonPlan";
 import { ReadModule } from "./ReadModule";
+import { ScheduleEditor } from "./ScheduleEditor";
 import { SentStatus, SubmitDialog, useApproval } from "./SubmitCourse";
 import {
   ALL_MODULES,
@@ -472,6 +473,7 @@ function DraftView({
               <p className="muted">You can submit when the AI has finished.</p>
             ) : (
               <div className={draft.sent ? "draft-act" : undefined}>
+                {draft.stage === "course" && <ScheduleEditor id={draft.id} />}
                 {draft.sent && <h3>Send a new version</h3>}
                 <p>
                   Submitting publishes the course in SOI-AD, the GitHub organization that holds your

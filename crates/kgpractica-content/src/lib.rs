@@ -18,6 +18,7 @@ pub mod path_safe;
 pub mod picture;
 pub mod quality;
 pub mod requirements;
+pub mod schedule;
 pub mod schema;
 mod semantic;
 mod tree;

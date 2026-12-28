@@ -102,6 +102,8 @@
     "allow-hide-draft",
     "allow-show-draft-folder",
     "allow-check-draft",
+    "allow-get-draft-schedule",
+    "allow-set-draft-schedule",
     "allow-draft-solutions",
     "allow-judge-solutions",
     "allow-preview-draft",

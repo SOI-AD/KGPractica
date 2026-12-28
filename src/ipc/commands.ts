@@ -15,7 +15,9 @@ import type { SubmitPlan } from "./bindings/SubmitPlan";
 import type { Submitted } from "./bindings/Submitted";
 import type { DraftCheck } from "./bindings/DraftCheck";
 import type { DraftPreview } from "./bindings/DraftPreview";
+import type { DraftSchedule } from "./bindings/DraftSchedule";
 import type { DraftSummary } from "./bindings/DraftSummary";
+import type { Schedule } from "./bindings/Schedule";
 import type { TeachingView } from "./bindings/TeachingView";
 import type { TeachingRecipient } from "./bindings/TeachingRecipient";
 import type { Gradebook } from "./bindings/Gradebook";
@@ -186,6 +188,8 @@ export const COMMAND_NAMES = [
   "hide_draft",
   "show_draft_folder",
   "check_draft",
+  "get_draft_schedule",
+  "set_draft_schedule",
   "draft_solutions",
   "judge_solutions",
   "preview_draft",
@@ -813,6 +817,16 @@ export function showDraftFolder(id: string, earlier = false) {
 
 export function checkDraft(id: string) {
   return call<DraftCheck>("check_draft", { id });
+}
+
+/** When the course's modules open (ADR-0060). */
+export function getDraftSchedule(id: string) {
+  return call<DraftSchedule>("get_draft_schedule", { id });
+}
+
+/** `null` removes the schedule. */
+export function setDraftSchedule(id: string, schedule: Schedule | null) {
+  return call<DraftSchedule>("set_draft_schedule", { id, schedule });
 }
 
 /** The tasks whose solutions can be tried (ADR-0051). */

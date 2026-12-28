@@ -7,6 +7,7 @@ import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import type { LessonReading } from "../../ipc/bindings/LessonReading";
 import type { ModuleProgress } from "../../ipc/bindings/ModuleProgress";
 import type { ModuleSummary } from "../../ipc/bindings/ModuleSummary";
+import { lockText } from "./opening";
 import { recommendation } from "./recommendation";
 import type { PathModule } from "../../ipc/bindings/PathModule";
 import { Button } from "../../ui/components/Button";
@@ -115,7 +116,7 @@ function Stage({
         </p>
         {!m.unlocked && (
           <p className="lock-note">
-            <LockIcon /> Opens when you complete: {m.waiting_for.join(", ")}.
+            <LockIcon /> {lockText(m)}
           </p>
         )}
       </div>
@@ -132,10 +133,12 @@ function Stage({
         </p>
       )}
       <p className="stage-links">
-        <Link className={fresh ? "lesson-first" : undefined} to={routes.lesson(m.module_id)}>
-          <BookIcon /> Read the lesson
-          <span className="visually-hidden">: {m.title}</span>
-        </Link>
+        {!m.opens_at && (
+          <Link className={fresh ? "lesson-first" : undefined} to={routes.lesson(m.module_id)}>
+            <BookIcon /> Read the lesson
+            <span className="visually-hidden">: {m.title}</span>
+          </Link>
+        )}
         {read && (
           <span className={`lesson-read${reading?.completed ? " is-done" : ""}`}>
             {reading?.completed && <CheckIcon />} {read}

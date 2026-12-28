@@ -5,13 +5,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use ts_rs::TS;
 
 use kgpractica_content::diagnostics::ContentDiagnostics;
 use kgpractica_content::limits::MAX_JSON_BYTES;
 use kgpractica_content::loader::{app_version, load_course};
+use kgpractica_content::path_safe;
 use kgpractica_content::quality::{self, QualityReport};
+use kgpractica_content::schedule::{SCHEDULE_SINCE, Schedule};
 use kgpractica_store::Store;
 use kgpractica_store::authored_courses::CourseDraft;
 use kgpractica_store::courses::InstalledCourse;
@@ -321,6 +323,128 @@ pub fn check(draft: &CourseDraft) -> AppResult<DraftCheck> {
     })
 }
 
+/// When a module of a draft opens, for the teacher to look over.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct DraftOpening {
+    pub title: String,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct DraftSchedule {
+    /// `None`: modules open as soon as the earlier ones are complete.
+    pub schedule: Option<Schedule>,
+    /// In course order. For a schedule from joining: for a student who joins now.
+    pub openings: Vec<DraftOpening>,
+}
+
+/// The draft's manifest and course file, and where they are.
+fn course_documents(draft: &CourseDraft) -> AppResult<(PathBuf, Value, PathBuf, Value)> {
+    let unreadable = |what: &str| {
+        AppError::new(
+            ErrorCode::ContentInvalid,
+            format!("{what} could not be read. Check the course first."),
+        )
+    };
+    let root = root(draft)?;
+    let manifest_path = root.join("manifest.json");
+    let manifest = read_json(&manifest_path).ok_or_else(|| unreadable("manifest.json"))?;
+    let course_path = manifest["course_file"]
+        .as_str()
+        .and_then(|file| path_safe::resolve(&root, file).ok())
+        .ok_or_else(|| unreadable("The course file"))?;
+    let course = read_json(&course_path)
+        .filter(Value::is_object)
+        .ok_or_else(|| unreadable("The course file"))?;
+    Ok((manifest_path, manifest, course_path, course))
+}
+
+/// When the draft's modules open (ADR-0060).
+pub fn schedule(draft: &CourseDraft) -> AppResult<DraftSchedule> {
+    let (_, _, _, course) = course_documents(draft)?;
+    let Some(schedule) = course
+        .get("schedule")
+        .and_then(|s| serde_json::from_value::<Schedule>(s.clone()).ok())
+    else {
+        return Ok(DraftSchedule {
+            schedule: None,
+            openings: Vec::new(),
+        });
+    };
+    let root = root(draft)?;
+    let mut modules: Vec<(u64, String)> = course["modules"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|m| {
+            let title = m["path"]
+                .as_str()
+                .and_then(|p| path_safe::resolve(&root, &format!("{p}/module.json")).ok())
+                .and_then(|p| read_json(&p))
+                .and_then(|d| d["title"].as_str().map(str::to_owned));
+            let id = m["id"].as_str().unwrap_or_default().to_owned();
+            (m["order"].as_u64().unwrap_or(u64::MAX), title.unwrap_or(id))
+        })
+        .collect();
+    modules.sort_by_key(|(order, _)| *order);
+    let now = clock::parse(&clock::now_rfc3339());
+    let times = now
+        .and_then(|now| schedule.openings(now, modules.len()))
+        .unwrap_or_default();
+    Ok(DraftSchedule {
+        schedule: Some(schedule),
+        openings: modules
+            .into_iter()
+            .zip(times)
+            .map(|((_, title), at)| DraftOpening {
+                title,
+                at: clock::format(at),
+            })
+            .collect(),
+    })
+}
+
+/// Sets or removes the schedule. Everything else in the course stays as it is.
+pub fn set_schedule(draft: &CourseDraft, schedule: Option<Schedule>) -> AppResult<DraftSchedule> {
+    if let Some(problem) = schedule.as_ref().and_then(Schedule::problem) {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            format!("The schedule was not saved: {problem}."),
+        ));
+    }
+    let (manifest_path, mut manifest, course_path, mut course) = course_documents(draft)?;
+    let write = |path: &Path, value: &Value| -> AppResult<()> {
+        let failed = |_| AppError::new(ErrorCode::Internal, "The schedule could not be saved.");
+        let text = serde_json::to_string_pretty(value)
+            .map_err(|_| AppError::new(ErrorCode::Internal, "The schedule could not be saved."))?;
+        let new = path.with_extension("json.new");
+        fs::write(&new, text + "\n").map_err(failed)?;
+        fs::rename(&new, path).map_err(failed)
+    };
+    match &schedule {
+        Some(s) => {
+            // First the version, so an older app is never offered a schedule it cannot read.
+            let old = manifest["minimum_app_version"]
+                .as_str()
+                .and_then(|v| semver::Version::parse(v).ok());
+            if old.is_none_or(|v| v < SCHEDULE_SINCE) {
+                manifest["minimum_app_version"] = json!(SCHEDULE_SINCE.to_string());
+                write(&manifest_path, &manifest)?;
+            }
+            course["schedule"] = json!(s);
+        }
+        None => {
+            if let Some(course) = course.as_object_mut() {
+                course.remove("schedule");
+            }
+        }
+    }
+    write(&course_path, &course)?;
+    self::schedule(draft)
+}
+
 pub enum Prepared {
     Ready(String),
     Invalid(ContentDiagnostics),
@@ -567,6 +691,49 @@ mod tests {
         let report = check(&w.finished()).unwrap();
         assert!(!report.diagnostics.has_errors());
         assert!(!report.quality.unwrap().findings.is_empty());
+    }
+
+    #[test]
+    fn a_schedule_is_saved_and_removed_without_touching_the_rest() {
+        let w = World::new();
+        let draft = w.finished();
+        let (_, _, path, before) = course_documents(&draft).unwrap();
+        assert_eq!(schedule(&draft).unwrap().schedule, None);
+        let day: Schedule = serde_json::from_value(json!({
+            "unit": "day", "start_date": "2027-01-04", "time": "09:00", "utc_offset": "+05:30"
+        }))
+        .unwrap();
+        let saved = set_schedule(&draft, Some(day.clone())).unwrap();
+        assert_eq!(saved.openings[0].at, "2027-01-04T03:30:00Z");
+        assert_eq!(saved.openings[1].at, "2027-01-05T03:30:00Z");
+        assert!(!check(&draft).unwrap().diagnostics.has_errors());
+
+        // A preview ignores the schedule, so the teacher can see every module.
+        let Prepared::Ready(id) = prepare_preview(&w.services.paths, &draft).unwrap() else {
+            panic!("the scheduled course is valid");
+        };
+        let preview = Services::open_preview(&w.services.paths.data_dir, &id, None).unwrap();
+        let content_id = crate::services::courses::list(&preview.store().unwrap())
+            .unwrap()
+            .active
+            .unwrap();
+        let model = preview
+            .models
+            .get(preview.store_mutex().unwrap(), &preview.paths, &content_id)
+            .unwrap();
+        assert!(model.course.schedule.is_some());
+        let shown = course_path(&preview.store().unwrap(), &model).unwrap();
+        assert!(shown.modules.iter().all(|m| m.unlocked));
+
+        let bad = Schedule {
+            start_date: Some("2027-02-30".into()),
+            ..day
+        };
+        assert!(set_schedule(&draft, Some(bad)).is_err());
+        assert_eq!(schedule(&draft).unwrap(), saved);
+
+        assert_eq!(set_schedule(&draft, None).unwrap().schedule, None);
+        assert_eq!(read_json(&path).unwrap(), before);
     }
 
     #[test]

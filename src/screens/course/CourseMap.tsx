@@ -5,6 +5,7 @@ import type { PathModule } from "../../ipc/bindings/PathModule";
 import { ArrowRightIcon, BookIcon, CheckIcon } from "../../ui/icons";
 import { LevelTrack } from "../level/LevelScreen";
 import { readingText } from "../lesson/useLessonReading";
+import { lockText } from "./opening";
 import type { recommendation } from "./recommendation";
 
 /** The module the learner works on now: the one the recommendation points at, else the first
@@ -15,9 +16,12 @@ export function currentModuleIndex(
 ): number {
   const suggested = modules.findIndex((m) => m.module_id === next?.moduleId);
   if (suggested >= 0) return suggested;
+  const open = modules.findIndex((m) => m.unlocked && !m.complete);
+  if (open >= 0) return open;
+  // Everything open is finished: the module that the schedule opens next (ADR-0060).
   return Math.max(
     0,
-    modules.findIndex((m) => m.unlocked && !m.complete),
+    modules.findIndex((m) => m.opens_at && !m.complete),
   );
 }
 
@@ -82,7 +86,9 @@ export function CurrentModule({
           </div>
         ) : (
           <p className="up-next-lock">
-            Finish {item.waiting_for.join(", ") || "earlier modules"} to unlock.
+            {item.opens_at
+              ? lockText(item)
+              : `Finish ${item.waiting_for.join(", ") || "earlier modules"} to unlock.`}
           </p>
         )}
         {(item.levels.length > 0 || item.checkpoint) && (

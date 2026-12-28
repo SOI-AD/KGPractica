@@ -12,7 +12,15 @@
 6. **Accessible by default:** keyboard operation, readable contrast, scalable text, and reduced motion.
 7. **Content-driven:** screens render course data; they do not assume a Python-specific syllabus.
 
-## 2. Visual direction: Offset Print (0.7, ADR-0047)
+## 2. Visual direction: Offset Print with depth (ADR-0047, ADR-0059)
+
+**Depth (ADR-0059).** `src/ui/elements.css` loads last and gives the elements three heights. Where the older text below differs, this paragraph wins.
+- **Sunken:** text boxes, code editors, locked levels and empty cells, on `--color-surface-sunken` with `--sink`.
+- **Level:** the page, a neutral grey (`#eaecf1`; dark `#11131a`).
+- **Raised:** panels, buttons, answer tiles and level boxes, with a 1px ring (`--edge`) and `--shadow-1`. The one thing that matters most (the current module, the next level, the Continue card) uses `--shadow-2`.
+- A primary button has a lit top edge and goes in when pressed. Gradients are used only for this light on buttons, never on panels or pages.
+- Double frames and cut marks are gone. Corners are 3 to 6px. No gloss, coloured glow or pastel ground.
+- The layer never changes size or position: a border keeps its width, turns transparent and is drawn as a ring, so forced colours still show it.
 
 KGPractica looks like a printed label: flat spot inks on white paper, ruled lines, and square marks, in the KiTE college colours (PRODUCT.md). Progress is something you can count, printed cell by cell. Tokens live in `src/ui/tokens.css`; the shared press layer (top bar, buttons, badges, progress, tabs, markers) is in `src/ui/studio.css`; screens use only tokens.
 
@@ -34,11 +42,11 @@ KGPractica looks like a printed label: flat spot inks on white paper, ruled line
 - **Done is never green.** Green stays for a correct answer, a passed test or a pass mark.
 
 **Paper and rules.**
-- The page is white (dark: `#100e24`). There are no gradients and no page shadows: `--shadow-1` and `--shadow-2` are `none`, and `--shadow-3` is kept only for overlays (dialogs, menus).
+- The page is grey and panels are white, lifted by a small shadow (ADR-0059). `--shadow-3` is kept only for overlays (dialogs, menus).
 - Panels are separated by ink rules: `--rule-thin` 1px, `--rule` 1.5px, `--rule-heavy` 3px, in `--color-rule`.
-- Important blocks get a double frame. The Home continue card has a navy rule with a red keyline inside it; the course card and earned badges use a navy double rule, and course complete a navy double frame.
+- The Home continue card and the current module are single raised panels (ADR-0059). Earned badges use a navy double rule, and course complete a navy double frame.
 - Concept scenes print in three flat inks (navy, red, black ink) with no glows, drop shadows or dotted canvas; messages in a scene keep the feedback colours.
-- Corners are almost square: `--radius-sm` 2px, `--radius-md` and `--radius-lg` 4px, `--radius-xl` 6px. Pills are not used.
+- Corners are small: `--radius-sm` 3px, `--radius-md` 5px, `--radius-lg` and `--radius-xl` 6px. Pills are not used.
 
 **The press sheet (signature).** The course path, the level row, setup steps, Teach course stages and AI-writing progress all use one system of states: a locked or open item is a keyline, the next item has a red frame (with a "Next" tag where there is room), and a done item is solid navy with a drawn tick. Counts are printed as cells, one per item (`LevelCells`, the My skills cells, AI parts), always with the same number written out and a `progressbar` role for screen readers. There are no continuous bars: `ProgressBar` draws cells too, one per item when it is given a count of 40 or fewer (lesson sections), otherwise 20 cells of 5% each (course sidebar, course and project cards, gradebook). Draft rows in Teach show their five stages as cells. Passing a level prints its cell: navy wipes in from the left in 180 ms, only on that change, and at once under reduced motion.
 
@@ -66,7 +74,7 @@ KGPractica looks like a printed label: flat spot inks on white paper, ruled line
 
 **Shell.** The learning app and Teach share the same full-width navy bar. The current section is underlined in `--color-shell-mark`, and Teach is marked by a red-keyline "Teach" label (Teach has no accent of its own).
 
-**Theme and contrast.** Light by default; Settings → Display offers Light, Dark and Same as my computer. Dark keeps the same roles on deep navy (surface `#16143a`, action `#5850d4`, accent text `#b5afff`, red `#ff6a66`). High contrast strengthens rules and text in both themes. All text and control pairs meet WCAG 2.2 AA.
+**Theme and contrast.** Light by default; Settings → Display offers Light, Dark and Same as my computer. Dark keeps the same roles on neutral dark grey (surface `#1c1f29`, action `#5850d4`, accent text `#b5afff`, red `#ff6a66`). High contrast strengthens rules and text in both themes. All text and control pairs meet WCAG 2.2 AA.
 
 **Motion.** Short and purposeful: 150–200ms with `--ease-out` (no bounce). A lesson section slides in when changed. The AI part being written blinks in two flat steps. There is no page-load choreography. Reduced motion stops all of it.
 
@@ -102,7 +110,7 @@ Primary navigation is a top bar (KGPractica mark, then the links below, a "Saved
 ### Home dashboard ("My learning")
 The page fills the first screen at 1366×768 in three bands, then a footer row:
 - A greeting with the name the learner gave at setup (their GitHub name only as a fallback).
-- **Continue card** (white, double-framed): the navy course cover, the course title, its goal, the next step in words ("Next: level 4 of …"), course progress as level cells ("9 of 24 levels done"), and one **Continue** button. Text keeps a readable width (46rem); at 1100px and below the button sits under the text.
+- **Continue card** (white, raised): the navy course cover, the course title, its goal, the next step in words ("Next: level 4 of …"), course progress as level cells ("9 of 24 levels done"), and one **Continue** button. Text keeps a readable width (46rem); at 1100px and below the button sits under the text.
 - **Your progress**: one ruled strip of three display-size numbers: XP (points for practice), modules complete (links to the course), badges with the latest one.
 - **My courses**: one card per installed course (cover, module count, time, level, progress, Start / Resume / Review), and an **Add a course** card.
 - **Footer row** above a thin rule: any app update, and "How KGPractica works".
@@ -122,7 +130,7 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - A banner with the course title, description, facts (modules, time, level, version), progress as level cells, and Continue.
 - Before the course starts, an offer of the placement test (ADR-0026), never required.
 - "Your path": each module is a numbered stage on one road, with title, description, time, "N of M levels done" and state in words (Ready to start, In progress, Complete, Mastered, Locked).
-- Below the banner, the **current module** is one double-framed label: its title, state ("Up next"), facts, "Read the lesson", one primary action (Continue / Start lesson), and its levels as a press sheet ending in the checkpoint (§2): done (solid navy, tick), next (red frame, "Next" tag), open, locked (keyline, not a link). It is the first thing on the page at 1280×800.
+- Below the banner, the **current module** is one raised panel: its title, state ("Up next"), facts, "Read the lesson", one primary action (Continue / Start lesson), and its levels as a press sheet ending in the checkpoint (§2): done (solid navy, tick), next (red frame, "Next" tag), open, locked (keyline, not a link). It is the first thing on the page at 1280×800.
 - The path lists every module once. The current module keeps only its heading row there ("You are here", with a link up to the label), so its levels are never shown twice. Every marker is named for screen readers ("Level 2: Types, your next level").
 - Each stage links to its whole lesson.
 - The banner shows the course version and **Check for updates**. Pressing it opens the same update panel as Settings, right there: it checks GitHub for a newer release (only when pressed), and offers to review and apply it. Progress is never changed, and the previous version is kept.
@@ -130,6 +138,8 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - Permit review of completed modules.
 - Do not block a learner from revisiting content.
 - If progression rules exist, explain the requirement for unlocking the next item.
+
+**Schedules (ADR-0060).** A module whose time has not come is locked and says when it opens ("Opens tomorrow at 9:00 AM"). It opens by itself while the app is running. When everything open is finished, Home says "You are up to date" and names the next opening.
 
 ### Lesson viewer
 - Lessons, practice and checkpoints share a **course layout**: the course contents on the left (each module's Lesson / Practice / Checkpoint, current step marked, ticks for done, course progress on top). Below 1200 px it folds into a "Course contents" button.

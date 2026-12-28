@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation, useParams } from "react-router";
@@ -19,9 +18,9 @@ import {
   PencilIcon,
   QuizIcon,
 } from "../../ui/icons";
+import { lockText } from "../course/opening";
 import { coursePercent } from "../progress/coursePercent";
-import { getCoursePath } from "../../ipc/commands";
-import { coursePathKey } from "../level/LevelScreen";
+import { useCoursePath } from "../level/LevelScreen";
 import { useCourseProgress } from "../progress/useCourseProgress";
 import { useLessonReading } from "./useLessonReading";
 import { useOutline } from "./useOutline";
@@ -87,10 +86,7 @@ export function CourseLayout({
   const outline = useOutline(course.content_id);
   const progress = useCourseProgress(course.content_id);
   // Which checkpoints are open: only after every level of the module is done (ADR-0025).
-  const path = useQuery({
-    queryKey: coursePathKey(course.content_id),
-    queryFn: () => getCoursePath(course.content_id),
-  });
+  const path = useCoursePath(course.content_id);
   const reading = useLessonReading(course.content_id);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [drawer, setDrawer] = useState(false);
@@ -139,18 +135,26 @@ export function CourseLayout({
               {expanded && (
                 <ul id={listId} className="side-items">
                   <li>
-                    <NavLink to={routes.lesson(m.id)} end onClick={() => setDrawer(false)}>
-                      <BookIcon />
-                      <span>Lesson</span>
-                      <Status
-                        done={
-                          p?.complete ||
-                          reading.data?.some((r) => r.module_id === m.id && r.completed) ||
-                          false
-                        }
-                        locked={false}
-                      />
-                    </NavLink>
+                    {p?.opens_at ? (
+                      <span className="side-locked" title={lockText(p)}>
+                        <BookIcon />
+                        <span>Lesson</span>
+                        <Status done={false} locked />
+                      </span>
+                    ) : (
+                      <NavLink to={routes.lesson(m.id)} end onClick={() => setDrawer(false)}>
+                        <BookIcon />
+                        <span>Lesson</span>
+                        <Status
+                          done={
+                            p?.complete ||
+                            reading.data?.some((r) => r.module_id === m.id && r.completed) ||
+                            false
+                          }
+                          locked={false}
+                        />
+                      </NavLink>
+                    )}
                   </li>
                   {m.activity_count > 0 &&
                     (locked ? (
