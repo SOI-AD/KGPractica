@@ -40,6 +40,11 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.8.1** (upgrade from 0.8.0). No migrations, no native changes.
+
+- [ ] Start 0.8.0 online after 0.8.1 is published: it offers the update by itself; Install and restart reopens on 0.8.1 with the same XP and answers.
+- [ ] Teach → a course → Submit: the choices under "When modules open" are readable, and without a schedule the Submit button is visible without scrolling. With a schedule, the dates stand beside the settings in a wide window and below them in a narrow one.
+
 **New in 0.8.0** (upgrade from 0.7.3). Migration 0012 runs on first start.
 
 - [ ] Start 0.7.3 online after 0.8.0 is published: it offers the update by itself; Install and restart reopens on 0.8.0 with the same XP and answers.
