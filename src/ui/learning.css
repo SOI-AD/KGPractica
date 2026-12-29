@@ -18,7 +18,7 @@
 .teaching h1 {
   margin: 1.5rem 0 1rem;
 }
-.teaching input {
+.teaching input:where(:not([type="radio"], [type="checkbox"])) {
   width: 100%;
   padding: 0.7rem 1rem;
   background: var(--color-surface);

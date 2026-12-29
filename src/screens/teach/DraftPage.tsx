@@ -472,23 +472,27 @@ function DraftView({
             {writing ? (
               <p className="muted">You can submit when the AI has finished.</p>
             ) : (
-              <div className={draft.sent ? "draft-act" : undefined}>
+              <>
                 {draft.stage === "course" && <ScheduleEditor id={draft.id} />}
-                {draft.sent && <h3>Send a new version</h3>}
-                <p>
-                  Submitting publishes the course in SOI-AD, the GitHub organization that holds your
-                  college’s courses. Students can open it at once, marked as not verified, until a
-                  colleague who manages SOI-AD approves it.
-                </p>
-                <div className="btn-row">
-                  <Button
-                    variant={draft.sent ? "secondary" : "primary"}
-                    onClick={() => setSubmitting(true)}
-                  >
-                    {draft.sent ? "Submit a new version…" : "Submit…"}
-                  </Button>
-                </div>
-              </div>
+                <section className="submit-act" aria-labelledby="submit-title">
+                  <h3 id="submit-title">
+                    {draft.sent ? "Send a new version" : "Submit for approval"}
+                  </h3>
+                  <p>
+                    Submitting publishes the course in SOI-AD, the GitHub organization that holds
+                    your college’s courses. Students can open it at once, marked as not verified,
+                    until a colleague who manages SOI-AD approves it.
+                  </p>
+                  <div className="btn-row">
+                    <Button
+                      variant={draft.sent ? "secondary" : "primary"}
+                      onClick={() => setSubmitting(true)}
+                    >
+                      {draft.sent ? "Submit a new version…" : "Submit…"}
+                    </Button>
+                  </div>
+                </section>
+              </>
             )}
           </>
         );

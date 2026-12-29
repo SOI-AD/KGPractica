@@ -2059,25 +2059,114 @@ table.gradebook {
   padding: var(--space-2) 0;
 }
 
-/* When modules open (ADR-0060) */
-.schedule-editor {
-  margin-bottom: var(--space-6);
+/* Teach → Submit: where the last version stands, when modules open, then sending. */
+.draft-sent + .schedule-editor,
+.draft-sent + .submit-act,
+.schedule-editor + .submit-act {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
 }
-.schedule-row,
-.schedule-days {
+.submit-act p {
+  margin: 0;
+}
+
+/* When modules open (ADR-0060) */
+.schedule-form .choice {
+  margin: 0;
+}
+.schedule-form .choice input {
+  flex: none;
+  margin: 0;
+}
+.schedule-form .choice label {
+  font-weight: 500;
+}
+.schedule-form .choice:has(input:checked) {
+  border-color: var(--color-primary);
+}
+.schedule-form fieldset {
+  min-width: 0;
+}
+/* Two choices side by side; a legend is no flex or grid item, so it stays above them. */
+fieldset.schedule-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-3);
+  max-width: 48rem;
+}
+.schedule-form legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+.schedule-settings {
+  max-width: 48rem;
+}
+.schedule-settings > .choice + p {
+  margin: var(--space-3) 0 0;
+}
+.schedule-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-2) var(--space-4);
 }
-.schedule-row input[type="number"] {
-  width: 7rem;
+.schedule-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
 }
-.schedule-holidays,
-.schedule-openings {
+.schedule-row input {
+  width: 11rem;
+}
+.schedule-row input[type="number"] {
+  width: 8rem;
+}
+.schedule-row .select {
+  min-width: 9rem;
+}
+.schedule-row .btn {
+  min-height: 2.8rem;
+}
+.schedule-holidays {
   margin: 0;
   padding-left: var(--space-6);
 }
+.schedule-dates {
+  margin-top: var(--space-5);
+}
+.schedule-openings {
+  max-width: 48rem;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.schedule-openings li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  max-width: none;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
 .schedule-editor h4 {
-  margin: var(--space-4) 0 var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+/* With room, the dates stand beside the settings that make them. */
+@media (min-width: 1100px) {
+  .schedule-form:has(> .schedule-dates) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--space-8);
+  }
+  .schedule-form > * {
+    grid-column: 1;
+  }
+  .schedule-form > .schedule-dates {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 0;
+  }
 }

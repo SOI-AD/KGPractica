@@ -120,12 +120,13 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
 
   return (
     <form
+      className="schedule-form"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) save.mutate();
       }}
     >
-      <fieldset className="field">
+      <fieldset className="field schedule-choices">
         <legend className="visually-hidden">When modules open</legend>
         <div className="choice">
           <input
@@ -156,7 +157,7 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
       </fieldset>
 
       {on && (
-        <>
+        <div className="schedule-settings">
           <div className="schedule-row">
             <div className="field">
               <label htmlFor={`${uid}-per`}>Modules to open</label>
@@ -193,7 +194,7 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
             </div>
           </div>
 
-          <fieldset className="field">
+          <fieldset className="field schedule-choices">
             <legend>Starting</legend>
             <div className="choice">
               <input
@@ -330,7 +331,7 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
             Each module opens by GitHub’s clock, so changing the computer’s date does not open it.
             Students need the internet once for each opening. Work in open modules needs none.
           </p>
-        </>
+        </div>
       )}
 
       <div className="btn-row">
@@ -348,12 +349,12 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
       {save.isError && <p role="alert">{save.error.message}</p>}
 
       {on && !changed && saved.openings.length > 0 && (
-        <>
+        <div className="schedule-dates">
           <h4>{joining ? "For a student who joins now" : "Opening dates"}</h4>
           <ol className="schedule-openings">
             {shown.map((o, i) => (
               <li key={i}>
-                {o.title}: {openingTime(o.at)}
+                <span>{o.title}:</span> <span className="muted">{openingTime(o.at)}</span>
               </li>
             ))}
           </ol>
@@ -367,7 +368,7 @@ function ScheduleForm({ id, saved }: { id: string; saved: DraftSchedule }) {
               {all ? "Show fewer" : `Show all ${String(saved.openings.length)}`}
             </button>
           )}
-        </>
+        </div>
       )}
     </form>
   );
