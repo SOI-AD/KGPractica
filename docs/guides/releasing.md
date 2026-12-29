@@ -40,6 +40,12 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.8.2** (upgrade from 0.8.1). No migrations, no native changes.
+
+- [ ] Start 0.8.1 online after 0.8.2 is published: it offers the update by itself; Install and restart reopens on 0.8.2 with the same XP and answers.
+- [ ] Teach → a course with protected submissions: the gradebook loads, and Refresh is faster than the first load and still shows newly sent work.
+- [ ] A lesson with a Python example → Try it, wait a few seconds, Run: the output appears without a long "Starting Python…".
+
 **New in 0.8.1** (upgrade from 0.8.0). No migrations, no native changes.
 
 - [ ] Start 0.8.0 online after 0.8.1 is published: it offers the update by itself; Install and restart reopens on 0.8.1 with the same XP and answers.
