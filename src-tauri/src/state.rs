@@ -56,6 +56,8 @@ pub struct Services {
     pub models: crate::services::lessons::ModelCache,
     pub github: crate::services::github::GitHubState,
     pub updates: crate::services::content_update::PendingUpdates,
+    /// Student files the gradebook has already downloaded (ADR-0033).
+    pub gradebook_files: crate::commands::gradebook::BlobCache,
     /// The AI job that writes a course (ADR-0045).
     pub writer: Arc<crate::services::course_ai::Writer>,
     store: Result<Mutex<Store>, String>,
@@ -120,6 +122,7 @@ impl Services {
             git,
             models: Default::default(),
             updates: Default::default(),
+            gradebook_files: Default::default(),
             writer: Default::default(),
             github: crate::services::github::GitHubState::new(tokens),
             store,

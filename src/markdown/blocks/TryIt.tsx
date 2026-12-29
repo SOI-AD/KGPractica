@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CodeEditor } from "../../activities/coder/CodeEditor";
 import type { CodeEditorHandle } from "../../activities/coder/CodeEditor";
 import { explainPythonError } from "../../runtime/errors";
@@ -27,6 +27,14 @@ export function TryIt({ source, onClose }: { source: string; onClose: () => void
   const [error, setError] = useState<string | null>(null);
   const titleId = useId();
   const stdinId = useId();
+
+  useEffect(() => {
+    // Load Python while the learner reads the example. No code runs until they press Run.
+    services
+      .python()
+      .start()
+      .catch(() => undefined);
+  }, [services]);
 
   async function run() {
     setError(null);

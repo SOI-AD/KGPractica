@@ -24,6 +24,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Mutex;
 use tauri::State;
 use ts_rs::TS;
 
@@ -36,6 +37,8 @@ const MAX_EVENTS: usize = 1_500;
 const MAX_TREE: usize = 3_000;
 const MAX_ATTEMPTS: usize = 2_000;
 const WORKERS: usize = 8;
+/// Memory the downloaded files may use before the cache starts again.
+const MAX_CACHE: usize = 64 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------------------------
 // IPC types
@@ -321,9 +324,47 @@ fn small(v: &Value) -> u32 {
 // ---------------------------------------------------------------------------------------------
 // GitHub access
 
+/// Files already downloaded from forks, by repository and object ID. Git names a file by its
+/// contents, so an entry can never be out of date: a student's new submission has new IDs.
+/// Bytes are kept as GitHub sent them (protected files stay encrypted), in memory only, until
+/// the app closes. Every command still checks access with GitHub before it reads from here.
+#[derive(Default)]
+pub struct BlobCache {
+    inner: Mutex<Cached>,
+}
+
+#[derive(Default)]
+struct Cached {
+    files: HashMap<(String, String), Vec<u8>>,
+    size: usize,
+}
+
+impl BlobCache {
+    fn get(&self, repo: &str, oid: &str) -> Option<Vec<u8>> {
+        let cached = self.inner.lock().ok()?;
+        cached
+            .files
+            .get(&(repo.to_owned(), oid.to_owned()))
+            .cloned()
+    }
+
+    fn put(&self, repo: &str, oid: &str, bytes: &[u8]) {
+        let Ok(mut cached) = self.inner.lock() else {
+            return;
+        };
+        if cached.size + bytes.len() > MAX_CACHE {
+            *cached = Cached::default();
+        }
+        let key = (repo.to_owned(), oid.to_owned());
+        let old = cached.files.insert(key, bytes.to_vec());
+        cached.size = cached.size + bytes.len() - old.map_or(0, |b| b.len());
+    }
+}
+
 struct Client<'a> {
     http: &'a dyn GitHubHttp,
     token: &'a str,
+    cache: &'a BlobCache,
 }
 
 impl Client<'_> {
@@ -340,10 +381,13 @@ impl Client<'_> {
         Ok(r.body)
     }
 
-    /// A blob's bytes by its object ID.
+    /// A blob's bytes by its object ID, downloaded once.
     fn blob(&self, repo: &str, oid: &str) -> Option<Vec<u8>> {
         if oid.len() != 40 || !oid.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
+        }
+        if let Some(bytes) = self.cache.get(repo, oid) {
+            return Some(bytes);
         }
         let r = self
             .http
@@ -360,7 +404,11 @@ impl Client<'_> {
         let bytes = STANDARD
             .decode(r.body["content"].as_str()?.replace('\n', ""))
             .ok()?;
-        (bytes.len() <= MAX_BLOB).then_some(bytes)
+        if bytes.len() > MAX_BLOB {
+            return None;
+        }
+        self.cache.put(repo, oid, &bytes);
+        Some(bytes)
     }
 }
 
@@ -1255,6 +1303,7 @@ pub async fn course_gradebook(
         let client = Client {
             http: &http,
             token: &token,
+            cache: &state.gradebook_files,
         };
         let user = github::current_user(&http, &token)?;
         if user.id != account {
@@ -1287,6 +1336,7 @@ pub async fn student_detail(
         let client = Client {
             http: &http,
             token: &token,
+            cache: &state.gradebook_files,
         };
         let user = github::current_user(&http, &token)?;
         if user.id != account {

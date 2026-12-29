@@ -196,6 +196,8 @@ describe("content blocks", () => {
       "print(name)",
     );
     expect(within(panel).getByRole("button", { name: "Run" })).toBeInTheDocument();
+    // Python loads as soon as the panel opens, but no code runs before Run.
+    expect(start).toHaveBeenCalledTimes(1);
     expect(run).not.toHaveBeenCalled();
     await userEvent.click(within(panel).getByRole("button", { name: "Run" }));
     expect(run).toHaveBeenCalledWith({

@@ -15,6 +15,9 @@ struct Fake {
     recipient: String,
     blobs: HashMap<String, Vec<u8>>,
     graphql_calls: Mutex<Vec<String>>,
+    /// Object IDs downloaded, in order.
+    downloads: Mutex<Vec<String>>,
+    cache: BlobCache,
     /// Leave the second checkpoint log record out of the fork, as if it was deleted.
     gap: bool,
 }
@@ -61,6 +64,8 @@ fn fake(permission: &'static str, protected: bool) -> (Fake, Identity) {
             recipient: public.to_string(),
             blobs,
             graphql_calls: Mutex::new(vec![]),
+            downloads: Mutex::new(vec![]),
+            cache: BlobCache::default(),
             gap: false,
         },
         key,
@@ -94,6 +99,7 @@ impl GitHubHttp for Fake {
         body: Option<Body>,
     ) -> AppResult<ApiResponse> {
         if let Some((_, id)) = url.split_once("/git/blobs/") {
+            self.downloads.lock().unwrap().push(id.to_owned());
             return Ok(match self.blobs.get(id) {
                 Some(b) => ApiResponse {
                     status: 200,
@@ -177,7 +183,39 @@ fn client(f: &Fake) -> Client<'_> {
     Client {
         http: f,
         token: "token",
+        cache: &f.cache,
     }
+}
+
+#[test]
+fn unchanged_files_are_downloaded_once() {
+    let (mut f, key) = fake("WRITE", true);
+    let load = |f: &Fake| gradebook(&client(f), 1, "trainer/dispatch", Some(key.clone())).unwrap();
+    let first = load(&f);
+    let downloaded = f.downloads.lock().unwrap().len();
+    assert!(downloaded > 0);
+    let second = load(&f);
+    assert_eq!(f.downloads.lock().unwrap().len(), downloaded);
+    assert_eq!(format!("{first:?}"), format!("{second:?}"));
+
+    // A reader who loses access is refused, whatever was downloaded before.
+    f.permission = "READ";
+    assert!(gradebook(&client(&f), 1, "trainer/dispatch", None).is_err());
+}
+
+#[test]
+fn the_file_cache_keeps_ciphertext_apart_by_fork_and_stays_within_its_limit() {
+    let cache = BlobCache::default();
+    cache.put("asha/dispatch", &oid(1), b"sealed");
+    assert_eq!(cache.get("asha/dispatch", &oid(1)).unwrap(), b"sealed");
+    assert!(cache.get("bala/dispatch", &oid(1)).is_none());
+    // The same file twice is counted once.
+    cache.put("asha/dispatch", &oid(1), b"sealed");
+    assert_eq!(cache.inner.lock().unwrap().size, 6);
+    // Going over the limit starts again instead of growing.
+    cache.put("asha/dispatch", &oid(2), &vec![0; MAX_CACHE]);
+    assert!(cache.get("asha/dispatch", &oid(1)).is_none());
+    assert_eq!(cache.inner.lock().unwrap().size, MAX_CACHE);
 }
 
 #[test]
