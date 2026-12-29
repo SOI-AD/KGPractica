@@ -54,6 +54,7 @@ pub async fn get_lesson(
         let model = state
             .models
             .get(state.store_mutex()?, &state.paths, &content_id)?;
+        crate::services::progression::require_open(&*state.store()?, &model, &module_id)?;
         lessons::lesson(&model, &module_id)
     })
     .await

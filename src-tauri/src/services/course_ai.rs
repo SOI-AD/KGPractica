@@ -141,6 +141,15 @@ pub enum AiWork {
         #[serde(default)]
         after: Option<String>,
     },
+    /// Extra exercises for weak skills (ADR-0058): writes what is missing, and corrects the ones
+    /// in `solutions`, whose answer did not work.
+    Practice {
+        #[serde(default)]
+        solutions: Vec<FailedSolution>,
+        /// How often KGPractica has already asked for corrections by itself.
+        #[serde(default)]
+        round: u32,
+    },
     /// `solutions` are the tasks whose model solution failed; the rest is found again here.
     Fix {
         #[serde(default)]
@@ -153,6 +162,8 @@ pub enum AiWork {
 #[ts(export)]
 pub struct FailedSolution {
     pub module: String,
+    #[serde(default)]
+    pub task: String,
     pub message: String,
 }
 
@@ -169,6 +180,7 @@ pub enum AiStepKind {
     Assemble,
     Fix,
     Change,
+    Practice,
 }
 
 /// What the teacher can do about a failed job.
@@ -563,6 +575,19 @@ fn run(
             }
             job.all(&steps, Some(&plan))
         }
+        AiWork::Practice { solutions, .. } => {
+            if !remaining.is_empty() {
+                return Err(refuse("Finish writing the course first.").into());
+            }
+            let mut steps: Vec<Step> = course.practice_to_fix(&plan, solutions);
+            if solutions.is_empty() {
+                steps = (0..plan.modules.len())
+                    .filter(|i| !course.practice_missing(&plan.modules[*i]).is_empty())
+                    .map(|i| Step::Practice(i, Vec::new()))
+                    .collect();
+            }
+            job.all(&steps, Some(&plan))
+        }
         AiWork::Fix { solutions } => {
             if !remaining.is_empty() {
                 return Err(refuse("Finish writing the course first.").into());
@@ -658,6 +683,7 @@ fn kind(step: &Step) -> AiStepKind {
         Step::Assemble => AiStepKind::Assemble,
         Step::Fix(..) => AiStepKind::Fix,
         Step::Change(..) | Step::ChangeEach(..) => AiStepKind::Change,
+        Step::Practice(..) => AiStepKind::Practice,
     }
 }
 
@@ -749,7 +775,7 @@ impl Job<'_> {
         };
         let stamp = stamp();
         self.course.save(&files, &stamp)?;
-        if matches!(step, Step::Fix(..)) || step.is_change() {
+        if matches!(step, Step::Fix(..) | Step::Practice(..)) || step.is_change() {
             self.course.save(&self.course.refresh_features()?, &stamp)?;
         }
         self.writer.update(|p| {
@@ -1037,6 +1063,18 @@ pub struct OutlineView {
     pub assumptions: Vec<String>,
     /// Extra Python packages. KGPractica cannot prepare their safety list itself.
     pub packages: Vec<String>,
+    /// Modules that can have extra exercises (ADR-0058), and those that have them all.
+    pub practice_planned: u32,
+    pub practice_written: u32,
+}
+
+/// Takes extra exercises that could not be corrected out of the course: (module, exercise).
+pub fn drop_practice(folder: &Path, tasks: &[(String, String)]) -> AppResult<()> {
+    let course = Course {
+        folder,
+        staging: folder,
+    };
+    course.drop_practice(tasks, &stamp())
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -1074,7 +1112,18 @@ pub fn outline_view(folder: &Path) -> AppResult<Option<OutlineView>> {
             written: !remaining.iter().any(|s| s.module() == Some(i)),
         })
         .collect();
+    let can: Vec<_> = plan
+        .modules
+        .iter()
+        .filter(|m| !steps::practice_skills(m).is_empty())
+        .collect();
+    let have = can
+        .iter()
+        .filter(|m| course.practice_missing(m).is_empty())
+        .count();
     Ok(Some(OutlineView {
+        practice_planned: u32::try_from(can.len()).unwrap_or(u32::MAX),
+        practice_written: u32::try_from(have).unwrap_or(u32::MAX),
         outcome: plan.course.outcome,
         project: plan.project.map(|p| format!("{}: {}", p.title, p.summary)),
         modules,

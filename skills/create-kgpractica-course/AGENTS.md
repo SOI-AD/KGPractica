@@ -21,6 +21,7 @@ There is no sample course here. The small examples in the guides show **how a fi
 | 3. Finish the course | `steps/3-finish.md` | `authoring/blueprint.json`, `guide/files.md`, everything in `course/` |
 | 4. Fix what the check found | `steps/4-fix.md` | the report, the files it names |
 | 5. Change what the teacher asks | `steps/5-revise.md` | the request, `authoring/blueprint.json`, the affected files |
+| 6. Extra practice (only when asked) | `steps/6-practice.md` | `authoring/blueprint.json`, the module's `lesson.md` and `activities.json`, `guide/tasks.md` |
 
 **Read each guide once.** What you have already read in this session, you do not read again for the next module. In `guide/tasks.md` and `guide/visuals.md` you need only the introduction and the parts about the types that your module uses. Open `references/` only when the guide does not answer a question about the format.
 

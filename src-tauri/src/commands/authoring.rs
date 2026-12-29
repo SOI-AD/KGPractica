@@ -9,10 +9,14 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+use kgpractica_content::schedule::Schedule;
+
 use crate::commands::check_len;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fsutil::remove_tree;
-use crate::services::authoring::{self, DraftCheck, DraftPreview, DraftSummary, Prepared};
+use crate::services::authoring::{
+    self, DraftCheck, DraftPreview, DraftSchedule, DraftSummary, Prepared,
+};
 use crate::services::solutions::{self, SolutionAnswer, SolutionTask};
 use crate::state::{AppPaths, AppState};
 
@@ -144,6 +148,42 @@ pub async fn check_draft(state: State<'_, AppState>, id: String) -> AppResult<Dr
             authoring::find(&store, &id)?
         };
         authoring::check(&draft)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn get_draft_schedule(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<DraftSchedule> {
+    check_len(&id, "the course", 64)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        let draft = {
+            let store = state.store()?;
+            authoring::find(&store, &id)?
+        };
+        authoring::schedule(&draft)
+    })
+    .await
+}
+
+/// `schedule: null` removes it (ADR-0060).
+#[tauri::command]
+pub async fn set_draft_schedule(
+    state: State<'_, AppState>,
+    id: String,
+    schedule: Option<Schedule>,
+) -> AppResult<DraftSchedule> {
+    check_len(&id, "the course", 64)?;
+    let state = state.inner().clone();
+    blocking(move || {
+        let draft = {
+            let store = state.store()?;
+            authoring::find(&store, &id)?
+        };
+        authoring::set_schedule(&draft, schedule)
     })
     .await
 }

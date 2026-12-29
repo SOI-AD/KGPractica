@@ -71,6 +71,8 @@ const outline = (written: boolean[]): OutlineView => ({
   left_out: ["Recursion: no time"],
   assumptions: ["I planned 6 hours."],
   packages: [],
+  practice_planned: 0,
+  practice_written: 0,
   modules: written.map((w, i) => ({
     id: `m${String(i + 1)}-x`,
     title: `Module ${String(i + 1)}`,

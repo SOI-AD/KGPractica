@@ -440,3 +440,43 @@ fn tdd_harness_is_separate_from_the_view() {
     let r = submit(&mut store, &model, submission("m1-basics", "rx-1", rx, 0)).unwrap();
     assert!(r.outcome.passed);
 }
+
+#[test]
+fn extra_practice_is_scored_without_xp_or_module_progress() {
+    let mut model = fixture();
+    let m = &mut model.modules[0];
+    let mut extra = m
+        .activities
+        .iter()
+        .find(|a| a.kind == "predict-output")
+        .unwrap()
+        .clone();
+    extra.id = "m1-extra-a".into();
+    extra.data["id"] = json!("m1-extra-a");
+    let output = extra.data["expected_output"].clone();
+    m.practice.push(kgpractica_content::model::Practice {
+        skill: "loops".into(),
+        activity: extra,
+    });
+    let id = m.descriptor.id.clone();
+    let mut store = Store::open_in_memory(NOW).unwrap();
+    let view = practice_activity(&store, &model, &id, "m1-extra-a").unwrap();
+    assert_eq!(view.activities.len(), 1);
+    assert!(
+        !view.activities[0]
+            .data
+            .to_string()
+            .contains("expected_output")
+    );
+    // A level is not an extra exercise, and the module's list does not show extra ones.
+    assert!(practice_activity(&store, &model, &id, "mc-1").is_err());
+    let all = module_activities(&store, &model, &id).unwrap().activities;
+    assert!(!all.iter().any(|a| a.id == "m1-extra-a"));
+
+    let answer = json!({"kind": "predicted_output", "output": output});
+    let result = submit(&mut store, &model, submission(&id, "m1-extra-a", answer, 0)).unwrap();
+    assert!(result.outcome.passed && result.progress.passed);
+    assert_eq!(store.xp_total(&model.manifest.content_id).unwrap(), 0);
+    let modules = progression::modules(&store, &model).unwrap();
+    assert!(modules.iter().all(|m| m.activities_passed == 0));
+}

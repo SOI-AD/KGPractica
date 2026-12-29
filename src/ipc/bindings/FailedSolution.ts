@@ -3,4 +3,4 @@
 /**
  * Found by running a solution (ADR-0051).
  */
-export type FailedSolution = { module: string, message: string, };
+export type FailedSolution = { module: string, task: string, message: string, };

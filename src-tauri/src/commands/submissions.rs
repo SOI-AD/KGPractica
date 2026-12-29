@@ -13,9 +13,10 @@ use kgpractica_store::submissions::{SubmissionRecord, SyncOperation};
 use crate::commands::github::current_account;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::services::fork::fork_dir;
-use crate::services::github::not_connected;
+use crate::services::github::{GitHubHttp, HttpGitHub, not_connected};
 use crate::services::integrity::{self, Sealer};
 use crate::services::lessons;
+use crate::services::real_time::{self, CourseTime};
 use crate::services::snapshot;
 use crate::services::submission::{
     self, SubmissionPreview, SubmitEnv, SubmitOutcome, SubmitProgress,
@@ -150,6 +151,31 @@ fn local_check(
         state.models.forget(content_id);
     }
     Ok(flags)
+}
+
+/// Asks GitHub for the time when the course has a schedule (ADR-0061). Offline is no error: the
+/// modules that are open stay open, and the answer says when to try again.
+#[tauri::command]
+pub async fn check_course_time(
+    state: State<'_, AppState>,
+    content_id: String,
+) -> AppResult<CourseTime> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        lessons::check_id(&content_id, "the course id")?;
+        let model = state
+            .models
+            .get(state.store_mutex()?, &state.paths, &content_id)?;
+        let needed = real_time::needed(&*state.store()?, &model)?;
+        // The store is not held while GitHub is asked.
+        let server = needed
+            .then(|| HttpGitHub::new().and_then(|http| http.server_time()).ok())
+            .flatten();
+        let sealer = Sealer::new(&model.manifest.trainer_recipients);
+        real_time::check(&mut *state.store()?, &sealer, &model, server)
+    })
+    .await
+    .map_err(|_| AppError::new(ErrorCode::Internal, "the check was interrupted"))?
 }
 
 /// Startup check (ADR-0014): the attempt log and the course files. Offline. Returns flags

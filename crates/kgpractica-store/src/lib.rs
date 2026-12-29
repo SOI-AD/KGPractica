@@ -16,6 +16,7 @@ pub mod placements;
 pub mod profile;
 pub mod progress;
 pub mod project_files;
+pub mod real_time;
 pub mod submissions;
 
 use std::path::Path;
@@ -174,7 +175,7 @@ mod tests {
             .unwrap()
             .map(Result::unwrap)
             .collect();
-        assert_eq!(tables.len(), 25);
+        assert_eq!(tables.len(), 27);
         for table in tables {
             let trigger: u32 = c
                 .query_row(

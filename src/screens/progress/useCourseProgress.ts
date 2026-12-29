@@ -7,5 +7,6 @@ export function useCourseProgress(contentId: string) {
   return useQuery<CourseProgress, AppError>({
     queryKey: ["course-progress", contentId],
     queryFn: () => getCourseProgress(contentId),
+    networkMode: "always",
   });
 }

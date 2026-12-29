@@ -735,6 +735,7 @@ fn fix_also_gets_the_solutions_that_failed() {
         Ok(answer(&[(at(2, "lesson.md"), lesson.clone())]))
     });
     let solutions = vec![FailedSolution {
+        task: "m1-code".to_owned(),
         module: "m2-b".into(),
         message: "`t`: printed 5".into(),
     }];
@@ -1113,4 +1114,130 @@ fn looking_never_spoils_a_finished_lesson() {
         assert_eq!(images.len(), asked);
         assert_eq!(w.get(CAR), picture("100 + t * 50"));
     }
+}
+
+fn practice_files(n: u32, printed: &str) -> String {
+    let dir = if n == 1 { "m1-a" } else { "m2-b" };
+    let ids = ["one", "two", "three"].map(|s| format!("m{n}-extra-{s}"));
+    let list: Vec<Value> = ids
+        .iter()
+        .map(|id| {
+            let mut t = tasks(n)[1].clone();
+            t["id"] = json!(id);
+            t["tests"][0]["expected"]["stdout"] = json!(printed);
+            t
+        })
+        .collect();
+    let mut files = vec![(at(n, "practice/add.json"), json!(list).to_string())];
+    files.extend(ids.iter().map(|id| {
+        (
+            format!("authoring/solutions/{dir}/{id}.py"),
+            format!("print({printed})\n"),
+        )
+    }));
+    answer(&files)
+}
+
+#[test]
+fn extra_practice_is_written_corrected_and_taken_out() {
+    let w = World::with_outline();
+    let practice = || AiWork::Practice {
+        solutions: vec![],
+        round: 0,
+    };
+    let writer = fake(|p, _| Ok(good(p)));
+    // Only for a finished course.
+    assert_eq!(w.run(&writer, practice()).state, AiJobState::Failed);
+    assert_eq!(w.run(&writer, AiWork::Rest).state, AiJobState::Done);
+    let counts = || {
+        let v = outline_view(&w.folder()).unwrap().unwrap();
+        (v.practice_written, v.practice_planned)
+    };
+    assert_eq!(counts(), (0, 2));
+
+    // One request for each module. A wrong ID is corrected before anything is saved.
+    let ai = fake(|p, n| {
+        let module = if p.contains("only for the module `m2-b`") {
+            2
+        } else {
+            1
+        };
+        let text = practice_files(module, "7");
+        Ok(if n == 0 {
+            text.replace("extra", "more")
+        } else {
+            text
+        })
+    });
+    let p = w.run(&ai, practice());
+    assert_eq!((p.state, p.saved), (AiJobState::Done, 2), "{p:?}");
+    let asked = ai.asked.borrow();
+    assert_eq!(asked.len(), 3);
+    assert!(asked[0].contains("steps/6-practice.md") && asked[0].contains("Add the numbers"));
+    // Answers, tests and formats that it does not need are not paid for.
+    let sent = asked[0].split("# Files of the course").nth(1).unwrap();
+    assert!(!sent.contains("print(1)") && !sent.contains("correct_option"));
+    assert!(!asked[0].contains("### `matching`"));
+    assert_eq!(counts(), (2, 2));
+    let outcome = load_course(&w.folder().join("course"), &app_version());
+    assert!(
+        !outcome.diagnostics.has_errors(),
+        "{:?}",
+        outcome.diagnostics
+    );
+    assert_eq!(outcome.model.unwrap().modules[0].practice.len(), 3);
+    assert_eq!(w.run(&ai_none(), practice()).saved, 0);
+
+    // A correction gets only the files of that skill.
+    let failed = AiWork::Practice {
+        solutions: vec![FailedSolution {
+            module: "m1-a".to_owned(),
+            task: "m1-extra-two".to_owned(),
+            message: "`m1-extra-two`: it printed 7".to_owned(),
+        }],
+        round: 1,
+    };
+    let ai = fake(|_, _| Ok(practice_files(1, "8")));
+    let p = w.run(&ai, failed);
+    assert_eq!((p.state, p.saved), (AiJobState::Done, 1), "{p:?}");
+    let asked = ai.asked.borrow();
+    assert!(asked[0].contains("it printed 7") && asked[0].contains("print(7)"));
+    assert!(!asked[0].contains("Add the numbers"));
+    assert!(w.get(&at(1, "practice/add.json")).contains("\"8\""));
+    assert!(w.get(&at(2, "practice/add.json")).contains("\"7\""));
+
+    // Other steps are not charged for the extra exercises.
+    let ai = fake(|_, _| Err(AiError::Other));
+    w.run(
+        &ai,
+        AiWork::ChangeModule {
+            module: "m1-a".to_owned(),
+            request: "Shorter".to_owned(),
+        },
+    );
+    assert!(!ai.asked.borrow()[0].contains("m1-extra-one"));
+
+    let drop = |ids: &[&str]| {
+        let tasks: Vec<_> = ids
+            .iter()
+            .map(|id| ("m1-a".to_owned(), format!("m1-extra-{id}")))
+            .collect();
+        drop_practice(&w.folder(), &tasks).unwrap();
+    };
+    drop(&["two"]);
+    let left = w.get(&at(1, "practice/add.json"));
+    assert!(left.contains("m1-extra-one") && !left.contains("m1-extra-two"));
+    drop(&["one", "three"]);
+    assert!(!w.has(&at(1, "practice/add.json")) && w.has("authoring/history"));
+    assert_eq!(counts(), (1, 2));
+    let outcome = load_course(&w.folder().join("course"), &app_version());
+    assert!(
+        !outcome.diagnostics.has_errors(),
+        "{:?}",
+        outcome.diagnostics
+    );
+}
+
+fn ai_none() -> Fake<impl Fn(&str, usize) -> Result<String, AiError>> {
+    fake(|_, _| panic!("nothing to ask"))
 }

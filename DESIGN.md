@@ -139,6 +139,8 @@ The page fills the first screen at 1366×768 in three bands, then a footer row:
 - Do not block a learner from revisiting content.
 - If progression rules exist, explain the requirement for unlocking the next item.
 
+**Schedules (ADR-0060).** A module whose time has not come is locked and says when it opens ("Opens tomorrow at 9:00 AM"). It opens by itself while the app is running, by GitHub's clock (ADR-0061); offline it says it opens once the date has been checked online. When everything open is finished, Home says "You are up to date" and names the next opening.
+
 ### Lesson viewer
 - Lessons, practice and checkpoints share a **course layout**: the course contents on the left (each module's Lesson / Practice / Checkpoint, current step marked, ticks for done, course progress on top). Below 1200 px it folds into a "Course contents" button.
 - Readable content column (about 48 rem, white card) with clear heading hierarchy. A first heading that repeats the lesson title is not shown twice.

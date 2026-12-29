@@ -15,7 +15,10 @@ import type { SubmitPlan } from "./bindings/SubmitPlan";
 import type { Submitted } from "./bindings/Submitted";
 import type { DraftCheck } from "./bindings/DraftCheck";
 import type { DraftPreview } from "./bindings/DraftPreview";
+import type { CourseTime } from "./bindings/CourseTime";
+import type { DraftSchedule } from "./bindings/DraftSchedule";
 import type { DraftSummary } from "./bindings/DraftSummary";
+import type { Schedule } from "./bindings/Schedule";
 import type { TeachingView } from "./bindings/TeachingView";
 import type { TeachingRecipient } from "./bindings/TeachingRecipient";
 import type { Gradebook } from "./bindings/Gradebook";
@@ -107,6 +110,8 @@ export const COMMAND_NAMES = [
   "open_external_url",
   "open_video_embed",
   "get_module_activities",
+  "get_practice_activity",
+  "drop_practice",
   "submit_attempt",
   "record_self_review",
   "save_draft",
@@ -162,6 +167,7 @@ export const COMMAND_NAMES = [
   "submission_preview",
   "submit_work",
   "check_integrity",
+  "check_course_time",
   "check_content_update",
   "prepare_content_update",
   "apply_content_update",
@@ -184,6 +190,8 @@ export const COMMAND_NAMES = [
   "hide_draft",
   "show_draft_folder",
   "check_draft",
+  "get_draft_schedule",
+  "set_draft_schedule",
   "draft_solutions",
   "judge_solutions",
   "preview_draft",
@@ -337,6 +345,11 @@ export function getModuleActivities(
   moduleId: string,
 ): Promise<ModuleActivities> {
   return call<ModuleActivities>("get_module_activities", { contentId, moduleId });
+}
+
+/** One extra exercise for a skill the learner missed (ADR-0058). */
+export function getPracticeActivity(contentId: string, moduleId: string, activityId: string) {
+  return call<ModuleActivities>("get_practice_activity", { contentId, moduleId, activityId });
 }
 
 export interface AttemptSubmission {
@@ -624,6 +637,11 @@ export function checkIntegrity(contentId: string): Promise<IntegrityFlag[]> {
   return call<IntegrityFlag[]>("check_integrity", { contentId });
 }
 
+/** Asks GitHub for the time when the course has a schedule (ADR-0061). */
+export function checkCourseTime(contentId: string): Promise<CourseTime> {
+  return call<CourseTime>("check_course_time", { contentId });
+}
+
 /** Looks for newer course content (network). */
 export function checkContentUpdate(contentId: string): Promise<UpdateCheck> {
   return call<UpdateCheck>("check_content_update", { contentId });
@@ -808,9 +826,24 @@ export function checkDraft(id: string) {
   return call<DraftCheck>("check_draft", { id });
 }
 
+/** When the course's modules open (ADR-0060). */
+export function getDraftSchedule(id: string) {
+  return call<DraftSchedule>("get_draft_schedule", { id });
+}
+
+/** `null` removes the schedule. */
+export function setDraftSchedule(id: string, schedule: Schedule | null) {
+  return call<DraftSchedule>("set_draft_schedule", { id, schedule });
+}
+
 /** The tasks whose solutions can be tried (ADR-0051). */
 export function draftSolutions(id: string) {
   return call<SolutionTask[]>("draft_solutions", { id });
+}
+
+/** Takes out extra exercises that could not be corrected; `authoring/history/` keeps them. */
+export function dropPractice(id: string, tasks: { module: string; task: string }[]) {
+  return call<null>("drop_practice", { id, tasks: tasks.map((t) => [t.module, t.task]) });
 }
 
 /** Whether each answer would get a student full marks. */

@@ -8,7 +8,11 @@ unlocked: boolean,
 /**
  * Titles of prerequisite modules not yet complete.
  */
-waiting_for: Array<string>, activities_total: number, activities_passed: number, activities_mastered: number, required_total: number, required_passed: number, 
+waiting_for: Array<string>, 
+/**
+ * The course's schedule has not opened this module yet (ADR-0060): when it will, in UTC.
+ */
+opens_at: string | null, activities_total: number, activities_passed: number, activities_mastered: number, required_total: number, required_passed: number, 
 /**
  * Whether the learner has tried anything in this module yet.
  */

@@ -1302,3 +1302,73 @@ fn quality_asks_for_pictures_that_work() {
     c.write(file, picture.to_string());
     assert!(has(&codes(&c, "m1-basics"), "picture_does_not_work"));
 }
+
+// ---- Extra practice (ADR-0058) -----------------------------------------------------------
+
+#[test]
+fn extra_practice_belongs_to_a_skill_and_can_be_proven() {
+    let one = |id: &str, kind: &str| {
+        let mut a = Course::new()
+            .json(ACTS1)
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["type"] == kind)
+            .unwrap()
+            .clone();
+        a["id"] = id.into();
+        Value::Array(vec![a]).to_string()
+    };
+    let with = |file: &str, text: String| {
+        let course = Course::new();
+        course.write(&format!("{M1}/practice/{file}"), text);
+        course
+    };
+    let good = with("loops.json", one("m1-extra-a", "predict-output")).load();
+    assert!(!good.diagnostics.has_errors(), "{:?}", good.diagnostics);
+    let model = good.model.unwrap();
+    let m = model.modules.iter().find(|m| m.dir == M1).unwrap();
+    assert_eq!(m.practice[0].skill, "loops");
+    assert_eq!(m.practice[0].activity.id, "m1-extra-a");
+    // It is no task of the module.
+    assert!(!m.activities.iter().any(|a| a.id == "m1-extra-a"));
+
+    let text = one("m1-extra-a", "predict-output");
+    assert_rejected(&with("unknown.json", text.clone()), "unknown_reference");
+    assert_rejected(&with("notes.md", text), "unknown_reference");
+    let taken = one("mc-1", "predict-output");
+    assert_rejected(&with("loops.json", taken), "duplicate_id");
+    let quiz = one("m1-extra-a", "multiple-choice");
+    assert_rejected(&with("loops.json", quiz), "inconsistent_activity");
+}
+
+/// ADR-0060: a schedule is checked when the course loads, and older apps are kept out.
+#[test]
+fn schedules_are_validated() {
+    let with = |schedule: Value, app: &str| {
+        let c = Course::new();
+        c.edit_json("course.json", |m| m["schedule"] = schedule);
+        c.edit_json("manifest.json", |m| m["minimum_app_version"] = json!(app));
+        c
+    };
+    let good = json!({"unit": "day", "start_date": "2027-01-04", "time": "09:00",
+        "utc_offset": "+05:30", "days_off": ["sunday"], "holidays": ["2027-01-14"]});
+    let model = with(good.clone(), "0.8.0").load().model.expect("valid");
+    let schedule = model.course.schedule.unwrap();
+    assert!(schedule.every == 1 && schedule.modules_per_opening == 1 && schedule.require_previous);
+
+    assert_rejected(&with(good.clone(), "0.7.3"), "schema_violation");
+    for (field, bad) in [
+        ("unit", json!("minute")),
+        ("every", json!(0)),
+        ("start_date", json!("2027-02-30")),
+        ("holidays", json!(["2027-02-30"])),
+        ("time", json!("9 AM")),
+        ("utc_offset", json!("IST")),
+        ("surprise", json!(1)),
+    ] {
+        let mut schedule = good.clone();
+        schedule[field] = bad;
+        assert_rejected(&with(schedule, "0.8.0"), "schema_violation");
+    }
+}

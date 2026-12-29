@@ -7,7 +7,7 @@ These instructions apply to the entire `kgpractica-app` repository unless a more
 1. KGPractica is an offline-first desktop application for Windows and Linux (ADR-0028; macOS is not supported) for trainer-led, self-paced learning and assessment.
 2. The application must not require a hosted KGPractica backend, hosted database, or always-running local HTTP server.
 3. Course content is data. Do not hardcode Python-course lessons, module names, examples, or assessment questions in application UI code.
-4. The app must remain useful offline after course content has been downloaded. Network access is limited to explicitly user-authorized GitHub operations, software updates, course Python packages the learner downloads during setup or on request (ADR-0023), the verified course catalogue (ADR-0038), requests a teacher sends to their chosen AI provider while creating a course (ADR-0037), and optional external resources.
+4. The app must remain useful offline after course content has been downloaded. Network access is limited to explicitly user-authorized GitHub operations, software updates, course Python packages the learner downloads during setup or on request (ADR-0023), the verified course catalogue (ADR-0038), GitHub's time for courses with a schedule (ADR-0061), requests a teacher sends to their chosen AI provider while creating a course (ADR-0037), and optional external resources.
 5. SQLite is the local source of truth for active progress. Git repositories contain portable content and student-export snapshots; Git is not the transactional database.
 6. Student progression is independent. Do not introduce trainer remote-control or centralized cohort-management assumptions without a separately approved product decision. Trainers and organization owners may see each student of their own courses read-only (ADR-0033), and share that view with co-trainers by GitHub username (ADR-0034).
 7. Never claim that offline assessments or Git commits are tamper-proof. Students control their machines and local data.
@@ -55,6 +55,7 @@ Technology choices may be changed only through a documented architecture decisio
 - Feature identifiers use `namespace:feature-name@major-version` syntax, where namespace is `activity`, `viz`, `runtime`, or `media` (ADR-0002, ADR-0015). Every activity renderer and visualization a course uses must be declared; there is no implicit baseline (ADR-0002).
 - Markdown custom directives must be documented and allowlisted (ADR-0001: `callout`, `image`, `video-link`, `interactive`, and `mermaid` code blocks; ADR-0016: `python trace` and `sql trace` code blocks; ADR-0017: `video`, `video-embed`, `animation`).
 - Follow the cognitive-load rules in DESIGN.md §11 for every learning screen and visualization. Unknown directives fail validation, or render as a safe, visible unsupported-content block if one reaches the renderer.
+- Extra practice (`practice/<skill>.json`, ADR-0058) uses only activity types whose solution KGPractica can run, earns no XP and changes no marks or unlocking.
 - Content links and asset references must be relative to the content root unless explicitly allowlisted.
 
 ## TypeScript and Rust conventions
@@ -76,7 +77,7 @@ Technology choices may be changed only through a documented architecture decisio
 - Learner snapshots are written only under the reserved top-level `submissions/` folder; content updates never touch it and course content may not contain it (ADR-0003).
 - Each course uses two local clones: a pristine content clone and the learner's fork clone, which only ever receives `submissions/` commits on `main` (ADR-0011).
 - Submissions are tamper-evident, not tamper-proof (ADR-0009): submit responses and a hash-chained attempt log, not trusted scores; record every confirmed submission commit in SQLite; check the fork before each submission; on mismatch, restore `submissions/` with a new commit and log the event.
-- Never delete a student's repository, any file in its history, or any SQLite row; never force-push or rewrite history. On *confirmed* tampering, apply exactly the ADR-0014 consequences (void affected assessments, freeze affected XP, permanent integrity flag). Everything else is reported, not punished.
+- Never delete a student's repository, any file in its history, or any SQLite row; never force-push or rewrite history. On *confirmed* tampering, apply exactly the ADR-0014 consequences (void affected assessments, freeze affected XP, permanent integrity flag), and for work done before a scheduled module opened, the ADR-0061 ones (the module returns to a clean start; its rows are voided, not deleted). Everything else is reported, not punished.
 - Integrity observations are sealed for the trainer with the course's `trainer_recipients` key at detection time; their plaintext is never stored (ADR-0012).
 - XP, mastery, and hint rules are defined in ADR-0007 and computed only by the application service.
 - Keep student data and course content changes separable. Detect conflicts and require a safe resolution path.

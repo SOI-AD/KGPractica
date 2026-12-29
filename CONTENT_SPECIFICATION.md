@@ -121,6 +121,26 @@ Its steps are `project-step` activities (§7), and a project needs at least one 
 
 `outcome` and `skills` are optional, and `skills` needs `outcome` (ADR-0020). State the outcome as what a learner who started from zero can do at the end. Write each skill as the learner would say it ("I can …"). Each skill should be taught by at least one module: validation warns (`skill_not_taught`) otherwise. A skill becomes **Can do** for a learner when every module that teaches it has its checkpoint passed. Courses that use these fields need KGPractica 0.3.0 or newer.
 
+### Schedule (ADR-0060, 0.8.0)
+
+`course.json` may open modules at set times. It needs `minimum_app_version` 0.8.0.
+
+```json
+"schedule": {
+  "every": 1,
+  "unit": "day",
+  "modules_per_opening": 1,
+  "start_date": "2027-01-04",
+  "time": "09:00",
+  "utc_offset": "+05:30",
+  "days_off": ["sunday"],
+  "holidays": ["2027-01-14"],
+  "require_previous": true
+}
+```
+
+`unit` is `hour`, `day`, `week` or `month`. Without `start_date`, the count starts when each learner adds the course. Openings follow GitHub's clock, so each one needs the internet once (ADR-0061). With `"require_previous": false` only the time counts, and prerequisites are ignored.
+
 ## 5. Module descriptor
 
 Example:

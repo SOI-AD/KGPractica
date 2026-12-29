@@ -360,10 +360,11 @@ pub fn view(
         .filter(|s| s.status != "in_progress" && !s.voided)
         .count() as u32;
     let open = sessions.iter().find(|s| s.status == "in_progress");
-    let unlocked = progression::modules(store, model)?
+    let progress = progression::modules(store, model)?
         .into_iter()
-        .find(|m| m.module_id == module_id)
-        .is_none_or(|m| m.unlocked);
+        .find(|m| m.module_id == module_id);
+    let unlocked = progress.as_ref().is_none_or(|m| m.unlocked);
+    let scheduled = progress.is_some_and(|m| m.opens_at.is_some());
     // The checkpoint opens when every level is done (ADR-0025), or when the module was placed out
     // or finished; the course path decides, so the page, the sidebar and here agree.
     let levels_waiting = unlocked
@@ -373,7 +374,9 @@ pub fn view(
             .find(|m| m.module_id == module_id)
             .and_then(|m| m.checkpoint.as_ref())
             .is_some_and(|c| c.state == super::levels::CheckpointState::Locked);
-    let blocked_reason = if !unlocked {
+    let blocked_reason = if scheduled {
+        Some("This module is not open yet. The course page shows when it opens.".to_owned())
+    } else if !unlocked {
         Some("Complete the earlier modules this one builds on first.".to_owned())
     } else if open.is_some() {
         None

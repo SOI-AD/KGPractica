@@ -5,6 +5,7 @@ import { describeError } from "../../app/errors";
 import { routes } from "../../app/routes";
 import type { CourseList } from "../../ipc/bindings/CourseList";
 import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
+import { opensWhen } from "../course/opening";
 import { recommendation } from "../course/recommendation";
 import { getAppUpdateStatus, githubStatus } from "../../ipc/commands";
 import { CourseCover } from "../../ui/components/CourseCover";
@@ -31,6 +32,7 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
   const reading = useLessonReading(course.content_id);
   const path = useCoursePath(course.content_id);
   const step = progress.data ? recommendation(progress.data, reading.data) : null;
+  const waiting = progress.data?.next.kind === "waiting" ? progress.data.next : null;
   const withLevels = path.data?.modules.some((m) => m.levels.length > 0);
   return (
     <section className="continue-card" aria-labelledby="continue-title">
@@ -46,6 +48,11 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
               {step ? (
                 <>
                   {step.text} <strong>{step.title}</strong>.
+                </>
+              ) : waiting ? (
+                <>
+                  You are up to date. <strong>{waiting.title}</strong> opens{" "}
+                  {opensWhen(waiting.opens_at)}.
                 </>
               ) : (
                 "You have completed every module of this course. Well done!"
@@ -70,7 +77,7 @@ function ContinueCard({ course }: { course: InstalledCourse }) {
           </Link>
         ) : (
           <Link className="btn btn-secondary btn-lg" to={routes.course}>
-            Review the course
+            {waiting ? "See the course" : "Review the course"}
           </Link>
         )}
       </div>

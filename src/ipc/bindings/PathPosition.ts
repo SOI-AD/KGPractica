@@ -3,4 +3,4 @@
 /**
  * Where the learner is on the path.
  */
-export type PathPosition = { "kind": "level", module_id: string, module_title: string, activity_id: string, number: number, } | { "kind": "checkpoint", module_id: string, module_title: string, } | { "kind": "done" };
+export type PathPosition = { "kind": "level", module_id: string, module_title: string, activity_id: string, number: number, } | { "kind": "checkpoint", module_id: string, module_title: string, } | { "kind": "waiting", module_id: string, module_title: string, opens_at: string, } | { "kind": "done" };

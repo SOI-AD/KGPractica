@@ -54,6 +54,10 @@ export function changeAllText(request: string): string {
   return `Read AGENTS.md and do step 5 for every module that is written, one after another, without stopping between them. Read each guide only once. Leave a module as it is when the request does not concern it. The teacher asks:\n\n${request.trim()}\n`;
 }
 
+/** Step 6 of the template, for the whole course. */
+export const PRACTICE_STEP =
+  "Read AGENTS.md and do step 6 for every module, one after another, without stopping between them. Read each guide only once. Skip the skills that already have a practice file.";
+
 export interface DraftProblem {
   /** Where it is, in the teacher's words. */
   place: string | null;
@@ -75,13 +79,15 @@ export function placeName(file: string | null, location: string | null, titles: 
       ? "lesson"
       : last === "assessment.json" || parts.includes("assessments")
         ? "checkpoint"
-        : parts.includes("cards")
-          ? "learn card"
-          : parts.includes("activities") || last === "activities.json"
-            ? last.startsWith("activities")
-              ? "tasks"
-              : `task “${last.replace(/\.json$/, "")}”`
-            : null;
+        : parts.includes("practice")
+          ? "extra practice"
+          : parts.includes("cards")
+            ? "learn card"
+            : parts.includes("activities") || last === "activities.json"
+              ? last.startsWith("activities")
+                ? "tasks"
+                : `task “${last.replace(/\.json$/, "")}”`
+              : null;
   const item = /^\/(activities|levels|questions)\/(\d+)/.exec(location ?? "");
   const names: Record<string, string> = {
     activities: "task",
@@ -169,6 +175,7 @@ const WRITING: Record<AiStepKind, string> = {
   assemble: "Putting the course together",
   fix: "Fixing what the check found",
   change: "Making your change",
+  practice: "Writing extra practice",
 };
 
 const PART: Record<AiStepKind, string> = {
@@ -180,6 +187,7 @@ const PART: Record<AiStepKind, string> = {
   assemble: "Putting together",
   fix: "Fixes",
   change: "Your change",
+  practice: "Extra practice",
 };
 
 export function stepName(step: AiStepKind): string {
@@ -339,6 +347,7 @@ export function jobStage(work: AiWork): StageId {
     case "change_all":
       return "modules";
     case "fix":
+    case "practice":
       return "check";
   }
 }

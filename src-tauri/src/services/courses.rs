@@ -251,12 +251,16 @@ pub(crate) fn activity_rows(model: &CourseModel) -> Vec<ActivityRow<'_>> {
         .modules
         .iter()
         .flat_map(|m| {
-            m.activities.iter().map(move |a| ActivityRow {
-                activity_id: &a.id,
-                version: a.version,
-                module_id: &m.descriptor.id,
-                activity_type: &a.kind,
-            })
+            let practice = m.practice.iter().map(|p| &p.activity);
+            m.activities
+                .iter()
+                .chain(practice)
+                .map(move |a| ActivityRow {
+                    activity_id: &a.id,
+                    version: a.version,
+                    module_id: &m.descriptor.id,
+                    activity_type: &a.kind,
+                })
         })
         .collect()
 }

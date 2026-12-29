@@ -10,6 +10,7 @@ function m(extra: Partial<ModuleProgress>): ModuleProgress {
     title: "M",
     unlocked: true,
     waiting_for: [],
+    opens_at: null,
     activities_total: 4,
     activities_passed: 0,
     activities_mastered: 0,

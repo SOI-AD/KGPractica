@@ -20,6 +20,9 @@ pub const MAX_IMAGE_DIMENSION: usize = 4096;
 pub const MAX_ANIMATION_BYTES: u64 = 5 * MIB;
 pub const MAX_VIDEO_BYTES: u64 = 50 * MIB;
 
+/// Extra exercises for one skill in one module (ADR-0058).
+pub const MAX_PRACTICE_PER_SKILL: usize = 10;
+
 pub const MERMAID_MAX_CHARS: usize = 10_000;
 pub const MERMAID_MAX_NODES: usize = 200;
 

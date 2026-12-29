@@ -14,7 +14,7 @@ impl Store {
     ) -> StoreResult<Vec<(String, String)>> {
         let mut stmt = self.conn.prepare(
             "SELECT path, content FROM project_files
-             WHERE content_id = ?1 AND project_id = ?2 ORDER BY path",
+             WHERE content_id = ?1 AND project_id = ?2 AND updated_at <> '' ORDER BY path",
         )?;
         let rows = stmt
             .query_map(params![content_id, project_id], |r| {

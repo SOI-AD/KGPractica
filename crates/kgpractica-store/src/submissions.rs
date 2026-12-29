@@ -273,7 +273,7 @@ impl Store {
     /// All saved code drafts of a course: `(module_id, activity_id, code)`.
     pub fn course_drafts(&self, content_id: &str) -> StoreResult<Vec<(String, String, String)>> {
         let mut stmt = self.conn.prepare(
-            "SELECT module_id, activity_id, code FROM drafts WHERE content_id = ?1
+            "SELECT module_id, activity_id, code FROM drafts WHERE content_id = ?1 AND updated_at <> ''
              ORDER BY module_id, activity_id",
         )?;
         Ok(stmt

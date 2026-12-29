@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-draft-schedule"
+description = "Enables the get_draft_schedule command without any pre-configured scope."
+commands.allow = ["get_draft_schedule"]
+
+[[permission]]
+identifier = "deny-get-draft-schedule"
+description = "Denies the get_draft_schedule command without any pre-configured scope."
+commands.deny = ["get_draft_schedule"]

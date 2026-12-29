@@ -91,6 +91,14 @@ pub trait GitHubHttp: Send + Sync {
         token: Option<&str>,
         body: Option<Body>,
     ) -> AppResult<ApiResponse>;
+
+    /// GitHub's clock (ADR-0061), without a sign-in or any detail about the learner.
+    fn server_time(&self) -> AppResult<time::OffsetDateTime> {
+        Err(AppError::new(
+            ErrorCode::Network,
+            "GitHub could not be reached",
+        ))
+    }
 }
 
 fn host_allowed(url: &str) -> bool {
@@ -115,6 +123,11 @@ fn form_encode(pairs: &[(&'static str, String)]) -> String {
         .map(|(k, v)| format!("{}={}", enc(k), enc(v)))
         .collect::<Vec<_>>()
         .join("&")
+}
+
+/// `Tue, 29 Dec 2026 03:30:00 GMT`
+pub fn parse_http_date(text: &str) -> Option<time::OffsetDateTime> {
+    time::OffsetDateTime::parse(text, &time::format_description::well_known::Rfc2822).ok()
 }
 
 pub struct HttpGitHub {
@@ -194,6 +207,21 @@ impl GitHubHttp for HttpGitHub {
             status,
             body: serde_json::from_str(&text).unwrap_or(Value::Null),
         })
+    }
+
+    fn server_time(&self) -> AppResult<time::OffsetDateTime> {
+        let unreachable = || AppError::new(ErrorCode::Network, "GitHub could not be reached");
+        // Every answer carries the date, a rate-limited one too (a college shares one address).
+        self.client
+            .head("https://api.github.com/")
+            .timeout(Duration::from_secs(10))
+            .send()
+            .map_err(|_| unreachable())?
+            .headers()
+            .get(reqwest::header::DATE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(parse_http_date)
+            .ok_or_else(unreachable)
     }
 }
 

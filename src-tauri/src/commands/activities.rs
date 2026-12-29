@@ -30,7 +30,27 @@ pub async fn get_module_activities(
         let model = state
             .models
             .get(state.store_mutex()?, &state.paths, &content_id)?;
-        activities::module_activities(&*state.store()?, &model, &module_id)
+        let store = state.store()?;
+        crate::services::progression::require_open(&store, &model, &module_id)?;
+        activities::module_activities(&store, &model, &module_id)
+    })
+    .await
+}
+
+/// One extra exercise for a skill the learner missed (ADR-0058).
+#[tauri::command]
+pub async fn get_practice_activity(
+    state: State<'_, AppState>,
+    content_id: String,
+    module_id: String,
+    activity_id: String,
+) -> AppResult<ModuleActivities> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let model = state
+            .models
+            .get(state.store_mutex()?, &state.paths, &content_id)?;
+        activities::practice_activity(&*state.store()?, &model, &module_id, &activity_id)
     })
     .await
 }
@@ -60,7 +80,9 @@ pub async fn submit_attempt(
             started_at,
             runtime_meta,
         };
-        activities::submit(&mut *state.store()?, &model, submission)
+        let mut store = state.store()?;
+        crate::services::progression::require_open(&store, &model, &submission.module_id)?;
+        activities::submit(&mut store, &model, submission)
     })
     .await
 }

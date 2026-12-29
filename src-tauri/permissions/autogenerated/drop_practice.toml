@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-drop-practice"
+description = "Enables the drop_practice command without any pre-configured scope."
+commands.allow = ["drop_practice"]
+
+[[permission]]
+identifier = "deny-drop-practice"
+description = "Denies the drop_practice command without any pre-configured scope."
+commands.deny = ["drop_practice"]

@@ -4,6 +4,10 @@ import type { LevelSummary } from "./LevelSummary";
 
 export type PathModule = { module_id: string, title: string, description: string, estimated_minutes: number, unlocked: boolean, waiting_for: Array<string>, 
 /**
+ * When the course's schedule opens it, while it has not (ADR-0060).
+ */
+opens_at: string | null, 
+/**
  * Opened by the placement test: every level and the checkpoint are open.
  */
 placed_out: boolean, complete: boolean, mastered: boolean, levels: Array<LevelSummary>, 

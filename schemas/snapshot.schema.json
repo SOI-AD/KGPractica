@@ -78,7 +78,8 @@
               "external_modification_detected",
               "history_rewritten",
               "local_db_modified",
-              "local_content_modified"
+              "local_content_modified",
+              "schedule_bypassed"
             ]
           },
           "detected_at": { "type": "string", "format": "date-time" },

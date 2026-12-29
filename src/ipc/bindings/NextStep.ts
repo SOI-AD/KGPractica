@@ -3,4 +3,4 @@
 /**
  * What Home suggests next: the current level or checkpoint on the path (ADR-0025).
  */
-export type NextStep = { "kind": "level", module_id: string, title: string, activity_id: string, number: number, } | { "kind": "assessment", module_id: string, title: string, } | { "kind": "done" };
+export type NextStep = { "kind": "level", module_id: string, title: string, activity_id: string, number: number, } | { "kind": "assessment", module_id: string, title: string, } | { "kind": "waiting", module_id: string, title: string, opens_at: string, } | { "kind": "done" };

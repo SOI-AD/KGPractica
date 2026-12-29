@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::schedule::Schedule;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     pub schema_version: String,
@@ -53,6 +55,9 @@ pub struct Course {
     /// A `project` course is built around its project; each module is a milestone (ADR-0022).
     #[serde(default)]
     pub kind: CourseKind,
+    /// Modules open by themselves at set times (ADR-0060).
+    #[serde(default)]
+    pub schedule: Option<Schedule>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -194,6 +199,13 @@ pub struct Activity {
     pub data: Value,
 }
 
+/// An extra exercise for students who miss a skill (ADR-0058). It is no level and counts for nothing.
+#[derive(Debug, Clone, Serialize)]
+pub struct Practice {
+    pub skill: String,
+    pub activity: Activity,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Module {
     pub descriptor: ModuleDescriptor,
@@ -202,6 +214,8 @@ pub struct Module {
     pub lesson_file: String,
     pub lesson_markdown: String,
     pub activities: Vec<Activity>,
+    /// From `practice/<skill>.json`, easiest first within a skill.
+    pub practice: Vec<Practice>,
     /// The levels in order (ADR-0025), resolved from `levels` or from the activities.
     pub levels: Vec<Level>,
     pub assessment: Assessment,

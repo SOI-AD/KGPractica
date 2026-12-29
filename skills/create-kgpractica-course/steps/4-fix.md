@@ -35,4 +35,6 @@ You get a report. Each line names a file or module and a problem.
 | `solution_fails` | One of the two is wrong | Read the prompt, work out the right result, and correct the wrong one |
 | `starter_passes` | The student has nothing to do | Take the important part out of the starter |
 
+Extra exercises are in `practice/<skill>.json`. Correct them there, with their solutions.
+
 Never delete a task, a test or a visual to make a message disappear.

@@ -5,7 +5,11 @@ import { routes } from "../../app/routes";
 import { learningView } from "../../ipc/commands";
 import type { PracticeRecommendation } from "../../ipc/bindings/PracticeRecommendation";
 
+/** Marks an extra exercise that the app chose for this learner (ADR-0058). */
+export const PERSONALIZED = "Personalized to you";
+
 const REASON = {
+  personalized: "A new exercise for a skill you missed.",
   targeted: "Try a different exercise in this topic to strengthen your understanding.",
   retry: "Your latest independent try did not pass.",
   reinforce: "You passed after a miss. Try again to check your understanding.",
@@ -19,6 +23,15 @@ const CONCEPT_STATE = {
   demonstrated: "Independent passes",
 } as const;
 
+export function usePracticeView(contentId: string) {
+  return useQuery({
+    queryKey: ["practice-insights", contentId],
+    queryFn: () => learningView(contentId, "read"),
+    retry: false,
+    networkMode: "always",
+  });
+}
+
 /** A short intervention in the task itself, only after repeated scored misses. */
 export function PracticeCoach({
   contentId,
@@ -29,17 +42,16 @@ export function PracticeCoach({
   moduleId: string;
   attempts: number;
 }) {
-  const view = useQuery({
-    queryKey: ["practice-insights", contentId],
-    queryFn: () => learningView(contentId, "read"),
-    retry: false,
-    networkMode: "always",
-  });
+  const view = usePracticeView(contentId);
   if (!view.data?.enabled) return null;
+  const extra = view.data.plan.find((p) => p.reason === "personalized" && p.module === moduleId);
   return (
     <aside className="practice-coach" aria-label="Practice guidance">
       <span>{attempts} attempts so far. Take a moment to revisit the explanation.</span>
       <Link to={routes.lesson(moduleId)}>Review the lesson</Link>
+      {extra && (
+        <Link to={routes.practice(moduleId, extra.activity)}>Practise this skill first</Link>
+      )}
     </aside>
   );
 }
@@ -50,11 +62,21 @@ function Plan({ items }: { items: PracticeRecommendation[] }) {
       {items.map((item) => (
         <li key={item.module + "/" + item.activity}>
           <div>
-            <small className="muted">{item.title}</small>
+            <small className="muted">
+              {item.reason === "personalized" && `${PERSONALIZED} · `}
+              {item.title}
+            </small>
             <strong>{item.label}</strong>
             <p>{REASON[item.reason]}</p>
           </div>
-          <Link className="btn btn-secondary" to={routes.level(item.module, item.activity)}>
+          <Link
+            className="btn btn-secondary"
+            to={
+              item.reason === "personalized"
+                ? routes.practice(item.module, item.activity)
+                : routes.level(item.module, item.activity)
+            }
+          >
             {item.reason === "retry"
               ? "Review"
               : item.reason === "reinforce"
@@ -78,12 +100,7 @@ export function PracticeInsights({
   const client = useQueryClient();
   const [dismissed, dismiss] = useState(false);
   const key = ["practice-insights", contentId];
-  const view = useQuery({
-    queryKey: key,
-    queryFn: () => learningView(contentId, "read"),
-    retry: false,
-    networkMode: "always",
-  });
+  const view = usePracticeView(contentId);
   const update = useMutation({
     networkMode: "always",
     mutationFn: (action: "enable" | "disable" | "reset") => learningView(contentId, action),

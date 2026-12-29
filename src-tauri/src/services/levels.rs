@@ -78,6 +78,8 @@ pub struct PathModule {
     pub estimated_minutes: u32,
     pub unlocked: bool,
     pub waiting_for: Vec<String>,
+    /// When the course's schedule opens it, while it has not (ADR-0060).
+    pub opens_at: Option<String>,
     /// Opened by the placement test: every level and the checkpoint are open.
     pub placed_out: bool,
     pub complete: bool,
@@ -101,6 +103,12 @@ pub enum PathPosition {
     Checkpoint {
         module_id: String,
         module_title: String,
+    },
+    /// Everything open is finished; the schedule opens this module next (ADR-0060).
+    Waiting {
+        module_id: String,
+        module_title: String,
+        opens_at: String,
     },
     Done,
 }
@@ -250,6 +258,7 @@ fn path_module(
         estimated_minutes: module.descriptor.estimated_minutes,
         unlocked: progress.unlocked,
         waiting_for: progress.waiting_for.clone(),
+        opens_at: progress.opens_at.clone(),
         placed_out: placed,
         complete: progress.complete,
         mastered: progress.mastered,
@@ -290,12 +299,29 @@ fn current(modules: &[PathModule]) -> PathPosition {
             };
         }
     }
+    for m in modules.iter().filter(|m| !m.complete) {
+        if let Some(opens_at) = &m.opens_at {
+            return PathPosition::Waiting {
+                module_id: m.module_id.clone(),
+                module_title: m.title.clone(),
+                opens_at: opens_at.clone(),
+            };
+        }
+    }
     PathPosition::Done
 }
 
 pub fn course_path(store: &Store, model: &CourseModel) -> AppResult<CoursePath> {
+    course_path_at(
+        store,
+        model,
+        &clock::format(super::real_time::confirmed(store)?),
+    )
+}
+
+pub fn course_path_at(store: &Store, model: &CourseModel, now: &str) -> AppResult<CoursePath> {
     let placed = placed_out(store, model)?;
-    let progress = progression::modules(store, model)?;
+    let progress = progression::modules_at(store, model, now)?;
     let modules = modules_in_order(model)
         .into_iter()
         .zip(&progress)

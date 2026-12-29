@@ -16,6 +16,7 @@ import type { InstalledCourse } from "../../ipc/bindings/InstalledCourse";
 import { CourseLayout } from "../lesson/CourseLayout";
 import { LessonScreen } from "../lesson/LessonScreen";
 import { LevelScreen } from "../level/LevelScreen";
+import { PracticeScreen } from "../level/PracticeScreen";
 import { PlacementScreen } from "../placement/PlacementScreen";
 import { HomeScreen } from "./HomeScreen";
 import { GITHUB_SERVICES } from "../github/services";
@@ -32,6 +33,7 @@ import { AssessmentScreen } from "../assessment/AssessmentScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { HelpSheet } from "../../ui/components/HelpSheet";
 import { HelpScreen } from "../help/HelpScreen";
+import { RealTime } from "../course/RealTime";
 import { IntegrityCheck } from "../progress/IntegrityNotices";
 import { BrandMark } from "../../ui/components/BrandMark";
 import { SaveStatus } from "../submissions/SaveStatus";
@@ -152,6 +154,7 @@ export function Shell({
       )}
       <main className="app-main">
         {!preview && <IntegrityCheck contentId={id} check={checkIntegrity} />}
+        {!preview && <RealTime key={id} contentId={id} />}
         <CoursePackagesNotice contentId={id} />
         <ErrorBoundary
           scope="page"
@@ -185,6 +188,14 @@ export function Shell({
               element={
                 <CourseLayout course={course}>
                   <LevelScreen key={id} contentId={id} />
+                </CourseLayout>
+              }
+            />
+            <Route
+              path="/learn/:moduleId/practice"
+              element={
+                <CourseLayout course={course}>
+                  <PracticeScreen key={id} contentId={id} />
                 </CourseLayout>
               }
             />

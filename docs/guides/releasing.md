@@ -40,6 +40,16 @@ The update address is derived from the repository: `https://github.com/<owner>/<
 - [ ] Home shows the same XP and progress; Achievements and Submissions are unchanged; Settings → Help and diagnostics shows the attempt log intact and no integrity flags.
 - [ ] Start an assessment, then check that installing the app update is refused until it is finished.
 
+**New in 0.8.0** (upgrade from 0.7.3). Migration 0012 runs on first start.
+
+- [ ] Start 0.7.3 online after 0.8.0 is published: it offers the update by itself; Install and restart reopens on 0.8.0 with the same XP and answers.
+- [ ] A course with a schedule opens its first module online, and shows when the next one opens (ADR-0060).
+- [ ] Setting the computer's date forward opens no module. Setting it back changes nothing either (ADR-0061).
+- [ ] Offline, the open modules of a scheduled course still work.
+- [ ] A course without a schedule opens its modules as before.
+- [ ] In a course with extra practice, a missed skill brings an exercise marked "Personalized to you", which earns no XP (ADR-0058).
+- [ ] Teach → Submit has the schedule form, and saving it raises the course's minimum version to 0.8.0.
+
 **New in 0.7.3** (upgrade from 0.7.2). No migrations.
 
 - [ ] Start 0.7.2 online after 0.7.3 is published: it offers the update by itself; Install and restart reopens on 0.7.3 with the same XP and answers.

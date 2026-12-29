@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use serde::Serialize;
+use time::OffsetDateTime;
 use ts_rs::TS;
 
 use kgpractica_content::model::{CourseModel, Module};
@@ -14,7 +15,8 @@ use kgpractica_domain::params::Params;
 use kgpractica_store::Store;
 use kgpractica_store::progress::ModuleTotals;
 
-use crate::error::AppResult;
+use crate::clock;
+use crate::error::{AppError, AppResult, ErrorCode};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
@@ -25,6 +27,8 @@ pub struct ModuleProgress {
     pub unlocked: bool,
     /// Titles of prerequisite modules not yet complete.
     pub waiting_for: Vec<String>,
+    /// The course's schedule has not opened this module yet (ADR-0060): when it will, in UTC.
+    pub opens_at: Option<String>,
     pub activities_total: u32,
     pub activities_passed: u32,
     pub activities_mastered: u32,
@@ -63,6 +67,12 @@ pub enum NextStep {
     Assessment {
         module_id: String,
         title: String,
+    },
+    /// Everything open is finished; the schedule opens this module next (ADR-0060).
+    Waiting {
+        module_id: String,
+        title: String,
+        opens_at: String,
     },
     Done,
 }
@@ -144,6 +154,7 @@ fn module_facts(store: &Store, model: &CourseModel, module: &Module) -> AppResul
             title: module.descriptor.title.clone(),
             unlocked: true,
             waiting_for: Vec::new(),
+            opens_at: None,
             activities_total: ids.len() as u32,
             activities_passed: passed.len() as u32,
             activities_mastered: mastered.len() as u32,
@@ -168,6 +179,63 @@ fn modules_in_order(model: &CourseModel) -> Vec<&Module> {
 /// Progress of every module, in course order, with unlocking applied. A module the placement
 /// test opened (ADR-0026) is unlocked and satisfies prerequisites, without being complete.
 pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgress>> {
+    modules_at(
+        store,
+        model,
+        &clock::format(super::real_time::confirmed(store)?),
+    )
+}
+
+/// When the schedule opens each module, in course order; `None` without a schedule.
+fn openings(store: &Store, model: &CourseModel) -> AppResult<Option<Vec<OffsetDateTime>>> {
+    let Some(schedule) = &model.course.schedule else {
+        return Ok(None);
+    };
+    // Joining counts by GitHub's clock too, from the first check (ADR-0061).
+    let joined = store
+        .course_join(&model.manifest.content_id)?
+        .and_then(|at| clock::parse(&at))
+        .unwrap_or_else(OffsetDateTime::now_utc);
+    schedule
+        .openings(joined, model.modules.len())
+        .map(Some)
+        .ok_or_else(|| {
+            AppError::new(
+                ErrorCode::ContentInvalid,
+                "the course schedule is not valid",
+            )
+        })
+}
+
+/// Modules whose time has not come by GitHub's clock, whether or not work in them has begun.
+pub fn not_yet_due(store: &Store, model: &CourseModel) -> AppResult<Vec<String>> {
+    let now = super::real_time::confirmed(store)?;
+    Ok(openings(store, model)?
+        .into_iter()
+        .flatten()
+        .zip(modules_in_order(model))
+        .filter(|(at, _)| now < *at)
+        .map(|(_, m)| m.descriptor.id.clone())
+        .collect())
+}
+
+/// Refuses a module that the schedule has not opened yet (ADR-0060). The files are on the
+/// learner's computer, so this hides them from the app, not from a determined learner.
+pub fn require_open(store: &Store, model: &CourseModel, module_id: &str) -> AppResult<()> {
+    if model.course.schedule.is_some()
+        && modules(store, model)?
+            .iter()
+            .any(|m| m.module_id == module_id && m.opens_at.is_some())
+    {
+        return Err(AppError::new(
+            ErrorCode::InvalidArgument,
+            "This module is not open yet. The course page shows when it opens.",
+        ));
+    }
+    Ok(())
+}
+
+pub fn modules_at(store: &Store, model: &CourseModel, now: &str) -> AppResult<Vec<ModuleProgress>> {
     let placed = crate::services::levels::placed_out(store, model)?;
     let preview = super::authoring::is_preview(store)?;
     let mut list: Vec<ModuleProgress> = modules_in_order(model)
@@ -179,7 +247,18 @@ pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgre
         .filter(|m| m.complete)
         .map(|m| m.module_id.clone())
         .collect();
-    for item in &mut list {
+    let now = clock::parse(now)
+        .ok_or_else(|| AppError::new(ErrorCode::Internal, "the current time is not readable"))?;
+    let openings = if preview {
+        None
+    } else {
+        openings(store, model)?
+    };
+    let order: Vec<(String, String)> = list
+        .iter()
+        .map(|m| (m.module_id.clone(), m.title.clone()))
+        .collect();
+    for (i, item) in list.iter_mut().enumerate() {
         let Some(module) = model
             .modules
             .iter()
@@ -200,13 +279,30 @@ pub fn modules(store: &Store, model: &CourseModel) -> AppResult<Vec<ModuleProgre
                     .map_or_else(|| p.clone(), |m| m.descriptor.title.clone())
             })
             .collect();
-        // Completed and placed-out modules can always be visited.
+        if let (Some(schedule), Some(openings)) = (&model.course.schedule, &openings) {
+            // Work that has begun stays open, whatever a later schedule says.
+            let begun = item.started || item.complete;
+            if begun || !schedule.require_previous {
+                item.waiting_for.clear();
+            } else if let Some((id, title)) = i.checked_sub(1).map(|p| &order[p])
+                && !complete.contains(id)
+                && !placed.contains(id)
+                && !item.waiting_for.contains(title)
+            {
+                item.waiting_for.push(title.clone());
+            }
+            if !begun && now < openings[i] {
+                item.opens_at = Some(clock::format(openings[i]));
+            }
+        }
+        // Completed and placed-out modules can always be visited, once their time has come.
         // A teacher previewing a course can open everything (ADR-0043).
         if preview {
             item.waiting_for.clear();
         }
-        item.unlocked =
-            item.complete || placed.contains(&item.module_id) || item.waiting_for.is_empty();
+        item.unlocked = item.complete
+            || (item.opens_at.is_none()
+                && (placed.contains(&item.module_id) || item.waiting_for.is_empty()));
     }
     Ok(list)
 }
@@ -231,6 +327,15 @@ fn next_step(store: &Store, model: &CourseModel) -> AppResult<NextStep> {
         } => NextStep::Assessment {
             module_id,
             title: module_title,
+        },
+        PathPosition::Waiting {
+            module_id,
+            module_title,
+            opens_at,
+        } => NextStep::Waiting {
+            module_id,
+            title: module_title,
+            opens_at,
         },
         PathPosition::Done => NextStep::Done,
     })

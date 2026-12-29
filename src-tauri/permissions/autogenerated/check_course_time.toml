@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-course-time"
+description = "Enables the check_course_time command without any pre-configured scope."
+commands.allow = ["check_course_time"]
+
+[[permission]]
+identifier = "deny-check-course-time"
+description = "Denies the check_course_time command without any pre-configured scope."
+commands.deny = ["check_course_time"]

@@ -135,14 +135,17 @@ export async function trySolutions(
     signal,
     onProgress,
     start = newRuntime,
+    practiceOnly = false,
   }: {
     signal?: AbortSignal;
     onProgress?: (done: number, of: number) => void;
     start?: (kind: RuntimeKind) => RuntimeClient;
+    /** Only the extra exercises (ADR-0058). */
+    practiceOnly?: boolean;
   } = {},
 ): Promise<SolutionReport> {
   const report: SolutionReport = { tried: 0, failed: [], easy: [], untried: [] };
-  const tasks = await draftSolutions(id);
+  const tasks = (await draftSolutions(id)).filter((t) => t.practice || !practiceOnly);
   const clients = new Map<RuntimeKind, RuntimeClient>();
   const stop = () => {
     for (const c of clients.values()) c.reset();
@@ -160,8 +163,10 @@ export async function trySolutions(
       onProgress?.(i, tasks.length);
       const at = (message: string) => ({ module: task.module_id, task: task.activity_id, message });
       const kind = KINDS[task.language];
+      // Students get an extra exercise only when it is proven, so "unknown" is not enough.
+      const unproven = task.practice ? report.failed : report.untried;
       if (!task.solution) {
-        report.untried.push(at("There is no solution in the course’s folder."));
+        unproven.push(at("There is no solution in the course’s folder."));
         continue;
       }
       if (!kind || (kind === "c" && !hasC)) {
@@ -172,7 +177,7 @@ export async function trySolutions(
       clients.set(kind, client);
       const run = await runTask(task, task.solution, client);
       if (run.skip) {
-        report.untried.push(at(run.skip));
+        unproven.push(at(run.skip));
         continue;
       }
       ran.push({ task, run, starter: false });
@@ -202,7 +207,7 @@ export async function trySolutions(
     const at = { module: task.module_id, task: task.activity_id };
     if (starter) {
       if (passed)
-        report.easy.push({
+        (task.practice ? report.failed : report.easy).push({
           ...at,
           message: "The starter already passes, so the student has nothing to do.",
         });
